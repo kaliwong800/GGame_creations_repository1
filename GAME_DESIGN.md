@@ -1,34 +1,31 @@
 # Islandfall: Undead Shores — Game Direction
 
-## Core concept
-A third-person zombie-survival MMO across a chain of explorable islands. The world contrasts clean, optimistic futuristic civilization with a decaying infected wilderness.
+## Premise and campaign
+The player is a local from a quiet suburban/farm town. Reports of strange tech-zombie attacks begin reaching the town. A plane has crashed in the swamp region; the wreck is tied to the infection. The swamp becomes the overloaded zombie spawn zone, and the outbreak spreads outward toward the central futuristic city. The campaign starts in the player's hometown, follows clues and missing locals to the crash site, then pushes back against the infected areas as the city comes under threat. Reveal the mystery gradually rather than explaining everything immediately.
+
+## World map: five-island archipelago
+One large central island is surrounded by four outer islands placed in the diagonal corners. Coastlines are organic, irregular, lobed and splat-like—not circles, squares or rectangles. Broad water channels and inlets separate the landmasses, while their silhouettes read as one connected archipelago.
+
+- **Middle — Central City:** largest island; futuristic skyline, civic districts and the main campaign destination.
+- **Top-left — Farm Town:** player's hometown; modest homes, farm plots, roads and rural landmarks. Campaign starting point.
+- **Top-right — Future City:** a separate, highly futuristic urban island with its own skyline and identity.
+- **Bottom-right — Crash Marsh:** dark pools, reeds, muddy channels, fog and the crashed aircraft. Outbreak origin and highest zombie density.
+- **Bottom-left — Dragon Island (locked):** reserve its position only. Theme, inhabitants and even whether it involves a dragon remain undecided.
 
 ## Art direction
-- **City/interiors:** Frutiger Aero-inspired design: bright white architectural shells, large glass panels, aqua/cyan water accents, soft daylight, reflective surfaces, indoor plants and calm civic spaces. Interiors should be fully furnished and navigable, not empty white boxes.
-- **Main island exterior:** dusty yellow-green / sun-bleached olive atmosphere with restrained sickly warmth, evoking a harsh outbreak zone.
-- **Suburban island:** lower-density homes, roads, gardens, utility structures and quiet residential streets.
-- **Marsh island:** dark shallow pools, reeds, muddy ground, fog pockets, dead trees, raised walkways and limited visibility.
-- **NPCs:** survivors with schedules, idle/wander behaviors, dialogue, needs, factions and later quest/trading systems. Current prototype NPCs are ambient wanderers, not full simulation.
+- **Cities/interiors:** Frutiger Aero-inspired bright white architecture, large glass panels, aqua/cyan water accents, soft daylight, reflective surfaces, indoor plants and furnished navigable interiors.
+- **Farm Town:** dusty yellow-green / sun-bleached olive palette, quiet rural roads, homes and agricultural plots.
+- **Crash Marsh:** dark water, reeds, mud, haze and wreckage; strongest visual contamination.
+- **NPCs:** survivors eventually need schedules, dialogue, needs, factions, quests and trading; current prototype behavior is limited.
 
 ## Mobile rendering
-- Realistic PBR materials, environmental lighting, atmospheric depth and authored silhouettes.
-- Device-tier quality: baked/static lighting, selective dynamic shadows, reflection probes, mesh LOD/HLOD, occlusion culling, instancing, texture atlases and streamed sectors.
-- Hardware ray tracing is not the baseline mobile renderer; use rasterized lighting and reflection probes.
-- 60 FPS baseline target; 90–100 FPS depends on phone hardware. Profile physical devices before making guarantees.
+Use realistic PBR materials and atmospheric depth with mobile-friendly rasterized rendering. Hardware ray tracing is not the mobile baseline. Prefer baked/static lighting, selective shadows, reflection probes, mesh LOD/HLOD, occlusion culling, instancing, texture atlases and streamed sectors. Target 60 FPS baseline; 90–100 FPS depends on device and requires real-device profiling.
 
-## World layout
-- Main island: futuristic city hub and outbreak district.
-- Suburban island: residential streets and detached homes.
-- Marsh island: swamp, pools, reeds and hazardous traversal.
-- Additional islands stream as separate zones.
-
-## NPC and MMO architecture
-- Current prototype: local NPC wandering and zombie pursuit.
-- Planned: server-authoritative state, inventory, combat, loot, persistence, anti-cheat, proximity replication, zone servers and island handoff.
-- Real online MMO infrastructure is not implemented yet.
+## MMO architecture and status
+The intended game is an online persistent-world survival MMO with server-authoritative combat, inventory, loot, persistence, anti-cheat, proximity replication, zone servers and island handoff. Online infrastructure is not implemented yet. The current repository remains an early Godot prototype and has not been verified as a playable build.
 
 ## Performance rules
 - Frame budgets: 16.67 ms at 60 FPS, 11.11 ms at 90 FPS, 10 ms at 100 FPS.
 - Stream island sectors/interiors; sleep distant AI and unload unseen interiors.
-- Cap active AI, pool effects and scale crowd density.
+- The swamp horde must eventually use distance-based spawning, pooling and AI caps rather than keeping every zombie active.
 - Test minimum-tier Android devices before promising frame rates.
