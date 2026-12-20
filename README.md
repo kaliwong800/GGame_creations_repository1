@@ -1,37 +1,36 @@
-# Game project
+# Islandfall: Undead Shores
 
-A free, Godot-based Android game project.
+A mobile-first 3D zombie-survival island MMO prototype built with Godot 4.
 
 ## Current status
+The repository now contains the first Godot project and a basic offline vertical-slice scaffold:
+- Mobile renderer configuration.
+- Procedurally generated starter island and ocean.
+- Futuristic skyline with varied-height towers.
+- Third-person keyboard/mouse movement and camera.
+- Basic pursuing infected.
+- Performance and multiplayer direction in [GAME_DESIGN.md](GAME_DESIGN.md).
 
-**The game itself has not been implemented yet.** This repository currently contains only the development-container setup. There is no playable build or game preview at this stage.
+This is an early prototype scaffold, not a finished game or an online MMO. It has not yet been run or profiled on a physical Android device. The 60 FPS baseline and 90–100 FPS high-refresh goal must be measured on named target phones before they can be promised.
 
-## Intended toolchain
+## Open the project
+Open this repository in Godot 4.4 or newer and import the folder containing `project.godot`. The main scene is `scenes/world.tscn`.
 
-- Godot 4.8 for the game and Android export.
-- GitHub for source control.
-- GitHub Codespaces for cloud development, subject to the account's included usage quota.
-- GABE is an optional Android export companion; it is not needed to edit or run the project in the cloud.
+Desktop prototype controls: WASD/arrow keys to move, mouse to look, Space to jump, Escape to release the mouse.
 
-## Development environment
+## Visual and performance approach
+The mobile renderer is selected by default. The project is designed around PBR materials, selective shadows, LOD/HLOD, sector streaming, instancing and limited active AI. Hardware ray tracing is not enabled as a default mobile feature; use rasterized lighting and reflection probes for a more reliable frame budget.
 
-Open this repository in [GitHub Codespaces](https://codespaces.new/kaliwong800/GGame_creations_repository1). The devcontainer setup installs Godot and Node.js.
+## Free reference assets
+- [Poly Haven](https://polyhaven.com/) — CC0 HDRIs, PBR textures and models.
+- [Quaternius](https://quaternius.com/) — free game-ready packs; check each pack's included license.
+- [Godot 3D performance guide](https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html).
+- [Android Game Development Kit](https://developer.android.com/games/agdk/get-agdk) — profiling and frame-pacing tools.
 
-The Google Antigravity CLI and its account login are **not required** to use Godot. No Google authentication code should be needed for basic project setup.
-
-## Android
-
-- [Godot Android Editor](https://godotengine.org/download/android/)
-- [GABE on Google Play](https://play.google.com/store/apps/details?id=org.godotengine.godot_gradle_build_environment)
-
-## Cost
-
-The project is intended to use free tools. Codespaces has usage quotas; stop unused Codespaces and check the account's current quota before extended sessions. No paid service is required by the game design.
-
-## Next implementation requirement
-
-The actual game brief must define the intended gameplay and visual appearance. Once that is established, the repository can be turned into a real Godot project with a clean, working preview. No placeholder genre or mechanics will be invented.
-
-## Audit
-
-See [PROJECT_AUDIT.md](PROJECT_AUDIT.md) for the verified repository findings and corrective direction.
+## Important next milestones
+1. Validate/import the project in Godot and fix any engine-version issues.
+2. Add mobile touch controls and a proper HUD.
+3. Replace placeholder geometry with optimized, licensed environment/character assets.
+4. Add combat, loot, crafting, survival needs and persistence.
+5. Build island streaming and a server-authoritative multiplayer backend.
+6. Profile on real Android devices and tune per-device graphics tiers.
