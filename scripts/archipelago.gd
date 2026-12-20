@@ -325,7 +325,7 @@ func dense_farm_forest() -> void:
 		var scale := rng.randf_range(0.82, 1.35)
 		var yaw := rng.randf_range(0.0, TAU)
 		var basis := Basis.IDENTITY.rotated(Vector3.UP, yaw).scaled(Vector3(scale, scale, scale))
-		trunks.set_instance_transform(i, Transform3D(basis.scaled(Vector3(0.48, 4.0, 0.48)), p + Vector3(0, 4.0 * scale, 0)))
+		trunks.set_instance_transform(i, Transform3D(basis.scaled(Vector3(0.48, 1.0, 0.48)), p + Vector3(0, 4.0 * scale, 0)))
 		if i % 3 == 0:
 			crowns.set_instance_transform(i, Transform3D(basis.scaled(Vector3(1.0, 1.0, 1.0)), p + Vector3(0, 8.0 * scale, 0)))
 			pines.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, -1000, 0)))
