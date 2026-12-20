@@ -32,11 +32,16 @@ func environment_setup() -> void:
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.58, 0.59, 0.43)
 	e.fog_density = 0.0018
+	e.ssao_enabled = true
+	e.ssao_radius = 2.1
+	e.ssao_intensity = 1.15
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.15
+	sun.light_energy = 1.05
+	sun.shadow_enabled = true
 	add_child(sun)
 
 func archipelago() -> void:
@@ -327,7 +332,6 @@ func dense_farm_forest() -> void:
 		else:
 			pines.set_instance_transform(i, Transform3D(basis, p + Vector3(0, 8.0 * scale, 0)))
 			crowns.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, -1000, 0)))
-	trunks.material = null
 	var trunk_node := MultiMeshInstance3D.new()
 	trunk_node.multimesh = trunks
 	var bark := StandardMaterial3D.new()
