@@ -69,8 +69,8 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	var faces := PackedVector3Array()
 	for i in range(1, n - 1):
 		faces.append(Vector3.ZERO)
-		faces.append(outline[i])
 		faces.append(outline[i + 1])
+		faces.append(outline[i])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = faces
