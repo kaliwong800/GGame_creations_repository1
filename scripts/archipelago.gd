@@ -316,7 +316,7 @@ func dense_farm_forest() -> void:
 				break
 		if clear:
 			continue
-		tree_positions.append(Vector3(px, 0, pz))
+		tree_positions.append(FARM + Vector3(px, 0, pz))
 	trunks.instance_count = tree_positions.size()
 	pines.instance_count = tree_positions.size()
 	crowns.instance_count = tree_positions.size()
@@ -377,7 +377,7 @@ func dense_farm_forest() -> void:
 		var gx := rng.randf_range(-55, 55)
 		var gz := rng.randf_range(-53, 55)
 		var gs := rng.randf_range(0.45, 1.4)
-		grass_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(gs, gs * 0.6, gs)), Vector3(gx, 0.12, gz)))
+		grass_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(gs, gs * 0.6, gs)), FARM + Vector3(gx, 0.12, gz)))
 	var grass_node := MultiMeshInstance3D.new()
 	grass_node.multimesh = grass_mm
 	var grass_mat := StandardMaterial3D.new()
