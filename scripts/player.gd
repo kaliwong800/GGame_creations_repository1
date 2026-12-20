@@ -7,6 +7,7 @@ var camera_pivot: Node3D
 var camera: Camera3D
 
 func _ready() -> void:
+	add_to_group("player")
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.42
 	capsule.height = 1.9
