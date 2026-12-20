@@ -133,9 +133,14 @@ func farm_town() -> void:
 	house(FARM + Vector3(18, 2, -18), Color(0.55, 0.48, 0.34))
 	house(FARM + Vector3(28, 2, 15), Color(0.65, 0.61, 0.48))
 	house(FARM + Vector3(-25, 2, 19), Color(0.48, 0.42, 0.30))
-	for i in range(5):
-		box(FARM + Vector3(-38 + i * 7, 0.25, 34), Vector3(5.5, 0.5, 13), Color(0.39, 0.43, 0.20))
+	# Worn farm lane from the main farmhouse toward the fog line.
+	box(FARM + Vector3(-17, 0.13, 18), Vector3(5.2, 0.18, 62), Color(0.31, 0.28, 0.21))
+	# Existing silo, now surrounded by the new tree line rather than open empty ground.
 	cylinder(FARM + Vector3(-36, 5, -30), 3.2, 10, Color(0.55, 0.56, 0.48))
+	# Corn rows flank the lane all the way toward the fog.
+	cornfield(FARM + Vector3(-25, 0, 18), 5, 29, -1)
+	cornfield(FARM + Vector3(-9, 0, 18), 5, 29, 1)
+	dense_farm_forest()
 
 func future_city() -> void:
 	city(FUTURE, 2, 13.0, 45, 2026)
@@ -160,8 +165,16 @@ func crash_marsh() -> void:
 		add_child(zombie)
 
 func house(pos: Vector3, color: Color) -> void:
-	box(pos, Vector3(10, 4, 9), color)
-	box(pos + Vector3(0, 2.7, 0), Vector3(11, 1.1, 10), Color(0.25, 0.23, 0.19))
+	# More grounded farmhouse proportions, layered roof, trim, windows and a visible entrance.
+	box(pos, Vector3(10, 4.4, 9), color)
+	box(pos + Vector3(0, -2.0, 0), Vector3(10.5, 0.35, 9.5), Color(0.24, 0.22, 0.18))
+	box_rotated(pos + Vector3(-2.35, 2.45, 0), Vector3(5.9, 0.55, 10.2), Color(0.20, 0.19, 0.16), Vector3(0, 0, -0.48))
+	box_rotated(pos + Vector3(2.35, 2.45, 0), Vector3(5.9, 0.55, 10.2), Color(0.20, 0.19, 0.16), Vector3(0, 0, 0.48))
+	box(pos + Vector3(0, -0.55, 4.57), Vector3(1.45, 2.9, 0.16), Color(0.19, 0.14, 0.10))
+	box(pos + Vector3(-3.1, 0.25, 4.58), Vector3(1.55, 1.45, 0.13), Color(0.16, 0.23, 0.24))
+	box(pos + Vector3(3.1, 0.25, 4.58), Vector3(1.55, 1.45, 0.13), Color(0.16, 0.23, 0.24))
+	box(pos + Vector3(0, -2.1, 5.8), Vector3(3.8, 0.22, 2.5), Color(0.34, 0.29, 0.21))
+	box(pos + Vector3(0, -0.1, -4.58), Vector3(2.2, 2.0, 0.14), Color(0.16, 0.23, 0.24))
 
 func box(pos: Vector3, size: Vector3, color: Color) -> void:
 	var mesh := BoxMesh.new()
@@ -187,3 +200,184 @@ func cylinder(pos: Vector3, radius: float, height: float, color: Color) -> void:
 	mat.albedo_color = color
 	visual.material_override = mat
 	add_child(visual)
+
+
+func box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.position = pos
+	visual.rotation = rotation
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.94
+	visual.material_override = mat
+	add_child(visual)
+
+func cornfield(origin: Vector3, rows: int, plants_per_row: int, side: int) -> void:
+	var stalk_mesh := CylinderMesh.new()
+	stalk_mesh.top_radius = 0.045
+	stalk_mesh.bottom_radius = 0.095
+	stalk_mesh.height = 2.25
+	var leaf_mesh := BoxMesh.new()
+	leaf_mesh.size = Vector3(1.0, 0.075, 0.12)
+	var stalk_mm := MultiMesh.new()
+	stalk_mm.transform_format = MultiMesh.TRANSFORM_3D
+	stalk_mm.mesh = stalk_mesh
+	stalk_mm.instance_count = rows * plants_per_row
+	var leaf_mm := MultiMesh.new()
+	leaf_mm.transform_format = MultiMesh.TRANSFORM_3D
+	leaf_mm.mesh = leaf_mesh
+	leaf_mm.instance_count = rows * plants_per_row * 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7712 + side
+	var leaf_index := 0
+	for row in range(rows):
+		for plant in range(plants_per_row):
+			var x_offset := float(row) * 1.25
+			var z_offset := float(plant) * 2.05 - float(plants_per_row) * 1.025
+			var p := origin + Vector3(float(side) * x_offset + rng.randf_range(-0.18, 0.18), 1.15, z_offset)
+			var yaw := rng.randf_range(-0.22, 0.22)
+			var transform := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)).rotated(Vector3.UP, yaw), p)
+			stalk_mm.set_instance_transform(row * plants_per_row + plant, transform)
+			for leaf in range(2):
+				var angle := (float(leaf) * PI) + rng.randf_range(-0.25, 0.25)
+				var leaf_basis := Basis(Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)).rotated(Vector3.UP, angle)
+				leaf_basis = leaf_basis.scaled(Vector3(1.0, 1.0, 1.0))
+				leaf_mm.set_instance_transform(leaf_index, Transform3D(leaf_basis, p + Vector3(0, -0.2, 0)))
+				leaf_index += 1
+	var stalks := MultiMeshInstance3D.new()
+	stalks.multimesh = stalk_mm
+	var stalk_mat := StandardMaterial3D.new()
+	stalk_mat.albedo_color = Color(0.25, 0.34, 0.12)
+	stalk_mat.roughness = 1.0
+	stalks.material_override = stalk_mat
+	add_child(stalks)
+	var leaves := MultiMeshInstance3D.new()
+	leaves.multimesh = leaf_mm
+	var leaf_mat := StandardMaterial3D.new()
+	leaf_mat.albedo_color = Color(0.34, 0.43, 0.16)
+	leaf_mat.roughness = 1.0
+	leaves.material_override = leaf_mat
+	add_child(leaves)
+
+func dense_farm_forest() -> void:
+	# Instanced tree layers create a thick, irregular wall of woods without hundreds of scene nodes.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 483920
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.22
+	trunk_mesh.bottom_radius = 0.48
+	trunk_mesh.height = 8.0
+	var pine_mesh := ConeMesh.new()
+	pine_mesh.bottom_radius = 3.4
+	pine_mesh.top_radius = 0.12
+	pine_mesh.height = 8.5
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 3.2
+	crown_mesh.height = 6.2
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 1.0
+	shrub_mesh.height = 1.8
+	var trunks := MultiMesh.new()
+	trunks.transform_format = MultiMesh.TRANSFORM_3D
+	trunks.mesh = trunk_mesh
+	var pines := MultiMesh.new()
+	pines.transform_format = MultiMesh.TRANSFORM_3D
+	pines.mesh = pine_mesh
+	var crowns := MultiMesh.new()
+	crowns.transform_format = MultiMesh.TRANSFORM_3D
+	crowns.mesh = crown_mesh
+	var shrubs := MultiMesh.new()
+	shrubs.transform_format = MultiMesh.TRANSFORM_3D
+	shrubs.mesh = shrub_mesh
+	var tree_positions: Array[Vector3] = []
+	for i in range(310):
+		var px := rng.randf_range(-57.0, 57.0)
+		var pz := rng.randf_range(-54.0, 57.0)
+		var normalized := Vector2(px / 58.0, pz / 57.0).length()
+		if normalized > 1.0 or normalized < 0.43:
+			continue
+		# Preserve the farmhouse lane and crop rows as a narrow, readable opening.
+		if absf(px + 17.0) < 5.0 and pz > -10.0 and pz < 58.0:
+			continue
+		if px > -29.0 and px < -6.0 and pz > -13.0 and pz < 49.0:
+			continue
+		var clear := false
+		for building_pos in [Vector2(-17, -13), Vector2(18, -18), Vector2(28, 15), Vector2(-25, 19), Vector2(-36, -30)]:
+			if Vector2(px - building_pos.x, pz - building_pos.y).length() < 7.5:
+				clear = true
+				break
+		if clear:
+			continue
+		tree_positions.append(Vector3(px, 0, pz))
+	trunks.instance_count = tree_positions.size()
+	pines.instance_count = tree_positions.size()
+	crowns.instance_count = tree_positions.size()
+	for i in range(tree_positions.size()):
+		var p: Vector3 = tree_positions[i]
+		var scale := rng.randf_range(0.82, 1.35)
+		var yaw := rng.randf_range(0.0, TAU)
+		var basis := Basis.IDENTITY.rotated(Vector3.UP, yaw).scaled(Vector3(scale, scale, scale))
+		trunks.set_instance_transform(i, Transform3D(basis.scaled(Vector3(0.48, 4.0, 0.48)), p + Vector3(0, 4.0 * scale, 0)))
+		if i % 3 == 0:
+			crowns.set_instance_transform(i, Transform3D(basis.scaled(Vector3(1.0, 1.0, 1.0)), p + Vector3(0, 8.0 * scale, 0)))
+			pines.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, -1000, 0)))
+		else:
+			pines.set_instance_transform(i, Transform3D(basis, p + Vector3(0, 8.0 * scale, 0)))
+			crowns.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, -1000, 0)))
+	trunks.material = null
+	var trunk_node := MultiMeshInstance3D.new()
+	trunk_node.multimesh = trunks
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.18, 0.14, 0.095)
+	bark.roughness = 1.0
+	trunk_node.material_override = bark
+	add_child(trunk_node)
+	var pine_node := MultiMeshInstance3D.new()
+	pine_node.multimesh = pines
+	var pine_mat := StandardMaterial3D.new()
+	pine_mat.albedo_color = Color(0.075, 0.14, 0.095)
+	pine_mat.roughness = 1.0
+	pine_node.material_override = pine_mat
+	add_child(pine_node)
+	var crown_node := MultiMeshInstance3D.new()
+	crown_node.multimesh = crowns
+	var crown_mat := StandardMaterial3D.new()
+	crown_mat.albedo_color = Color(0.13, 0.20, 0.12)
+	crown_mat.roughness = 1.0
+	crown_node.material_override = crown_mat
+	add_child(crown_node)
+	shrubs.instance_count = 190
+	for i in range(shrubs.instance_count):
+		var p := tree_positions[rng.randi_range(0, tree_positions.size() - 1)]
+		var sc := rng.randf_range(1.0, 2.0)
+		shrubs.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), p + Vector3(rng.randf_range(-4, 4), 0.8, rng.randf_range(-4, 4))))
+	var shrub_node := MultiMeshInstance3D.new()
+	shrub_node.multimesh = shrubs
+	var shrub_mat := StandardMaterial3D.new()
+	shrub_mat.albedo_color = Color(0.16, 0.23, 0.12)
+	shrub_mat.roughness = 1.0
+	shrub_node.material_override = shrub_mat
+	add_child(shrub_node)
+	# Ground cover: irregular grass clumps with muted, natural color variation.
+	var grass_mesh := SphereMesh.new()
+	grass_mesh.radius = 0.42
+	grass_mesh.height = 0.5
+	var grass_mm := MultiMesh.new()
+	grass_mm.transform_format = MultiMesh.TRANSFORM_3D
+	grass_mm.mesh = grass_mesh
+	grass_mm.instance_count = 460
+	for i in range(grass_mm.instance_count):
+		var gx := rng.randf_range(-55, 55)
+		var gz := rng.randf_range(-53, 55)
+		var gs := rng.randf_range(0.45, 1.4)
+		grass_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(gs, gs * 0.6, gs)), Vector3(gx, 0.12, gz)))
+	var grass_node := MultiMeshInstance3D.new()
+	grass_node.multimesh = grass_mm
+	var grass_mat := StandardMaterial3D.new()
+	grass_mat.albedo_color = Color(0.24, 0.31, 0.15)
+	grass_mat.roughness = 1.0
+	grass_node.material_override = grass_mat
+	add_child(grass_node)
