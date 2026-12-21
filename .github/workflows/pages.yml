@@ -9,7 +9,7 @@ permissions:
   id-token: write
 concurrency:
   group: islandfall-creator-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build-test-deploy:
     runs-on: ubuntu-latest

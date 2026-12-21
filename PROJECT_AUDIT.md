@@ -21,3 +21,13 @@ Actual PlayCanvas viewport, scene entity model, primitive/light/camera creation,
 - The original outliner was a flat list. Group entities, nested scene relationships, drag-to-parent, mobile parent selection, cycle prevention and recursive group deletion now operate on project data.
 - The map labels and island positions conflicted with GAME_DESIGN.md. The map now follows NW Farm Town, NE Future City, SW reserved Dragon Island and SE Crash Marsh / outbreak origin.
 - Group nodes are transform containers with no visible mesh; child entities inherit their parent transform in the PlayCanvas scene graph.
+
+
+## 2026-12-21 follow-up audit
+- Found a syntax error in the create-actor position array; the prior hierarchy commit failed at the syntax-check step and was not published.
+- Found scene sync assumed parent nodes appeared before children in imported project arrays; changed to a two-pass create/reparent process.
+- Found gizmo pointer movement generated an undo snapshot for every move event; changed to transient updates with one committed history entry.
+- Added transform-preserving reparenting through PlayCanvas world matrices. Non-uniform scale combined with rotated ancestors can still introduce shear; keep parent groups at uniform scale for predictable transforms.
+- Added duplicate entity ID rejection and safe patch validation.
+- CI now checks all authored JS modules and test files; Pages deployments no longer cancel each other mid-flight.
+- A passing CI build confirms syntax, model tests and bundling. It does not prove Android runtime QA, actual FPS, or a production game build.
