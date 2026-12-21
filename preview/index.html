@@ -121,5 +121,81 @@ document.querySelector('#save').addEventListener('click',()=>{localStorage.setIt
 try{let saved=JSON.parse(localStorage.getItem('islandfall-scene-v1')||'[]');if(Array.isArray(saved)&&saved.length)loadSceneObjects(saved)}catch{}saveHistory();refreshHierarchy();
 
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),forward=Number(keys.w||keys.arrowup)-Number(keys.s||keys.arrowdown)-stick.y,right=Number(keys.d||keys.arrowright)-Number(keys.a||keys.arrowleft)+stick.x;let dir=new THREE.Vector3(right,0,forward);if(dir.length()>1)dir.normalize();let v=new THREE.Vector3(dir.x,0,-dir.z).applyAxisAngle(new THREE.Vector3(0,1,0),player.yaw);player.x+=v.x*dt*10;player.z+=v.z*dt*10;camera.position.set(player.x,2.05,player.z);camera.rotation.set(player.pitch,player.yaw,0);if(!editorMode){for(let o of created){let b=o.userData.behavior;if(!b||b==='none')continue;o.userData.behaviorTime=(o.userData.behaviorTime||0)+dt;let t=o.userData.behaviorTime;if(b==='rotate')o.rotation.y+=dt*.8;else if(b==='bob')o.position.y+=Math.sin(t*2)*dt*.35;else if(b==='patrol')o.position.x+=Math.sin(t*.7)*dt*1.8;else if(b==='pulse'&&o.children?.length){let l=o.children.find(c=>c.isPointLight);if(l)l.intensity=18+Math.sin(t*3)*12}}}for(let z of zombies){let dx=player.x-z.position.x,dz=player.z-z.position.z,d=Math.hypot(dx,dz);if(d>2&&d<42){z.position.x+=dx/d*dt*.9;z.position.z+=dz/d*dt*.9;z.lookAt(player.x,0,player.z)}}renderer.render(scene,camera)}
+
+/* Creator expansion: searchable hierarchy, editable names, prefab shelf and natural-language scene commands. */
+const scenePane=document.querySelector('#pane-scene');
+const shelf=document.createElement('div');
+shelf.innerHTML=`<div class="subhead">QUICK ASSET LIBRARY</div><div class="tools">
+<button data-prefab="farmhouse">FARMHOUSE</button><button data-prefab="barn">BARN</button><button data-prefab="corn">CORN PATCH</button>
+<button data-prefab="forest">FOREST CLUSTER</button><button data-prefab="supply">SUPPLY CACHE</button><button data-prefab="street">STREET LAMP</button></div>
+<div class="subhead">SCENE SEARCH</div><input id="sceneSearch" type="text" placeholder="Filter objects…" style="width:100%;background:#07130f;border:1px solid #aac6ad45;border-radius:6px;padding:8px;color:white">
+<label>RENAME SELECTED</label><div class="rowtools"><input id="renameObject" type="text" placeholder="Object name" style="flex:1;min-width:0"><button id="renameApply">RENAME</button></div>`;
+scenePane.insertBefore(shelf,scenePane.querySelector('.subhead'));
+const baseRefreshHierarchy=refreshHierarchy;
+refreshHierarchy=function(){
+ const h=document.querySelector('#hierarchy'),q=(document.querySelector('#sceneSearch')?.value||'').toLowerCase();
+ h.innerHTML='';
+ const visible=created.filter(o=>(o.userData.creatorName||o.userData.creatorType||'').toLowerCase().includes(q));
+ if(!visible.length){h.innerHTML='<small style="color:#9db6a0">No matching objects</small>';return}
+ visible.forEach(o=>{let b=document.createElement('button');b.className='smallbtn';b.textContent=(o===selected?'◆ ':'')+(o.userData.creatorName||o.type);b.onclick=()=>select(o);h.appendChild(b)});
+};
+document.querySelector('#sceneSearch').addEventListener('input',refreshHierarchy);
+document.querySelector('#renameApply').onclick=()=>{if(!selected)return toast('Select an object first');let name=document.querySelector('#renameObject').value.trim();if(!name)return toast('Enter a name');selected.userData.creatorName=name;document.querySelector('#objname').value=name;saveHistory();refreshHierarchy();toast('Object renamed')};
+const baseSelect=select;
+select=function(o){baseSelect(o);document.querySelector('#renameObject').value=o?.userData.creatorName||''};
+function prefab(type){
+ let o;
+ if(type==='farmhouse'){o=farmhouse(player.x+Math.sin(player.yaw)*22,player.z-Math.cos(player.yaw)*22);o.userData.creatorName='Farmhouse';o.userData.creatorType='farmhouse'}
+ if(type==='barn'){barn(player.x+Math.sin(player.yaw)*20,player.z-Math.cos(player.yaw)*20);o=world.children[world.children.length-2];o.userData.creatorName='Barn';o.userData.creatorType='barn'}
+ if(type==='corn'){o=new THREE.Group();for(let x=0;x<7;x++)for(let z=0;z<9;z++){let stalk=new THREE.Mesh(new THREE.CylinderGeometry(.06,.1,2.4,5),mat(0x596b2b));stalk.position.set(x*1.4,1.2,z*1.4);o.add(stalk)}o.position.set(player.x+Math.sin(player.yaw)*14,0,player.z-Math.cos(player.yaw)*14);world.add(o);o.userData.creatorName='Corn Patch';o.userData.creatorType='corn'}
+ if(type==='forest'){o=new THREE.Group();for(let i=0;i<24;i++){let t=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.15,.28,4,7),trunkM),cr=new THREE.Mesh(new THREE.ConeGeometry(2.2,6,7),leafM);tr.position.y=2;cr.position.y=6;t.add(tr,cr);t.position.set((Math.random()-.5)*24,0,(Math.random()-.5)*24);o.add(t)}o.position.set(player.x+Math.sin(player.yaw)*20,0,player.z-Math.cos(player.yaw)*20);world.add(o);o.userData.creatorName='Forest Cluster';o.userData.creatorType='forest'}
+ if(type==='supply'){o=new THREE.Group();let c=new THREE.Mesh(new THREE.BoxGeometry(3,2,2.4),mat(0x8a6b43));c.position.y=1;o.add(c);let stripe=new THREE.Mesh(new THREE.BoxGeometry(3.05,.22,2.45),mat(0xc8b77a));stripe.position.y=1.5;o.add(stripe);o.position.set(player.x+Math.sin(player.yaw)*9,0,player.z-Math.cos(player.yaw)*9);world.add(o);o.userData.creatorName='Supply Cache';o.userData.creatorType='supply'}
+ if(type==='street'){addPrimitive('lamp');return}
+ if(o){o.castShadow=true;world.add(o);track(o,o.userData.creatorName,o.userData.creatorType);select(o);saveHistory();refreshHierarchy();toast(type.toUpperCase()+' prefab placed')}
+}
+document.querySelectorAll('[data-prefab]').forEach(b=>b.onclick=()=>prefab(b.dataset.prefab));
+function runCreatorPrompt(raw){
+ const s=raw.trim(),l=s.toLowerCase();if(!s)return;
+ const num=(re,def)=>{let m=l.match(re);return m?Math.max(1,Math.min(1000,+m[1])):def};
+ const types={cube:'box',box:'box',sphere:'sphere',tree:'tree',zombie:'zombie',npc:'zombie',crate:'crate',door:'door',lamp:'lamp',light:'light',wall:'wall'};
+ let changed=[];
+ const addMatch=l.match(/(?:add|create|place|spawn)\s+(?:(\d+)\s+)?(cubes?|boxes?|spheres?|trees?|zombies?|npcs?|crates?|doors?|lamps?|lights?|walls?)/);
+ if(addMatch){let type=addMatch[2].replace(/s$/,'');type=types[type]||'box';let count=Math.min(80,+(addMatch[1]||1));for(let i=0;i<count;i++)addPrimitive(type);changed.push('Placed '+count+' '+type+(count>1?'s':''))}
+ if(/farmhouse|farm house/.test(l)){prefab('farmhouse');changed.push('Placed farmhouse')}
+ if(/\bbarn\b/.test(l)){prefab('barn');changed.push('Placed barn')}
+ if(/corn field|corn patch/.test(l)){prefab('corn');changed.push('Placed corn patch')}
+ if(/forest cluster|tree cluster/.test(l)){prefab('forest');changed.push('Placed forest cluster')}
+ if(/supply cache|loot crate/.test(l)){prefab('supply');changed.push('Placed supply cache')}
+ if(/street ?lamp/.test(l)){prefab('street');changed.push('Placed street lamp')}
+ if(/delete (selected|object)|remove selected/.test(l)&&selected){document.querySelector('#delete').click();changed.push('Deleted selected object')}
+ if(/duplicate selected|copy selected/.test(l)&&selected){document.querySelector('#duplicate').click();changed.push('Duplicated selected object')}
+ if(/rename selected to\s+/.test(l)&&selected){let name=s.replace(/^.*?rename selected to\s+/i,'').trim();selected.userData.creatorName=name;document.querySelector('#objname').value=name;document.querySelector('#renameObject').value=name;changed.push('Renamed selected object')}
+ if(selected){
+  let m=l.match(/(?:move|position) selected (?:to )?(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
+  if(m){selected.position.set(+m[1],+m[2],+m[3]);changed.push('Moved selected object')}
+  m=l.match(/scale selected (?:to )?(\d+(?:\.\d+)?)/);if(m){selected.scale.setScalar(Math.max(.1,Math.min(30,+m[1])));changed.push('Scaled selected object')}
+  m=l.match(/rotate selected (?:to )?(-?\d+(?:\.\d+)?)\s*(?:degrees|degree|deg)?/);if(m){selected.rotation.y=THREE.MathUtils.degToRad(+m[1]);changed.push('Rotated selected object')}
+  m=l.match(/(?:color|colour) selected (?:to )?(#[0-9a-f]{6}|red|blue|green|white|black|yellow|orange)/);if(m&&selected.material?.color){selected.material.color.set(m[1]);changed.push('Changed selected object color')}
+  if(/make selected metallic/.test(l)&&selected.material){selected.material.metalness=.9;changed.push('Made selected object metallic')}
+  if(/make selected rough/.test(l)&&selected.material){selected.material.roughness=.95;changed.push('Made selected object rough')}
+  if(/enable collision/.test(l)){selected.userData.collider=true;changed.push('Collision enabled')}
+  if(/disable collision/.test(l)){selected.userData.collider=false;changed.push('Collision disabled')}
+  syncInspector();
+ }
+ if(/denser|more trees|dense forest|thicken forest/.test(l)){forest(-150,-130,88,68,180);changed.push('Thickened starter forest')}
+ if(/increase fog|more fog|thicker fog/.test(l)){fogDensity=Math.min(.02,fogDensity+.002);scene.fog.density=fogDensity;document.querySelector('#fogControl').value=fogDensity;document.querySelector('#fogVal').textContent=fogDensity.toFixed(4);changed.push('Increased fog')}
+ if(/clear fog|remove fog/.test(l)){fogDensity=0;scene.fog.density=0;document.querySelector('#fogControl').value=0;document.querySelector('#fogVal').textContent='0.0000';changed.push('Cleared fog')}
+ if(/night|midnight/.test(l)){document.querySelector('#timePreset').value='night';document.querySelector('#timePreset').dispatchEvent(new Event('change'));changed.push('Set night lighting')}
+ if(/dusk|sunset/.test(l)){document.querySelector('#timePreset').value='dusk';document.querySelector('#timePreset').dispatchEvent(new Event('change'));changed.push('Set dusk lighting')}
+ if(/daylight|brighten|sunny/.test(l)){document.querySelector('#timePreset').value='day';document.querySelector('#timePreset').dispatchEvent(new Event('change'));changed.push('Set daytime lighting')}
+ if(/spawn.*horde|large horde|more zombies/.test(l)){let n=num(/(\d+)\s+zombies?/,25);for(let i=0;i<n;i++)zombie(-150+(Math.random()-.5)*90,-125+(Math.random()-.5)*80);changed.push('Spawned '+n+' farm infected')}
+ if(/save scene/.test(l)){document.querySelector('#save').click();changed.push('Saved scene')}
+ if(!changed.length){toast('Try: “add 8 trees”, “place a barn”, “move selected to 10,0,20”, “scale selected to 2”, or “set night lighting”.');return}
+ saveHistory();refreshHierarchy();
+ const summary=changed.join(' · ');document.querySelector('.quest b').textContent='CREATOR UPDATED';document.querySelector('.quest p').textContent=summary+'.';toast(summary);
+}
+document.querySelector('#build').onclick=()=>{let v=document.querySelector('#prompt').value.trim();if(v){runCreatorPrompt(v);document.querySelector('#prompt').value=''}};
+document.querySelector('#prompt').placeholder='Tell the creator what to build… e.g. add 12 trees';
+
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 </script></body></html>
