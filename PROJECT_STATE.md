@@ -1,43 +1,52 @@
 # Islandfall Project State
 
-Last verified creator source commit: a5da3e818c34148bb51094116d9a203c1f6f4851. CI run #26 passed all steps, including 4 model tests, production bundle and Pages deployment.
+Latest verified creator source before current work: 164c5a2a0425325262e299faaf90ebdac080e8b5 (Actions run #27 succeeded).
+
+## Product direction
+Build an original, mobile-first 3D game creation environment inspired by professional engines such as Unreal Engine. The user must be able to describe changes in ChatGPT; the assistant edits the real repository/project and returns the live creator and verified build links. Do not require Codex, a paid AI API, or a fake in-editor AI endpoint.
+Aim for broad professional-engine capabilities over successive verified milestones. Do not claim feature parity with Unreal Engine or a completed capability that is not implemented.
 
 ## Non-negotiable requirements
-- Build a real, usable 3D game creator, not a static demo or mock UI.
-- Mobile-first Android interface with touch controls.
-- No paid plans, metered AI services, external editor servers, cloud project storage or runtime CDN dependencies.
-- Project data stays on-device and supports export/import.
-- Assistant changes must modify actual project/scene data. Never report success unless applied and verified.
-- Preserve the Islandfall game specification and the separate Godot scaffold.
-- Verify every GitHub Actions run and every step before continuing dependent work.
+- Real editor/runtime, not a static mockup.
+- Android/mobile touch-first UI.
+- No paid plans, metered AI services, surprise billing, external editor servers, cloud project storage or runtime CDN dependencies.
+- Project data persists locally and supports import/export.
+- ChatGPT-driven changes must modify actual source or scene data and be verified.
+- Preserve Islandfall design requirements and separate Godot scaffold.
+- Verify every GitHub Actions run and all steps before continuing dependent work.
 
 ## Architecture
-Build an original mobile-first editor using the MIT-licensed PlayCanvas Engine only. Do not depend on the hosted PlayCanvas Editor, its cloud backend, account, plans or asset services. Bundle engine and app code locally. Static hosting serves the initial app; the service worker caches files for offline use. Scene persistence is local IndexedDB with localStorage fallback.
+Original editor using locally bundled MIT PlayCanvas Engine; do not depend on hosted PlayCanvas Editor/backend. Static hosting serves the app shell; service worker caches app assets; scene persistence uses IndexedDB with localStorage fallback. GitHub Pages is hosting, not the editor's project database or build backend.
 
-## Implemented and verified at commit a5da3e8
-- PlayCanvas WebGPU/WebGL2 engine bootstrapping.
-- Responsive mobile-first editor interface.
-- Create primitive meshes, lights and camera entities.
-- Scene hierarchy, selection, transforms, color and visibility.
-- Duplicate/delete, undo/redo.
-- IndexedDB project persistence, JSON import/export.
+## Implemented before current work
+- WebGPU/WebGL2 engine startup and real-time 3D viewport.
+- Primitive actor creation, world outliner, numeric transforms, colors, visibility.
+- Object picking, per-object material isolation, duplicate/delete, undo/redo.
+- Local save/load and JSON import/export.
 - Touch orbit and wheel zoom.
-- CI syntax check, four scene-model tests, production bundling and Pages deployment.
+- Run #26 and #27 passed syntax, data-model tests, bundle and Pages deployment.
+- No Android device-level performance validation yet.
 
-## Next required milestones
-1. Object picking and visible transform gizmos; per-object materials and selection feedback.
-2. Parent/child hierarchy, grouping and multi-select.
-3. Terrain authoring, material library, glTF/GLB import and asset management.
-4. Physics/collision, animation, audio and visual scripting.
-5. Game mode, runtime packaging/export and test harness.
-6. Islandfall-specific island/world authoring, streaming, foliage, buildings, zombie AI and map tools.
-7. Persisted autosave recovery and robust offline tests.
-8. Real Android profiling; never claim 60–100 FPS without measured device data.
+## Current milestone in progress
+- Professional-editor layout with scene/workspace mode strip.
+- Interactive translate/rotate/scale axis gizmos in the live viewport.
+- Selected actor visual feedback.
+This milestone is complete only after CI passes; browser/device runtime still requires separate smoke testing.
+
+## Roadmap
+1. Transform gizmos, visual selection feedback and editor layout (current).
+2. Real parent/child hierarchy, grouping, multi-select and actor folders.
+3. Terrain sculpting/painting, foliage placement, material instances and asset browser.
+4. glTF/GLB import, mesh/material editing and reusable prefabs.
+5. Physics bodies, collision shapes, animation timelines, audio and visual scripting.
+6. Play-in-editor, camera/game settings, packaging/export and automated runtime tests.
+7. Islandfall tools: island terrain, world partition/streaming, foliage, buildings, zombie AI, minimap and world authoring.
+8. Autosave recovery, full offline cache validation, mobile profiling and performance budgets.
 
 ## Verification rules
-A capability is done only when it modifies actual project data, survives save/reload, has tests where practical and passes a verified build. UI controls that do not perform their advertised operation are not implemented. Do not treat a successful Pages deployment as proof of all editor functionality.
+A feature counts only when it changes real project data, persists across save/reload where applicable, has tests where practical and passes a verified build. Do not confuse a successful deploy with Android QA or Unreal parity.
 
 ## Legacy files
-- preview/index.html remains an old Three.js prototype and is not the creator.
-- project.godot and scripts/ remain a separate early Godot game scaffold; do not silently discard or claim integration.
-- The historical Actions run #25 was only a preview upload. Run #26 is the first real creator build.
+- preview/index.html is the old Three.js prototype, not the creator.
+- project.godot and scripts/ remain a separate early Godot scaffold; don't silently discard or claim integration.
+- Historical run #25 only deployed the old preview.
