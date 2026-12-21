@@ -189,6 +189,12 @@ function runCreatorPrompt(raw){
  if(/dusk|sunset/.test(l)){document.querySelector('#timePreset').value='dusk';document.querySelector('#timePreset').dispatchEvent(new Event('change'));changed.push('Set dusk lighting')}
  if(/daylight|brighten|sunny/.test(l)){document.querySelector('#timePreset').value='day';document.querySelector('#timePreset').dispatchEvent(new Event('change'));changed.push('Set daytime lighting')}
  if(/spawn.*horde|large horde|more zombies/.test(l)){let n=num(/(\d+)\s+zombies?/,25);for(let i=0;i<n;i++)zombie(-150+(Math.random()-.5)*90,-125+(Math.random()-.5)*80);changed.push('Spawned '+n+' farm infected')}
+ if(/enlarge farmhouse|bigger farmhouse|increase farmhouse/.test(l)){let h=world.children.find(o=>o.type==='Group'&&Math.abs(o.position.x+150)<2&&Math.abs(o.position.z+128)<3);if(h){h.scale.multiplyScalar(1.25);changed.push('Enlarged starter farmhouse')}}
+ if(/more barns|add barns|barn cluster/.test(l)){for(let i=0;i<3;i++)prefab('barn');changed.push('Added three farm barns')}
+ if(/expand corn|more corn|larger cornfield/.test(l)){prefab('corn');changed.push('Expanded cornfield')}
+ if(/city skyline|expand city|more towers|more buildings/.test(l)){for(let i=0;i<16;i++){let a=Math.random()*Math.PI*2,r=18+Math.random()*90;tower(Math.cos(a)*r,Math.sin(a)*r,18+Math.random()*48,7+Math.random()*5,7+Math.random()*5)}changed.push('Expanded central city skyline')}
+ if(/marsh spawn|swamp spawn|infected marsh|marsh horde/.test(l)){for(let i=0;i<35;i++)zombie(155+(Math.random()-.5)*100,145+(Math.random()-.5)*80);changed.push('Increased marsh infected density')}
+ if(/remove all custom|clear custom objects/.test(l)){created.forEach(o=>world.remove(o));created=[];selected=null;refreshHierarchy();changed.push('Cleared custom scene objects')}
  if(/save scene/.test(l)){document.querySelector('#save').click();changed.push('Saved scene')}
  if(!changed.length){toast('Try: “add 8 trees”, “place a barn”, “move selected to 10,0,20”, “scale selected to 2”, or “set night lighting”.');return}
  saveHistory();refreshHierarchy();
