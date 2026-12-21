@@ -18,7 +18,8 @@ export class EngineViewport {
     });
     this.canvas.addEventListener('pointermove',event=>{
       if(!pointers.has(event.pointerId))return;pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-      if(this.firstPerson&&pointers.size===1){const point=pointers.get(event.pointerId),last=gesture;if(last?.id===event.pointerId){this.yaw-=(point.x-last.x)*.28;this.pitch=Math.max(-78,Math.min(78,this.pitch+(point.y-last.y)*.24));last.x=point.x;last.y=point.y;this.updateCamera();}return;}\n      if(pointers.size>=2){const next=distance();if(pinchDistance>0&&next>0)this.distance=Math.max(3,Math.min(90,this.distance*pinchDistance/next));pinchDistance=next;this.updateCamera();return;}
+      if(this.firstPerson&&pointers.size===1){const point=pointers.get(event.pointerId),last=gesture;if(last?.id===event.pointerId){this.yaw-=(point.x-last.x)*.28;this.pitch=Math.max(-78,Math.min(78,this.pitch+(point.y-last.y)*.24));last.x=point.x;last.y=point.y;this.updateCamera();}return;}
+      if(pointers.size>=2){const next=distance();if(pinchDistance>0&&next>0)this.distance=Math.max(3,Math.min(90,this.distance*pinchDistance/next));pinchDistance=next;this.updateCamera();return;}
       if(!gesture||gesture.id!==event.pointerId)return;
       const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
       if(Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)>5)gesture.moved=true;
@@ -34,7 +35,8 @@ export class EngineViewport {
       pinchDistance=pointers.size===2?distance():0;
     };
     this.canvas.addEventListener('pointerup',finish);this.canvas.addEventListener('pointercancel',event=>{pointers.delete(event.pointerId);gesture=null;pinchDistance=pointers.size===2?distance():0;});
-    this.canvas.addEventListener('wheel',event=>{if(!this.firstPerson)this.distance=Math.max(3,Math.min(90,this.distance+event.deltaY*.018));this.updateCamera();},{passive:true});\n    addEventListener('keydown',e=>{if(this.firstPerson&&['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();this.setMoveInput(({w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'})[e.key],true);}});addEventListener('keyup',e=>{const key={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'}[e.key];if(key)this.setMoveInput(key,false);});
+    this.canvas.addEventListener('wheel',event=>{if(!this.firstPerson)this.distance=Math.max(3,Math.min(90,this.distance+event.deltaY*.018));this.updateCamera();},{passive:true});
+    addEventListener('keydown',e=>{if(this.firstPerson&&['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();this.setMoveInput(({w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'})[e.key],true);}});addEventListener('keyup',e=>{const key={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'}[e.key];if(key)this.setMoveInput(key,false);});
   }
   pick(x,y){const origin=this.camera.getPosition().clone(),end=this.camera.camera.screenToWorld(x,y,this.camera.camera.farClip),ray=new pc.Ray(origin,end.sub(origin).normalize()),point=new pc.Vec3();let closest=null,closestDistance=Infinity;for(const[id,node]of this.nodes){if(!node.enabled||!node.render)continue;for(const mesh of node.render.meshInstances){if(mesh.aabb.intersectsRay(ray,point)){const distance=point.distance(origin);if(distance<closestDistance){closestDistance=distance;closest=id;}}}}this.model.select(closest);}
   setMode(mode){if(!['translate','rotate','scale'].includes(mode))return;this.mode=mode;this.drawGizmo();}
