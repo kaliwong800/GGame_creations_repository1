@@ -2,7 +2,7 @@ import * as pc from 'playcanvas';
 export class EngineViewport {
   constructor(canvas,model){
     this.canvas=canvas;this.model=model;this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';
-    this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.gizmo?.addEventListener('pointerdown',event=>this.beginGizmoDrag(event));
+    this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.gizmo?.addEventListener('pointerdown',event=>this.beginGizmoDrag(event));
     this.model.subscribe(()=>this.drawGizmo());
   }
   async start(){let device;try{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes:[pc.DEVICETYPE_WEBGPU,pc.DEVICETYPE_WEBGL2],antialias:true,alpha:false});}catch{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:true,alpha:false});}device.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,1.5);const options=new pc.AppOptions();options.graphicsDevice=device;options.componentSystems=[pc.RenderComponentSystem,pc.CameraComponentSystem,pc.LightComponentSystem];this.app=new pc.AppBase(this.canvas);this.app.init(options);this.app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);this.app.setCanvasResolution(pc.RESOLUTION_AUTO);this.app.scene.ambientLight=new pc.Color(.42,.48,.43);const camera=new pc.Entity('Editor Camera');camera.addComponent('camera',{clearColor:new pc.Color(.055,.105,.08),fov:52,nearClip:.1,farClip:1200});this.app.root.addChild(camera);this.camera=camera;const sun=new pc.Entity('Studio Light');sun.addComponent('light',{type:'directional',color:new pc.Color(1,.94,.82),intensity:1.8});sun.setEulerAngles(48,28,0);this.app.root.addChild(sun);this.app.start();this.updateCamera();this.model.subscribe(()=>this.sync());this.bindCamera();this.sync();addEventListener('resize',()=>{this.app.resizeCanvas();this.drawGizmo();});return device.type;}
@@ -18,7 +18,7 @@ export class EngineViewport {
     });
     this.canvas.addEventListener('pointermove',event=>{
       if(!pointers.has(event.pointerId))return;pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-      if(pointers.size>=2){const next=distance();if(pinchDistance>0&&next>0)this.distance=Math.max(3,Math.min(90,this.distance*pinchDistance/next));pinchDistance=next;this.updateCamera();return;}
+      if(this.firstPerson&&pointers.size===1){const point=pointers.get(event.pointerId),last=gesture;if(last?.id===event.pointerId){this.yaw-=(point.x-last.x)*.28;this.pitch=Math.max(-78,Math.min(78,this.pitch+(point.y-last.y)*.24));last.x=point.x;last.y=point.y;this.updateCamera();}return;}\n      if(pointers.size>=2){const next=distance();if(pinchDistance>0&&next>0)this.distance=Math.max(3,Math.min(90,this.distance*pinchDistance/next));pinchDistance=next;this.updateCamera();return;}
       if(!gesture||gesture.id!==event.pointerId)return;
       const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
       if(Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY)>5)gesture.moved=true;
@@ -26,7 +26,7 @@ export class EngineViewport {
       if(gesture.moved)this.updateCamera();
     });
     const finish=event=>{
-      const wasSingle=pointers.size===1&&gesture?.id===event.pointerId&&!gesture.moved;
+      const wasSingle=!this.firstPerson&&pointers.size===1&&gesture?.id===event.pointerId&&!gesture.moved;
       pointers.delete(event.pointerId);
       if(wasSingle){const rect=this.canvas.getBoundingClientRect();this.pick(event.clientX-rect.left,event.clientY-rect.top);}
       if(pointers.size===1){const [id,point]=[...pointers.entries()][0];gesture={id,x:point.x,y:point.y,startX:point.x,startY:point.y,moved:true};}
@@ -34,7 +34,7 @@ export class EngineViewport {
       pinchDistance=pointers.size===2?distance():0;
     };
     this.canvas.addEventListener('pointerup',finish);this.canvas.addEventListener('pointercancel',event=>{pointers.delete(event.pointerId);gesture=null;pinchDistance=pointers.size===2?distance():0;});
-    this.canvas.addEventListener('wheel',event=>{this.distance=Math.max(3,Math.min(90,this.distance+event.deltaY*.018));this.updateCamera();},{passive:true});
+    this.canvas.addEventListener('wheel',event=>{if(!this.firstPerson)this.distance=Math.max(3,Math.min(90,this.distance+event.deltaY*.018));this.updateCamera();},{passive:true});\n    addEventListener('keydown',e=>{if(this.firstPerson&&['w','a','s','d','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();this.setMoveInput(({w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'})[e.key],true);}});addEventListener('keyup',e=>{const key={w:'forward',ArrowUp:'forward',s:'back',ArrowDown:'back',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'}[e.key];if(key)this.setMoveInput(key,false);});
   }
   pick(x,y){const origin=this.camera.getPosition().clone(),end=this.camera.camera.screenToWorld(x,y,this.camera.camera.farClip),ray=new pc.Ray(origin,end.sub(origin).normalize()),point=new pc.Vec3();let closest=null,closestDistance=Infinity;for(const[id,node]of this.nodes){if(!node.enabled||!node.render)continue;for(const mesh of node.render.meshInstances){if(mesh.aabb.intersectsRay(ray,point)){const distance=point.distance(origin);if(distance<closestDistance){closestDistance=distance;closest=id;}}}}this.model.select(closest);}
   setMode(mode){if(!['translate','rotate','scale'].includes(mode))return;this.mode=mode;this.drawGizmo();}
