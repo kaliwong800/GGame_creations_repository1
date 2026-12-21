@@ -1,52 +1,42 @@
 # Islandfall Project State
 
-Latest verified creator source before current work: 164c5a2a0425325262e299faaf90ebdac080e8b5 (Actions run #27 succeeded).
+Latest verified creator source: 59e6a68a5955d2827abd33c3cbdc17ba948c7c1e (Actions run #28 succeeded).
 
 ## Product direction
-Build an original, mobile-first 3D game creation environment inspired by professional engines such as Unreal Engine. The user must be able to describe changes in ChatGPT; the assistant edits the real repository/project and returns the live creator and verified build links. Do not require Codex, a paid AI API, or a fake in-editor AI endpoint.
-Aim for broad professional-engine capabilities over successive verified milestones. Do not claim feature parity with Unreal Engine or a completed capability that is not implemented.
+Build an original mobile-first professional 3D game creation environment. ChatGPT conversation is the primary build interface: user prompts here, assistant changes real source/project data and provides verified live creator/build links. No Codex dependency, paid AI API, fake in-editor AI endpoint, or claim of Unreal feature parity before implementation.
 
-## Non-negotiable requirements
-- Real editor/runtime, not a static mockup.
-- Android/mobile touch-first UI.
-- No paid plans, metered AI services, surprise billing, external editor servers, cloud project storage or runtime CDN dependencies.
-- Project data persists locally and supports import/export.
-- ChatGPT-driven changes must modify actual source or scene data and be verified.
-- Preserve Islandfall design requirements and separate Godot scaffold.
-- Verify every GitHub Actions run and all steps before continuing dependent work.
+## Requirements and architecture
+- Android-first touch UI; no paid tiers, metered services, surprise billing, external editor servers, cloud project storage or runtime CDN.
+- Locally bundled PlayCanvas engine, WebGPU/WebGL2; GitHub Pages hosts static app files, service worker caches assets, IndexedDB/localStorage stores project data.
+- Maintain actual scene edits, persistence, import/export, automated tests and successful CI before calling features complete.
+- Preserve Islandfall world design and separate early Godot scaffold.
 
-## Architecture
-Original editor using locally bundled MIT PlayCanvas Engine; do not depend on hosted PlayCanvas Editor/backend. Static hosting serves the app shell; service worker caches app assets; scene persistence uses IndexedDB with localStorage fallback. GitHub Pages is hosting, not the editor's project database or build backend.
+## Implemented and CI-verified
+- Live 3D viewport, primitive actor creation, world outliner, numeric transforms, color and visibility.
+- Object picking, per-object materials, duplicate/delete, undo/redo.
+- Local save/load, JSON import/export.
+- Mobile-responsive professional editor layout, translate/rotate/scale axis handles and selected-object feedback.
+- Run #28 passed all syntax, data-model, bundle and deployment steps.
+- No real Android device QA or measured performance claims yet.
 
-## Implemented before current work
-- WebGPU/WebGL2 engine startup and real-time 3D viewport.
-- Primitive actor creation, world outliner, numeric transforms, colors, visibility.
-- Object picking, per-object material isolation, duplicate/delete, undo/redo.
-- Local save/load and JSON import/export.
-- Touch orbit and wheel zoom.
-- Run #26 and #27 passed syntax, data-model tests, bundle and Pages deployment.
-- No Android device-level performance validation yet.
+## Current audit: top priorities
+1. Scene authoring depth: parent/child hierarchy, groups, multi-select, terrain sculpting, foliage and material tools.
+2. Content pipeline: GLB/glTF import, reusable prefabs, asset browser, mesh/material editing.
+3. Actual game production: play-in-editor runtime, physics/collision, animation, audio, visual scripting, build/export and Islandfall world systems.
 
-## Current milestone in progress
-- Professional-editor layout with scene/workspace mode strip.
-- Interactive translate/rotate/scale axis gizmos in the live viewport.
-- Selected actor visual feedback.
-This milestone is complete only after CI passes; browser/device runtime still requires separate smoke testing.
+## Current improvement
+Add native two-finger pinch zoom to the live viewport while preserving one-finger orbit and tap-to-select. This specifically closes a mobile interaction gap; verify build before marking complete.
 
 ## Roadmap
-1. Transform gizmos, visual selection feedback and editor layout (current).
-2. Real parent/child hierarchy, grouping, multi-select and actor folders.
-3. Terrain sculpting/painting, foliage placement, material instances and asset browser.
-4. glTF/GLB import, mesh/material editing and reusable prefabs.
-5. Physics bodies, collision shapes, animation timelines, audio and visual scripting.
-6. Play-in-editor, camera/game settings, packaging/export and automated runtime tests.
-7. Islandfall tools: island terrain, world partition/streaming, foliage, buildings, zombie AI, minimap and world authoring.
-8. Autosave recovery, full offline cache validation, mobile profiling and performance budgets.
+- Scene graph and multi-selection.
+- Terrain/foliage/material authoring.
+- GLB asset import and prefabs.
+- Physics, animation, audio and visual scripting.
+- Play mode, game settings, export and runtime test harness.
+- Islandfall terrain/world partition, buildings, zombies, minimap and mobile profiling.
+- Full offline cache validation and save/recovery hardening.
 
-## Verification rules
-A feature counts only when it changes real project data, persists across save/reload where applicable, has tests where practical and passes a verified build. Do not confuse a successful deploy with Android QA or Unreal parity.
-
-## Legacy files
+## Legacy
 - preview/index.html is the old Three.js prototype, not the creator.
-- project.godot and scripts/ remain a separate early Godot scaffold; don't silently discard or claim integration.
+- project.godot and scripts/ remain a separate early Godot scaffold.
 - Historical run #25 only deployed the old preview.
