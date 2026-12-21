@@ -15,7 +15,7 @@
 <div class="note">LEFT STICK MOVE · DRAG SCREEN TO LOOK · DESKTOP: WASD + MOUSE</div>
 <div class="builder glass"><input id="prompt" placeholder="Describe a world change… e.g. add dense woods around farmhouse"><button id="build">BUILD</button></div><div class="toast glass" id="toast"></div><canvas id="minimap" width="300" height="300" aria-label="Open map"></canvas><div id="mapOverlay"><div id="mapPanel" class="glass"><h3 style="margin:4px 0 10px;letter-spacing:.15em">ISLANDFALL • WORLD MAP</h3><canvas id="bigMap" width="700" height="700"></canvas><button id="closeMap" class="glass">CLOSE MAP · RETURN TO FIRST PERSON</button></div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js';
 const host=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color(0x81918a);scene.fog=new THREE.FogExp2(0x89917d,.0065);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,950);camera.position.set(-148,2.2,-125);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;host.appendChild(renderer.domElement);
