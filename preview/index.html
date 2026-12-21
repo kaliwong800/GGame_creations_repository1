@@ -197,5 +197,30 @@ function runCreatorPrompt(raw){
 document.querySelector('#build').onclick=()=>{let v=document.querySelector('#prompt').value.trim();if(v){runCreatorPrompt(v);document.querySelector('#prompt').value=''}};
 document.querySelector('#prompt').placeholder='Tell the creator what to build… e.g. add 12 trees';
 
+
+/* Persistable prefab constructors: custom assets can be reloaded from exported scenes. */
+const addPrimitiveStandard=addPrimitive;
+addPrimitive=function(type){
+ if(!['farmhouse','barn','corn','forest','supply'].includes(type))return addPrimitiveStandard(type);
+ let o,px=player.x+Math.sin(player.yaw)*18,pz=player.z-Math.cos(player.yaw)*18;
+ if(type==='farmhouse'){o=farmhouse(px,pz);o.userData.creatorName='Farmhouse'}
+ if(type==='barn'){
+  o=new THREE.Group();let body=new THREE.Mesh(new THREE.BoxGeometry(18,8,13),woodM);body.position.y=4;o.add(body);
+  let roof=new THREE.Mesh(new THREE.ConeGeometry(13,5,4),roofM);roof.rotation.y=Math.PI/4;roof.scale.set(1,1,.75);roof.position.y=10;o.add(roof);
+  let doors=new THREE.Mesh(new THREE.BoxGeometry(6,5,.25),mat(0x5a3e28));doors.position.set(0,2.5,6.6);o.add(doors);o.position.set(px,0,pz);world.add(o);o.userData.creatorName='Barn';
+ }
+ if(type==='corn'){
+  o=new THREE.Group();for(let x=0;x<7;x++)for(let z=0;z<9;z++){let stalk=new THREE.Mesh(new THREE.CylinderGeometry(.06,.1,2.4,5),mat(0x596b2b));stalk.position.set(x*1.4,1.2,z*1.4);o.add(stalk)}o.position.set(px,0,pz);world.add(o);o.userData.creatorName='Corn Patch';
+ }
+ if(type==='forest'){
+  o=new THREE.Group();for(let i=0;i<24;i++){let t=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.15,.28,4,7),trunkM),cr=new THREE.Mesh(new THREE.ConeGeometry(2.2,6,7),leafM);tr.position.y=2;cr.position.y=6;t.add(tr,cr);t.position.set((Math.random()-.5)*24,0,(Math.random()-.5)*24);o.add(t)}o.position.set(px,0,pz);world.add(o);o.userData.creatorName='Forest Cluster';
+ }
+ if(type==='supply'){
+  o=new THREE.Group();let c=new THREE.Mesh(new THREE.BoxGeometry(3,2,2.4),mat(0x8a6b43));c.position.y=1;o.add(c);let stripe=new THREE.Mesh(new THREE.BoxGeometry(3.05,.22,2.45),mat(0xc8b77a));stripe.position.y=1.5;o.add(stripe);o.position.set(px,0,pz);world.add(o);o.userData.creatorName='Supply Cache';
+ }
+ o.userData.creatorType=type;track(o,o.userData.creatorName,type);select(o);return o;
+};
+prefab=function(type){addPrimitive(type);saveHistory();refreshHierarchy();toast(type.toUpperCase()+' prefab placed')};
+
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 </script></body></html>
