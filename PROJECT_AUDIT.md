@@ -16,3 +16,8 @@ A capability is complete only when it works against real project data, persists/
 
 ## First source milestone
 Actual PlayCanvas viewport, scene entity model, primitive/light/camera creation, hierarchy selection, transform editing, visibility, duplication/deletion, undo/redo, IndexedDB persistence, JSON import/export, touch orbit/zoom and CI tests/build. CI verification is pending until the first workflow run is inspected.
+
+## Follow-up audit — scene hierarchy and world geography
+- The original outliner was a flat list. Group entities, nested scene relationships, drag-to-parent, mobile parent selection, cycle prevention and recursive group deletion now operate on project data.
+- The map labels and island positions conflicted with GAME_DESIGN.md. The map now follows NW Farm Town, NE Future City, SW reserved Dragon Island and SE Crash Marsh / outbreak origin.
+- Group nodes are transform containers with no visible mesh; child entities inherit their parent transform in the PlayCanvas scene graph.

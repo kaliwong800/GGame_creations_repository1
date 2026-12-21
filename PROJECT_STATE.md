@@ -3,6 +3,8 @@
 Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488eec79d04f75d (Actions run #29 passed).
 
 ## Implemented
+- True nested scene hierarchy with Group entities, drag-to-parent, mobile parent selector, collapse/expand, cycle prevention and recursive group deletion; relationships persist in project JSON and undo/redo.
+- Corrected Islandfall map orientation: NW Farm Town, NE Future City, SW reserved Dragon Island, SE Crash Marsh / outbreak origin.
 - PlayCanvas WebGPU/WebGL2 3D editor, primitive actor creation, outliner, transform inspector, viewport picking, gizmos, undo/redo and local project save/import/export.
 - Android viewport orbit, tap selection, wheel and two-finger pinch zoom.
 - Green Frutiger Aero visual system: glossy glass surfaces, luminous green accents, layered gradients, responsive controls and revised top-level navigation.
@@ -16,7 +18,7 @@ Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488ee
 - No real Android device QA or FPS measurements claimed.
 
 ## Top three audit priorities
-1. Real world authoring: parent/child hierarchy, groups, terrain sculpting, foliage placement and material tools.
+1. Real world authoring: terrain sculpting, foliage placement and material tools.
 2. Content pipeline: GLB/glTF import, reusable prefabs, asset browser, mesh/material editing.
 3. Actual game systems: play-in-editor runtime, physics/collision, animation, audio, visual scripting, build/export and Islandfall world systems.
 
