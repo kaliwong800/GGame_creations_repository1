@@ -38,3 +38,170 @@ button{border-radius:12px}
 .mini-map-button span{color:#f0fffa}
 .touch-pad button{background:linear-gradient(180deg,#63e4bf,#08785f);border:1px solid #baffea;box-shadow:inset 0 2px 4px #fff9,inset 0 -4px 7px #00574299,0 4px 9px #001a15aa}
 @media(max-width:560px){.panel-heading{background:linear-gradient(180deg,#36c99f,#118e70 65%,#08624f)}.workspace{background:radial-gradient(ellipse at 50% 0%,#0b5142,#031a16 85%)}}
+
+/* Islandfall Frutiger Aero v2 — deep emerald, dimensional glass, organic decals */
+:root{
+  --deep:#020f0d;--panel:#06271f;--panel2:#0a3b2d;
+  --line:rgba(150,238,205,.34);--mint:#b5f4d5;--glow:#56c995;
+  --text:#eafff3;--muted:#91bdaa;
+}
+body{
+  background:
+    radial-gradient(circle at 9% 14%,rgba(40,154,105,.16) 0 2px,transparent 3px),
+    radial-gradient(circle at 91% 23%,rgba(119,232,191,.12) 0 8px,transparent 9px),
+    radial-gradient(circle at 83% 27%,rgba(119,232,191,.07) 0 22px,transparent 23px),
+    radial-gradient(ellipse at 50% -28%,#14533c 0%,#082d23 38%,#031813 76%,#020d0b 100%);
+}
+.topbar{
+  background:linear-gradient(180deg,#104632 0%,#083322 44%,#041d17 100%);
+  border-bottom:1px solid #a5f4ce77;
+  box-shadow:inset 0 1px 0 #f2fff5a6,inset 0 -2px 0 #001b126e,0 7px 22px #0009;
+}
+.main-menu{
+  position:relative;
+  background:linear-gradient(180deg,#0b3828 0%,#06271e 52%,#031b15 100%);
+  border-bottom:1px solid #9eeac66b;
+  box-shadow:inset 0 1px 0 #eafff044,0 5px 15px #0008;
+}
+.menu-tab{border-color:transparent;color:#a5cbb5}
+.menu-tab.active{
+  color:#f1fff6;
+  background:linear-gradient(180deg,#397b54 0%,#185b3c 46%,#0a3929 100%);
+  border:1px solid #b5f4d5;
+  box-shadow:inset 0 2px 3px #f5fff6a8,inset 0 -4px 7px #002a1caa,0 3px 0 #021710,0 5px 11px #0008,0 0 13px #70dca044;
+}
+.workspace{
+  background:
+    radial-gradient(circle at 13% 17%,#7de2ad10 0 3px,transparent 4px),
+    radial-gradient(circle at 88% 76%,#7de2ad0c 0 18px,transparent 19px),
+    radial-gradient(ellipse at 50% 0%,#0b3e2d 0%,#041f18 48%,#020f0c 100%);
+}
+.panel{
+  position:relative;isolation:isolate;
+  background:linear-gradient(145deg,rgba(11,61,43,.98),rgba(5,37,28,.99) 54%,rgba(3,24,19,.99));
+  border:1px solid #a1ebc66e;border-radius:15px;
+  box-shadow:inset 0 2px 0 #f0fff377,inset 0 -9px 17px #00190f99,0 9px 25px #0009;
+}
+.panel::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.62;
+  background:
+    radial-gradient(circle at 91% 14%,#c9ffe31c 0 5px,transparent 6px),
+    radial-gradient(circle at 91% 14%,#c9ffe30d 0 17px,transparent 18px),
+    radial-gradient(circle at 83% 26%,#8ee8bd12 0 2px,transparent 3px),
+    radial-gradient(circle at 78% 32%,#8ee8bd0d 0 10px,transparent 11px),
+    radial-gradient(ellipse at 100% 0%,#83e8b50d,transparent 42%);
+}
+.panel::after{
+  content:"";position:absolute;inset:1px;z-index:4;pointer-events:none;border-radius:14px;
+  border:1px solid #e2fff329;box-shadow:inset 0 1px 0 #f4fff566,inset 0 -1px 0 #001a1266;
+}
+.panel>*{position:relative;z-index:1}
+.panel-heading{
+  background:linear-gradient(180deg,#15543b 0%,#0c402d 48%,#082d21 100%);
+  color:#effff4;border-bottom:1px solid #a6e9c477;
+  box-shadow:inset 0 2px 3px #f1fff477,inset 0 -3px 5px #00271999;
+}
+.tool-caption,.inspector label{color:#b7d9c4}
+button{
+  border:1px solid #9bdcba88;border-radius:11px;
+  background:linear-gradient(180deg,#286b49 0%,#145235 48%,#083522 100%);
+  color:#edfff3;
+  box-shadow:inset 0 2px 3px #effff477,inset 0 -4px 6px #002619aa,0 3px 0 #02150f,0 5px 10px #0008;
+  text-shadow:0 1px 2px #001c11;
+  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease;
+}
+button:hover{filter:brightness(1.12);box-shadow:inset 0 2px 4px #fff9,inset 0 -4px 7px #002619aa,0 4px 0 #02150f,0 7px 13px #0009}
+button:active{
+  transform:translateY(2px);
+  box-shadow:inset 0 3px 7px #001b12aa,inset 0 1px 1px #ffffff35,0 1px 0 #02150f,0 2px 5px #0008;
+}
+button:focus-visible{outline:2px solid #baf4d7;outline-offset:2px}
+button:disabled{filter:saturate(.45);box-shadow:none}
+.tool-grid button,.panel-footer button,.glass-button,.viewport-toolbar button,.viewport-modebar button,.touch-pad button{
+  background:linear-gradient(180deg,#347a52 0%,#1a5a39 43%,#0a3825 100%);
+  border:1px solid #b4edcc;
+  box-shadow:inset 0 2px 4px #f3fff7a8,inset 0 -4px 7px #002719b8,0 3px 0 #02170f,0 5px 10px #0009;
+  color:#f0fff5;
+}
+.tool-grid button:active,.panel-footer button:active,.glass-button:active,.viewport-toolbar button:active,.viewport-modebar button:active,.touch-pad button:active{
+  background:linear-gradient(180deg,#286346,#0b3927);
+}
+.primary,.map-quick,.group-create{
+  background:linear-gradient(180deg,#d5f6df 0%,#a9e8bf 22%,#56bd83 58%,#187348 100%);
+  border:1px solid #edfff1;color:#06351f;
+  text-shadow:0 1px 0 #ffffff99;
+  box-shadow:inset 0 3px 5px #fff,inset 0 -4px 7px #07502b88,0 3px 0 #022416,0 6px 12px #0009;
+}
+.primary:active,.map-quick:active,.group-create:active{background:linear-gradient(180deg,#a9e8bf,#328e59)}
+.danger{background:linear-gradient(180deg,#8d554c,#5a302b);border-color:#f2b0a177;color:#fff0e8}
+.hierarchy-item{
+  background:linear-gradient(110deg,#a7f0c51c,#eafff10a 55%,#00170f55);
+  border:1px solid #b2edcc30;border-radius:9px;
+  box-shadow:inset 0 1px 0 #effff322,0 2px 4px #0004;
+}
+.hierarchy-item.selected{
+  background:linear-gradient(180deg,#9be5b5,#4ba875 55%,#1d6840);
+  border:1px solid #e2ffeb;color:#052f1c;
+  box-shadow:inset 0 2px 4px #fff,inset 0 -3px 5px #07512b88,0 3px 8px #0007;
+}
+.hierarchy-item.selected small,.hierarchy-item.selected .tree-glyph{color:#174c2e}
+.viewport-wrap{
+  border:2px solid #72c99b;border-radius:15px;
+  box-shadow:inset 0 2px 0 #effff055,inset 0 0 0 1px #001c12,0 0 0 1px #00140d,0 8px 25px #000b;
+}
+.viewport-toolbar{
+  background:linear-gradient(180deg,#174e38,#0b3426 62%,#06271d);
+  border-bottom:1px solid #a4e9c577;
+  box-shadow:inset 0 2px 3px #ffffff44;
+}
+.viewport-toolbar button,.viewport-modebar button{
+  color:#effff4;
+}
+.viewport-modebar button.active{
+  background:linear-gradient(180deg,#d8f7e1,#8bd7a6 48%,#378d58);
+  color:#07351f;
+}
+.inspector input:not([type=checkbox]),.inspector select{
+  background:linear-gradient(180deg,#031c15,#0a3928);
+  border:1px solid #8fd5ac88;border-radius:9px;
+  box-shadow:inset 0 2px 5px #00150eaa,inset 0 1px #ffffff22;color:#effff4;
+}
+.field-section{color:#b5ebc9;border-bottom-color:#8bd5a64d}
+.bottom-bar{
+  background:linear-gradient(180deg,#0d402c,#06281d 58%,#031a13);
+  border-top:1px solid #9ce3b877;
+  box-shadow:inset 0 2px 3px #ffffff2b,0 -5px 15px #0008;
+}
+.bottom-note,#engineStatus{color:#b1d9bf}
+.map-view,.inspect-view{
+  background:
+    radial-gradient(circle at 12% 17%,#9de8bd10 0 4px,transparent 5px),
+    radial-gradient(circle at 87% 28%,#9de8bd0c 0 18px,transparent 19px),
+    radial-gradient(ellipse at 50% 0%,#10432f,#05251a 58%,#020f0b);
+}
+.map-stage,.inspect-stage{
+  border:2px solid #75ca9a;
+  box-shadow:inset 0 2px 0 #effff044,inset 0 0 0 1px #001b12,0 12px 30px #000a;
+}
+.map-legend,.map-compass{
+  background:linear-gradient(155deg,rgba(18,77,49,.96),rgba(3,29,20,.97));
+  border:1px solid #9ce2b977;
+  box-shadow:inset 0 2px 4px #ffffff38,0 4px 12px #0008;
+}
+.eyebrow,.map-status,.inspect-live{color:#b4e9c6}
+.mini-map-button{
+  background:linear-gradient(155deg,#4c9a69 0%,#175b3a 52%,#073522 100%);
+  border:1px solid #d0f5dc;
+  box-shadow:inset 0 2px 4px #fff9,inset 0 -4px 7px #00351eaa,0 3px 0 #02170f,0 6px 12px #0009;
+}
+.mini-map-button:active{transform:translateY(2px)}
+.touch-pad button{
+  background:linear-gradient(180deg,#3a8054,#175537 52%,#083522);
+}
+@media(max-width:560px){
+  .panel{border-radius:10px}
+  .panel::after{border-radius:9px}
+  .panel-heading{background:linear-gradient(180deg,#15543b,#0b3928 65%,#06291d)}
+  .workspace{background:radial-gradient(ellipse at 50% 0%,#0b3b2b,#031710 85%)}
+  button{min-height:30px}
+}
