@@ -1,0 +1,18 @@
+const clone = value => JSON.parse(JSON.stringify(value));
+const makeId = () => globalThis.crypto?.randomUUID?.() ?? `entity-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const kinds = ['box','sphere','cylinder','capsule','cone','plane','light','camera'];
+export class SceneDocument {
+  constructor(initial = []) { this.entities=clone(initial); this.selectedId=null; this.listeners=new Set(); this.history=[]; this.historyIndex=-1; this.record(); }
+  subscribe(listener) { this.listeners.add(listener); return () => this.listeners.delete(listener); }
+  emit() { for (const listener of this.listeners) listener(this); }
+  record() { const snapshot=JSON.stringify(this.entities); if(this.history[this.historyIndex]===snapshot)return; this.history=this.history.slice(0,this.historyIndex+1); this.history.push(snapshot); if(this.history.length>100)this.history.shift(); this.historyIndex=this.history.length-1; }
+  add(data) { const entity={id:data.id||makeId(),name:String(data.name||'Entity').slice(0,64),kind:data.kind||'box',position:data.position||[0,.5,0],rotation:data.rotation||[0,0,0],scale:data.scale||[1,1,1],color:data.color||'#91ad82',visible:data.visible!==false}; this.entities.push(entity);this.selectedId=entity.id;this.record();this.emit();return entity; }
+  update(entityId,patch) { const entity=this.entities.find(item=>item.id===entityId);if(!entity)return false;Object.assign(entity,clone(patch));this.record();this.emit();return true; }
+  remove(entityId) { const before=this.entities.length;this.entities=this.entities.filter(item=>item.id!==entityId);if(this.entities.length===before)return false;if(this.selectedId===entityId)this.selectedId=null;this.record();this.emit();return true; }
+  duplicate(entityId) { const source=this.entities.find(item=>item.id===entityId);if(!source)return null;const copy=clone(source);copy.id=makeId();copy.name=source.name+' Copy';copy.position=[source.position[0]+1.5,source.position[1],source.position[2]];this.entities.push(copy);this.selectedId=copy.id;this.record();this.emit();return copy; }
+  select(entityId) { this.selectedId=this.entities.some(item=>item.id===entityId)?entityId:null;this.emit(); }
+  undo() { if(this.historyIndex<=0)return false;this.historyIndex--;this.entities=JSON.parse(this.history[this.historyIndex]);if(!this.entities.some(item=>item.id===this.selectedId))this.selectedId=null;this.emit();return true; }
+  redo() { if(this.historyIndex>=this.history.length-1)return false;this.historyIndex++;this.entities=JSON.parse(this.history[this.historyIndex]);if(!this.entities.some(item=>item.id===this.selectedId))this.selectedId=null;this.emit();return true; }
+  replace(entities) { if(!Array.isArray(entities))throw new Error('Project entities must be an array.');const clean=entities.map(item=>{if(!item||typeof item!=='object'||!kinds.includes(item.kind))throw new Error('Project contains an unsupported entity.');const vector=key=>Array.isArray(item[key])&&item[key].length===3&&item[key].every(Number.isFinite)?item[key]:[0,0,0];return{id:String(item.id||makeId()),name:String(item.name||'Entity').slice(0,64),kind:item.kind,position:vector('position'),rotation:vector('rotation'),scale:vector('scale').map(v=>Math.max(.01,Math.abs(v))),color:/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',visible:item.visible!==false};});this.entities=clean;this.selectedId=null;this.history=[];this.historyIndex=-1;this.record();this.emit(); }
+  serialize() { return {format:'IslandfallCreatorProject',version:1,savedAt:new Date().toISOString(),entities:clone(this.entities)}; }
+}

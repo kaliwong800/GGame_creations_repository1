@@ -1,59 +1,41 @@
-# Islandfall — Project State
-Last updated: 2026-12-21 (UTC)
-Repository: https://github.com/kaliwong800/GGame_creations_repository1
-Default branch: main
+# Islandfall Project State
 
-## Source-of-truth rules
-- Read this file and inspect the current deployed source before making changes.
-- Never reuse an old preview URL as proof of the newest build.
-- A GitHub Actions run must be linked in every update when one exists.
-- Only call a preview current after checking the latest commit, successful deployment run, and live page content.
-- Keep work mobile-first and compatible with Android browsers.
-- No Floot. Avoid paid tiers, surprise billing, or paid assets/services.
+Last verified source baseline before creator work: c7312c4ded5a0a5aa1e47f8f2a5573e61f10147e.
 
-## Current implementation (verified in repository source)
-- Browser preview is a custom Three.js editor/player prototype in `preview/index.html`; it is not a PlayCanvas editor.
-- Three.js module import is pinned to 0.188.0.
-- Service worker cache key is `islandfall-creator-v2`; page navigations use network-first with no-store and cached fallback for offline use.
-- Top navigation labels are `ISLANDFALL WORLD EDITOR` and `WORLD MAP`.
-- Creator panel starts closed so the first-person view is visible.
-- The circular minimap opens the full map; a close control returns to the player view.
-- Touch movement/look controls, a basic player scene, and an editor workbench exist.
+## Non-negotiable requirements
+- Build a real, usable 3D game creator, not a static demo or mock UI.
+- Mobile-first: the user works from an Android phone; editor layout and controls must work by touch.
+- No paid plans, metered AI services, external editor servers, cloud project storage, or runtime CDN dependencies.
+- Creator runs locally in the browser after its static app shell is loaded; scene data is stored on-device and can be exported/imported.
+- Assistant changes must modify real project/scene source data. Never report a change as successful unless applied and verified.
+- Keep the Islandfall game specification intact. Creator and game runtime must not be confused as the same deliverable.
+- Verify every GitHub Actions run and its steps before continuing dependent changes.
 
-## Latest known code change
-- Commit: `75e35d52d03c4ec2c5bcc8df10f75515b4b362a5`
-- Message: Align Islandfall editor and map tabs; start in first-person player view.
-- Changed: `preview/index.html`
-- Important: this commit currently has no associated GitHub Actions run according to the workflow-runs lookup. Do not treat it as deployed.
+## Architecture decision
+Do not use the hosted PlayCanvas Editor as the product. Its MIT-licensed frontend has a local mode, but upstream documentation says local mode resets when the last tab closes and lacks saved projects, publishing and version control. Hosted Editor persistence and asset workflows depend on PlayCanvas services/plans. Build our own mobile-first editor using only the MIT-licensed PlayCanvas Engine. Bundle it into our static app; do not load it from a CDN or call a remote editor service.
 
-## Deployment workflow diagnosis
-- Workflow file: `.github/workflows/pages.yml`
-- Name: Publish mobile game preview
-- Triggers: push to main/master only when `preview/**` or the workflow file changes; also workflow_dispatch.
-- Deploy job uploads the `preview` directory to GitHub Pages.
-- The previous known successful run is #21, run ID `50812146045`, for commit `d6c171c37e512e57f862c21a457fbf04568f564f`.
-- Run #21 URL: https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/50812146045
-- The latest editor commit is on default branch main, modifies preview/index.html, but no workflow run was returned for it. Investigate workflow event delivery / connector commit token behavior. Do not assume Pages updated.
-- Previous preview deployment URL has not been independently verified; do not share it as current until checked.
+## Current implementation status
+- The old preview/index.html is a legacy Three.js prototype, not the finished creator.
+- project.godot and scripts/ are a separate early Godot game scaffold. Preserve them; do not claim integration.
+- New root app is Islandfall Creator. Initial source milestone: PlayCanvas viewport, entity document model, primitive/light/camera creation, hierarchy selection, transform editing, visibility, duplicate/delete, undo/redo, IndexedDB with localStorage fallback, JSON import/export and touch orbit/zoom.
+- This is a functioning first creator milestone, not a claim that advanced editor systems are finished. Unimplemented features must be listed honestly, never simulated.
+- Build workflow installs pinned packages, syntax-checks source, runs Node tests, builds a bundled dist and publishes that build. Engine is bundled locally.
 
-## User's current requested UI changes
-- Dedicated top tab for Islandfall World Editor.
-- Separate map tab; map opens automatically when selected.
-- Full-screen GTA-style circular map; map should rotate with player facing direction.
-- Map can be closed to return to first-person view.
-- Touchscreen-first controls and compact interface.
+## Required next milestones
+1. Verify this commit's CI build/test/deploy and inspect every job step. Fix failures before adding features.
+2. Add object picking, transform gizmos, parent/child hierarchy and multi-select.
+3. Add terrain authoring, material inspector, asset import (glTF/GLB), collision/physics authoring and animation.
+4. Add visual scripting/behavior graph, game-mode launch and proper game runtime export.
+5. Add world streaming and Islandfall-specific island, terrain, building, foliage and zombie systems.
+6. Add local asset library, autosave recovery, persistent project history and offline regression tests.
+7. Profile on actual Android hardware; do not claim 60–100 FPS until measured.
 
-## Game direction / world requirements
-- First-person mobile zombie-survival island MMO prototype.
-- Main futuristic city island, four corner/outer regions connected organically by land bridges.
-- NW starter farm/suburban island: much larger than original, farmhouse, barns, cornfields, dense claustrophobic woods, fog.
-- SW marsh/swamp: crashed aircraft infection origin and high zombie density.
-- City contains advanced/tech zombies at higher progression; normal and intermediate zombies elsewhere.
-- Visual target is realistic, atmospheric, performant on phones; do not promise 60+ FPS until measured on target hardware.
-- Starter weapons: knife and pistol; mobile and Bluetooth-controller support desired.
+## Runtime/network policy
+- Runtime engine and app code must be bundled into dist; no external script/style CDN.
+- No app backend, account, AI API key, remote database or paid service is required for core editing.
+- Static hosting serves initial app files only. Once cached, editor and local project data work offline subject to browser storage limits.
+- GitHub Actions is build automation, not a runtime dependency. Use standard free runners only.
 
-## Next work order
-1. Resolve why the latest main-branch preview commit did not trigger GitHub Actions.
-2. Verify Pages deployment and the live preview against the latest commit before sharing a link.
-3. Finish/validate the rotating map behavior and mobile tab switching on touch.
-4. Continue the editor and starter farm island only after checking current source and deployment state.
+## Verification ledger
+- Historical run #25 succeeded but only uploaded legacy preview; it was not a creator build.
+- The new creator build has not yet been verified. Record exact commit, Actions URL, job conclusion and step results after the first run.

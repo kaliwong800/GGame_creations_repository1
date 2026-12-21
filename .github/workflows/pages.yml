@@ -1,4 +1,4 @@
-name: Publish mobile game preview
+name: Build, test and publish Islandfall Creator
 on:
   push:
     branches: [main]
@@ -8,25 +8,35 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: islandfall-creator-pages
   cancel-in-progress: true
 jobs:
-  deploy:
+  build-test-deploy:
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          enablement: true
-      - name: Upload preview
+          node-version: 22
+      - name: Install pinned dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Run creator data-model tests
+        run: npm test
+      - name: Build bundled offline-capable creator
+        run: npm run build
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload built creator
         uses: actions/upload-pages-artifact@v3
         with:
-          path: preview
-      - name: Deploy
+          path: dist
+      - name: Deploy creator
         id: deployment
         uses: actions/deploy-pages@v4
