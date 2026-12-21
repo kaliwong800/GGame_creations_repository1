@@ -21,6 +21,7 @@ export class SceneDocument {
  updateTransient(id,patch){return this.applyPatch(id,patch,false);}
  applyPatch(id,patch,record=true){
   const entity=this.entities.find(x=>x.id===id);if(!entity)return false;
+  const allowed=new Set(['name','position','rotation','scale','color','visible']);for(const key of Object.keys(patch))if(!allowed.has(key))throw new Error('Unsupported entity property: '+key);
   const clean={};
   if(Object.hasOwn(patch,'name'))clean.name=String(patch.name||'Entity').trim().slice(0,64)||'Entity';
   for(const key of ['position','rotation','scale'])if(Object.hasOwn(patch,key)){const v=patch[key];if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))throw new Error('Transform values must contain three finite numbers.');clean[key]=key==='scale'?v.map(n=>Math.max(.01,Math.abs(n))):v.map(Number);}
