@@ -10,7 +10,7 @@ Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488ee
 - PlayCanvas WebGPU/WebGL2 3D editor, primitive actor creation, outliner, transform inspector, viewport picking, gizmos, undo/redo and local project save/import/export.
 - Android viewport orbit, tap selection, wheel and two-finger pinch zoom.
 - Service worker now invalidates the previous shell cache and fetches the latest editor page network-first, with offline fallback.
-- Green Frutiger Aero visual system: glossy glass surfaces, luminous green accents, layered gradients, responsive controls and revised top-level navigation.
+- Frutiger Aero/Y2K UI direction updated to match the user's references: acid-lime and black graphic contrast, reflective glossy chrome-like bars, rounded beveled buttons, translucent aqua accents and high-contrast side panels; central viewport remains visually dominant. Earlier green-glass styling has been superseded.
 - Creator / World Map / First-Person tabs; top-right map shortcut and clickable circular rotating minimap.
 - Full world-map overview with rotating compass and labeled island zones.
 - First-person inspection reuses the live editor scene, with touch movement pad, drag-to-look and keyboard movement; Close Map opens this inspection view.
@@ -35,3 +35,4 @@ Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488ee
 - Locally bundled PlayCanvas engine; static GitHub Pages hosting; IndexedDB/localStorage project data; service-worker cache.
 - No hosted editor backend, paid AI endpoint, or fake in-editor AI connection.
 - Preserve separate early Godot scaffold and legacy Three.js preview; neither is the main creator.
+\n- Local GLB import (50 MB cap), PlayCanvas ContainerHandler loading, model scene nodes, recursive imported-mesh selection and model payload persistence in project JSON.\n
