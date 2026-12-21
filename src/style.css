@@ -205,3 +205,22 @@ button:disabled{filter:saturate(.45);box-shadow:none}
   .workspace{background:radial-gradient(ellipse at 50% 0%,#0b3b2b,#031710 85%)}
   button{min-height:30px}
 }
+
+/* Autonomous Frutiger Aero mascots — decorative layer never captures input. */
+#app{position:relative;isolation:isolate}
+.aero-mascot-layer{position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none;contain:layout paint}
+.topbar,.main-menu,.panel,.viewport-wrap,.bottom-bar{position:relative;z-index:4}
+.workspace,.map-view,.inspect-view{position:relative;z-index:2}
+.aero-mascot{position:absolute;width:clamp(25px,3.5vw,43px);height:clamp(31px,4.2vw,53px);transform:translate(-50%,-50%) var(--face,scaleX(1));filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 7px currentColor);opacity:.94;will-change:left,top}
+.aero-mascot svg{width:100%;height:100%;overflow:visible;animation:mascot-hop .34s ease-in-out infinite alternate}
+.aero-mascot .mascot-arm{transform-box:fill-box;transform-origin:50% 20%;animation:mascot-arm .28s ease-in-out infinite alternate}
+.aero-mascot .arm-b{animation-delay:-.14s}
+.aero-mascot .mascot-leg{transform-box:fill-box;transform-origin:50% 0;animation:mascot-leg .23s ease-in-out infinite alternate}
+.aero-mascot .leg-b{animation-delay:-.115s}
+.aero-mascot.is-chasing{filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 10px currentColor)}
+.aero-mascot.is-it::after{content:"IT";position:absolute;top:-8px;left:50%;transform:translateX(-50%);font:900 7px/1 system-ui;color:#fff;text-shadow:0 1px 4px #000,0 0 5px currentColor;letter-spacing:.12em}
+.aero-mascot.emerald{color:#79ff5a}.aero-mascot.ocean{color:#45cfff}.aero-mascot.amber{color:#ffb34e}
+@keyframes mascot-hop{from{transform:translateY(1px) rotate(-5deg)}to{transform:translateY(-5px) rotate(5deg)}}
+@keyframes mascot-arm{from{transform:rotate(-32deg)}to{transform:rotate(35deg)}}
+@keyframes mascot-leg{from{transform:rotate(-28deg)}to{transform:rotate(30deg)}}
+@media(prefers-reduced-motion:reduce){.aero-mascot svg,.aero-mascot .mascot-arm,.aero-mascot .mascot-leg{animation:none}}
