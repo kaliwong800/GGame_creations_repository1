@@ -9,6 +9,7 @@ Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488ee
 - Corrected Islandfall map orientation: NW Farm Town, NE Future City, SW reserved Dragon Island, SE Crash Marsh / outbreak origin.
 - PlayCanvas WebGPU/WebGL2 3D editor, primitive actor creation, outliner, transform inspector, viewport picking, gizmos, undo/redo and local project save/import/export.
 - Android viewport orbit, tap selection, wheel and two-finger pinch zoom.
+- Service worker now invalidates the previous shell cache and fetches the latest editor page network-first, with offline fallback.
 - Green Frutiger Aero visual system: glossy glass surfaces, luminous green accents, layered gradients, responsive controls and revised top-level navigation.
 - Creator / World Map / First-Person tabs; top-right map shortcut and clickable circular rotating minimap.
 - Full world-map overview with rotating compass and labeled island zones.

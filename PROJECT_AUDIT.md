@@ -31,3 +31,5 @@ Actual PlayCanvas viewport, scene entity model, primitive/light/camera creation,
 - Added duplicate entity ID rejection and safe patch validation.
 - CI now checks all authored JS modules and test files; Pages deployments no longer cancel each other mid-flight.
 - A passing CI build confirms syntax, model tests and bundling. It does not prove Android runtime QA, actual FPS, or a production game build.
+
+- Found and fixed a stale-shell issue: the previous service worker served the cached editor HTML before checking the network. The cache version is bumped, install fetches a fresh shell, and navigations now use network-first with an offline fallback.
