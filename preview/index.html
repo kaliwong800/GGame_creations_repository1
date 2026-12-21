@@ -222,5 +222,45 @@ addPrimitive=function(type){
 };
 prefab=function(type){addPrimitive(type);saveHistory();refreshHierarchy();toast(type.toUpperCase()+' prefab placed')};
 
+
+/* Precision transform inspector: full XYZ rotation and independent scale controls. */
+const transformPanel=document.createElement('div');
+transformPanel.innerHTML=`<div class="subhead">PRECISION TRANSFORM</div>
+<label>ROTATION X <span id="rxv">0°</span></label><input id="rotateX" type="range" min="-180" max="180" value="0">
+<label>ROTATION Z <span id="rzv">0°</span></label><input id="rotateZ" type="range" min="-180" max="180" value="0">
+<label>SCALE X <span id="sxv">1.0</span></label><input id="scaleX" type="range" min=".1" max="12" step=".1" value="1">
+<label>SCALE Y <span id="syv">1.0</span></label><input id="scaleY" type="range" min=".1" max="12" step=".1" value="1">
+<label>SCALE Z <span id="szv">1.0</span></label><input id="scaleZ" type="range" min=".1" max="12" step=".1" value="1">`;
+scenePane.insertBefore(transformPanel,scenePane.querySelector('#collisionToggle').parentElement);
+const previousSelectForTransform=select;
+select=function(o){
+ previousSelectForTransform(o);
+ if(!o)return;
+ for(const [id,v] of [['rotateX',THREE.MathUtils.radToDeg(o.rotation.x)],['rotateZ',THREE.MathUtils.radToDeg(o.rotation.z)],['scaleX',o.scale.x],['scaleY',o.scale.y],['scaleZ',o.scale.z]]){
+  const el=document.getElementById(id);el.value=v;
+ }
+ for(const [id,v] of [['rxv',Math.round(THREE.MathUtils.radToDeg(o.rotation.x))+'°'],['rzv',Math.round(THREE.MathUtils.radToDeg(o.rotation.z))+'°'],['sxv',o.scale.x.toFixed(1)],['syv',o.scale.y.toFixed(1)],['szv',o.scale.z.toFixed(1)]])document.getElementById(id).textContent=v;
+};
+for(const [id,axis,kind] of [['rotateX','x','r'],['rotateZ','z','r'],['scaleX','x','s'],['scaleY','y','s'],['scaleZ','z','s']]){
+ document.getElementById(id).addEventListener('input',e=>{
+  if(!selected)return;const v=+e.target.value;
+  if(kind==='r')selected.rotation[axis]=THREE.MathUtils.degToRad(v);else selected.scale[axis]=v;
+  const label=id==='rotateX'?'rxv':id==='rotateZ'?'rzv':id==='scaleX'?'sxv':id==='scaleY'?'syv':'szv';
+  document.getElementById(label).textContent=kind==='r'?Math.round(v)+'°':v.toFixed(1);
+ });
+ document.getElementById(id).addEventListener('change',()=>saveHistory());
+}
+const saveButton=document.querySelector('#save');
+saveButton.addEventListener('click',()=>{
+ localStorage.setItem('islandfall-project-v1',JSON.stringify({
+  scene:sceneData(),environment:{fogDensity,sunIntensity:sun.intensity,time:document.querySelector('#timePreset').value}
+ }));
+ document.querySelector('#editstatus').textContent='Project and environment saved on this device.';
+});
+try{
+ const project=JSON.parse(localStorage.getItem('islandfall-project-v1')||'null');
+ if(project?.scene?.length){loadSceneObjects(project.scene);if(project.environment){fogDensity=project.environment.fogDensity??fogDensity;scene.fog.density=fogDensity;sun.intensity=project.environment.sunIntensity??sun.intensity;document.querySelector('#fogControl').value=fogDensity;document.querySelector('#fogVal').textContent=fogDensity.toFixed(4);document.querySelector('#sunControl').value=sun.intensity;document.querySelector('#sunVal').textContent=sun.intensity.toFixed(1);if(project.environment.time){document.querySelector('#timePreset').value=project.environment.time;document.querySelector('#timePreset').dispatchEvent(new Event('change'))}}}
+}catch{}
+
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 </script></body></html>
