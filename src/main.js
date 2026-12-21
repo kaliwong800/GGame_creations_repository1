@@ -20,19 +20,54 @@ document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-move]').forEach(b=>{const move=b.dataset.move,start=e=>{e.preventDefault();viewport.setMoveInput(move,true);},stop=()=>viewport.setMoveInput(move,false);b.addEventListener('pointerdown',start);b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('pointerleave',stop);});
 async function boot(){try{const type=await viewport.start();map=new IslandfallMap($('#worldMap'),$('#miniMap'),viewport);viewport.onCameraChange=()=>{if(!$('#mapView').hidden)map?.update();};$('#engineStatus').textContent=type==='webgpu'?'PLAYCANVAS · WEBGPU':'PLAYCANVAS · WEBGL2';const saved=await store.load();if(saved?.format==='IslandfallCreatorProject'&&saved.version===1&&Array.isArray(saved.entities))model.replace(saved.entities);else{model.add({name:'Ground',kind:'plane',position:[0,-.1,0],scale:[20,1,20],color:'#344d3d'});model.add({name:'Starter Cube',kind:'box',position:[0,.5,0],color:'#91ad82'});dirty=false;}status(saved?'LOCAL PROJECT LOADED':'NEW LOCAL PROJECT');if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});map.update();}catch(error){console.error(error);$('#engineStatus').textContent='ENGINE FAILED TO START';$('#sceneStatus').textContent=error.message;}}
 boot();
-/* Three non-interactive Aero companions: autonomous tag/chase movement along the UI frame. */
+
+/* Playful Aero mascots: constrained navigation-rail track with real tag handoffs. */
 function startAeroMascots(){
- const layer=$('#aeroMascotLayer');if(!layer)return;
- const colors=[['emerald','#75ff43','#0c6b36'],['ocean','#37c8ff','#075a9c'],['amber','#ffb13b','#a94e12']];
- const svg=(hi,lo)=>'<svg viewBox="0 0 64 76" aria-hidden="true"><defs><radialGradient id="g'+hi.replace('#','')+'" cx="28%" cy="18%" r="78%"><stop stop-color="#fff" stop-opacity=".98"/><stop offset=".18" stop-color="'+hi+'"/><stop offset=".72" stop-color="'+lo+'"/><stop offset="1" stop-color="#03160e"/></radialGradient></defs><ellipse cx="32" cy="69" rx="17" ry="4" fill="#000" opacity=".42"/><path class="mascot-arm arm-a" d="M17 39 Q5 31 5 20" fill="none" stroke="'+lo+'" stroke-width="8" stroke-linecap="round"/><path class="mascot-arm arm-b" d="M47 39 Q59 31 59 20" fill="none" stroke="'+hi+'" stroke-width="8" stroke-linecap="round"/><ellipse cx="32" cy="43" rx="19" ry="22" fill="url(#g'+hi.replace('#','')+')" stroke="#eafff4" stroke-opacity=".7" stroke-width="1.4"/><ellipse cx="25" cy="26" rx="7" ry="4" fill="#fff" opacity=".48"/><ellipse cx="25" cy="40" rx="3.3" ry="4.2" fill="#061d16"/><ellipse cx="39" cy="40" rx="3.3" ry="4.2" fill="#061d16"/><circle cx="24" cy="39" r="1.1" fill="#fff"/><circle cx="38" cy="39" r="1.1" fill="#fff"/><path d="M27 50 Q32 55 37 50" fill="none" stroke="#062719" stroke-width="2" stroke-linecap="round"/><path class="mascot-leg leg-a" d="M25 60 L20 70" stroke="'+lo+'" stroke-width="7" stroke-linecap="round"/><path class="mascot-leg leg-b" d="M39 60 L44 70" stroke="'+hi+'" stroke-width="7" stroke-linecap="round"/></svg>';
- const actors=colors.map(([name,hi,lo],i)=>{const el=document.createElement('div');el.className='aero-mascot '+name;el.innerHTML=svg(hi,lo);el.dataset.actor=name;layer.append(el);return {el,x:8+i*5,y:7+i*2,phase:i*2.1,speed:.00022+i*.000025,dir:1};});
- let tagger=0,tagUntil=performance.now()+5200,last=performance.now(),raf=0;
- const route=[[-2,7],[12,5],[28,4],[47,5],[68,4],[88,6],[102,9],[99,26],[101,49],[98,74],[83,91],[62,94],[40,93],[18,94],[-2,89],[-1,67],[-2,43],[-2,20]];
- const sample=(t,offset)=>{const q=((t+offset)%route.length+route.length)%route.length,a=route[Math.floor(q)],b=route[(Math.floor(q)+1)%route.length],f=q-Math.floor(q);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];};
- const tick=now=>{const dt=Math.min(48,now-last);last=now;if(now>tagUntil){tagger=(tagger+1)%actors.length;tagUntil=now+4800+Math.random()*1800;}
- actors.forEach((a,i)=>{const leader=actors[tagger],offset=i===tagger?0:(i-tagger+actors.length)%actors.length*2.2;const target=sample(now*.00012,offset);const wobble=Math.sin(now*.003+a.phase)*.8;a.x+=(target[0]-a.x)*Math.min(1,dt*.0022);a.y+=(target[1]-a.y)*Math.min(1,dt*.0022);const chasing=i!==tagger;const dx=target[0]-a.x;a.el.style.left=a.x+'%';a.el.style.top=(a.y+wobble*.22)+'%';a.el.style.setProperty('--run',(Math.sin(now*.018+a.phase)*8)+'deg');a.el.style.setProperty('--face',dx<-.1?'scaleX(-1)':'scaleX(1)');a.el.classList.toggle('is-chasing',chasing);a.el.classList.toggle('is-it',i===tagger);});
- raf=requestAnimationFrame(tick);};
- raf=requestAnimationFrame(tick);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{last=performance.now();raf=requestAnimationFrame(tick);}});
+ const layer=$('#aeroMascotLayer'),top=$('.topbar'),nav=$('.main-menu');if(!layer||!top||!nav)return;
+ const palette=[
+  {name:'emerald',hi:'#80f45b',mid:'#27a94f',shade:'#07512b'},
+  {name:'ocean',hi:'#76dcff',mid:'#168fc1',shade:'#06466f'},
+  {name:'amber',hi:'#ffd17b',mid:'#ed8a28',shade:'#793b0c'}
+ ];
+ const svg=(p,i)=>'<svg viewBox="0 0 72 84" aria-hidden="true"><defs><radialGradient id="aeroBody'+i+'" cx="28%" cy="16%" r="82%"><stop stop-color="#fff" stop-opacity=".98"/><stop offset=".2" stop-color="'+p.hi+'"/><stop offset=".64" stop-color="'+p.mid+'"/><stop offset="1" stop-color="'+p.shade+'"/></radialGradient><radialGradient id="aeroShine'+i+'" cx="24%" cy="10%" r="90%"><stop stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="36" cy="78" rx="17" ry="4" fill="#00140b" opacity=".45"/><path class="aero-arm arm-left" d="M19 44 Q7 37 8 27" fill="none" stroke="'+p.shade+'" stroke-width="8" stroke-linecap="round"/><path class="aero-arm arm-right" d="M53 44 Q65 37 64 27" fill="none" stroke="'+p.mid+'" stroke-width="8" stroke-linecap="round"/><path class="aero-leg leg-left" d="M29 62 L23 75" stroke="'+p.shade+'" stroke-width="8" stroke-linecap="round"/><path class="aero-leg leg-right" d="M44 62 L50 75" stroke="'+p.mid+'" stroke-width="8" stroke-linecap="round"/><ellipse cx="36" cy="43" rx="22" ry="25" fill="url(#aeroBody'+i+')" stroke="#edfff4" stroke-opacity=".86" stroke-width="1.5"/><ellipse cx="36" cy="43" rx="21" ry="24" fill="url(#aeroShine'+i+')"/><ellipse cx="27" cy="39" rx="3.2" ry="4.1" fill="#062319"/><ellipse cx="45" cy="39" rx="3.2" ry="4.1" fill="#062319"/><circle cx="26" cy="38" r="1.1" fill="#fff"/><circle cx="44" cy="38" r="1.1" fill="#fff"/><path d="M30 51 Q36 56 42 51" fill="none" stroke="#06321e" stroke-width="2" stroke-linecap="round"/><ellipse cx="28" cy="25" rx="9" ry="5" fill="#fff" opacity=".34"/></svg>';
+ const actors=palette.map((p,i)=>{const el=document.createElement('div');el.className='aero-mascot '+p.name;el.innerHTML=svg(p,i);layer.append(el);return {el,p,s:i*0,x:0,y:0};});
+ let bounds=null,track=null,tagger=0,runner=1,tagCooldown=0,last=performance.now(),raf=0;
+ const measure=()=>{
+  const a=top.getBoundingClientRect(),b=nav.getBoundingClientRect(),w=innerWidth,h=innerHeight;
+  const inset=18,halfW=18,halfH=22;
+  const left=Math.min(w/2-70,a.left+inset+halfW),right=Math.max(w/2+70,w-inset-halfW);
+  const upper=a.top+Math.max(7,(a.height-42)/2),lower=b.bottom-Math.max(7,(b.height-42)/2);
+  bounds={left,right,top:upper,bottom:Math.max(upper+12,lower),width:right-left,height:Math.max(12,lower-upper)};
+  const r=Math.min(18,bounds.width*.06,bounds.height*.35);
+  const L=bounds.left,R=bounds.right,T=bounds.top,B=bounds.bottom;
+  track=[{x:L+r,y:T},{x:R-r,y:T},{x:R,y:T+r},{x:R,y:B-r},{x:R-r,y:B},{x:L+r,y:B},{x:L,y:B-r},{x:L,y:T+r}];
+  let total=0;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];p.start=total;p.len=Math.hypot(q.x-p.x,q.y-p.y);total+=p.len;}track.total=total;
+  actors.forEach((a,i)=>{if(!a.initialized){a.s=track.total*(.12+i*.29);a.initialized=true;}});
+ };
+ const point=s=>{let d=((s%track.total)+track.total)%track.total;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];if(d<=p.start+p.len){const t=p.len?(d-p.start)/p.len:0;return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,dx:q.x-p.x};}}return {x:track[0].x,y:track[0].y,dx:1};};
+ const gap=(a,b)=>((b-a)%track.total+track.total)%track.total;
+ const render=now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!bounds||now%700<40)measure();
+  if(now>tagCooldown){
+   const distance=gap(actors[tagger].s,actors[runner].s);
+   if(distance<25){const old=tagger;tagger=runner;runner=(old+1)%actors.length;tagCooldown=now+1700;actors[tagger].el.classList.add('tag-flash');setTimeout(()=>actors[tagger]?.el.classList.remove('tag-flash'),700);}
+  }
+  actors.forEach((a,i)=>{
+   const speed=i===tagger?31:i===runner?24:20;
+   a.s+=speed*dt;
+   const p=point(a.s),bob=Math.sin(now/280+i*2)*1.5;
+   a.el.style.left=p.x+'px';a.el.style.top=(p.y+bob)+'px';
+   a.el.style.setProperty('--facing',p.dx<0?'scaleX(-1)':'scaleX(1)');
+   a.el.classList.toggle('is-it',i===tagger);
+   a.el.classList.toggle('is-running',i===tagger||i===runner);
+   a.el.classList.toggle('is-resting',i!==tagger&&i!==runner);
+  });
+  raf=requestAnimationFrame(render);
+ };
+ const resize=new ResizeObserver(()=>measure());resize.observe(top);resize.observe(nav);
+ addEventListener('resize',measure,{passive:true});
+ document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden){last=performance.now();raf=requestAnimationFrame(render);}});
+ measure();raf=requestAnimationFrame(render);
 }
 startAeroMascots();
