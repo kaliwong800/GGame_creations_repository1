@@ -1,41 +1,43 @@
 # Islandfall Project State
 
-Last verified source baseline before creator work: c7312c4ded5a0a5aa1e47f8f2a5573e61f10147e.
+Last verified creator source commit: a5da3e818c34148bb51094116d9a203c1f6f4851. CI run #26 passed all steps, including 4 model tests, production bundle and Pages deployment.
 
 ## Non-negotiable requirements
 - Build a real, usable 3D game creator, not a static demo or mock UI.
-- Mobile-first: the user works from an Android phone; editor layout and controls must work by touch.
-- No paid plans, metered AI services, external editor servers, cloud project storage, or runtime CDN dependencies.
-- Creator runs locally in the browser after its static app shell is loaded; scene data is stored on-device and can be exported/imported.
-- Assistant changes must modify real project/scene source data. Never report a change as successful unless applied and verified.
-- Keep the Islandfall game specification intact. Creator and game runtime must not be confused as the same deliverable.
-- Verify every GitHub Actions run and its steps before continuing dependent changes.
+- Mobile-first Android interface with touch controls.
+- No paid plans, metered AI services, external editor servers, cloud project storage or runtime CDN dependencies.
+- Project data stays on-device and supports export/import.
+- Assistant changes must modify actual project/scene data. Never report success unless applied and verified.
+- Preserve the Islandfall game specification and the separate Godot scaffold.
+- Verify every GitHub Actions run and every step before continuing dependent work.
 
-## Architecture decision
-Do not use the hosted PlayCanvas Editor as the product. Its MIT-licensed frontend has a local mode, but upstream documentation says local mode resets when the last tab closes and lacks saved projects, publishing and version control. Hosted Editor persistence and asset workflows depend on PlayCanvas services/plans. Build our own mobile-first editor using only the MIT-licensed PlayCanvas Engine. Bundle it into our static app; do not load it from a CDN or call a remote editor service.
+## Architecture
+Build an original mobile-first editor using the MIT-licensed PlayCanvas Engine only. Do not depend on the hosted PlayCanvas Editor, its cloud backend, account, plans or asset services. Bundle engine and app code locally. Static hosting serves the initial app; the service worker caches files for offline use. Scene persistence is local IndexedDB with localStorage fallback.
 
-## Current implementation status
-- The old preview/index.html is a legacy Three.js prototype, not the finished creator.
-- project.godot and scripts/ are a separate early Godot game scaffold. Preserve them; do not claim integration.
-- New root app is Islandfall Creator. Initial source milestone: PlayCanvas viewport, entity document model, primitive/light/camera creation, hierarchy selection, transform editing, visibility, duplicate/delete, undo/redo, IndexedDB with localStorage fallback, JSON import/export and touch orbit/zoom.
-- This is a functioning first creator milestone, not a claim that advanced editor systems are finished. Unimplemented features must be listed honestly, never simulated.
-- Build workflow installs pinned packages, syntax-checks source, runs Node tests, builds a bundled dist and publishes that build. Engine is bundled locally.
+## Implemented and verified at commit a5da3e8
+- PlayCanvas WebGPU/WebGL2 engine bootstrapping.
+- Responsive mobile-first editor interface.
+- Create primitive meshes, lights and camera entities.
+- Scene hierarchy, selection, transforms, color and visibility.
+- Duplicate/delete, undo/redo.
+- IndexedDB project persistence, JSON import/export.
+- Touch orbit and wheel zoom.
+- CI syntax check, four scene-model tests, production bundling and Pages deployment.
 
-## Required next milestones
-1. Verify this commit's CI build/test/deploy and inspect every job step. Fix failures before adding features.
-2. Add object picking, transform gizmos, parent/child hierarchy and multi-select.
-3. Add terrain authoring, material inspector, asset import (glTF/GLB), collision/physics authoring and animation.
-4. Add visual scripting/behavior graph, game-mode launch and proper game runtime export.
-5. Add world streaming and Islandfall-specific island, terrain, building, foliage and zombie systems.
-6. Add local asset library, autosave recovery, persistent project history and offline regression tests.
-7. Profile on actual Android hardware; do not claim 60–100 FPS until measured.
+## Next required milestones
+1. Object picking and visible transform gizmos; per-object materials and selection feedback.
+2. Parent/child hierarchy, grouping and multi-select.
+3. Terrain authoring, material library, glTF/GLB import and asset management.
+4. Physics/collision, animation, audio and visual scripting.
+5. Game mode, runtime packaging/export and test harness.
+6. Islandfall-specific island/world authoring, streaming, foliage, buildings, zombie AI and map tools.
+7. Persisted autosave recovery and robust offline tests.
+8. Real Android profiling; never claim 60–100 FPS without measured device data.
 
-## Runtime/network policy
-- Runtime engine and app code must be bundled into dist; no external script/style CDN.
-- No app backend, account, AI API key, remote database or paid service is required for core editing.
-- Static hosting serves initial app files only. Once cached, editor and local project data work offline subject to browser storage limits.
-- GitHub Actions is build automation, not a runtime dependency. Use standard free runners only.
+## Verification rules
+A capability is done only when it modifies actual project data, survives save/reload, has tests where practical and passes a verified build. UI controls that do not perform their advertised operation are not implemented. Do not treat a successful Pages deployment as proof of all editor functionality.
 
-## Verification ledger
-- Historical run #25 succeeded but only uploaded legacy preview; it was not a creator build.
-- The new creator build has not yet been verified. Record exact commit, Actions URL, job conclusion and step results after the first run.
+## Legacy files
+- preview/index.html remains an old Three.js prototype and is not the creator.
+- project.godot and scripts/ remain a separate early Godot game scaffold; do not silently discard or claim integration.
+- The historical Actions run #25 was only a preview upload. Run #26 is the first real creator build.
