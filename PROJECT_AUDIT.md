@@ -33,3 +33,10 @@ Actual PlayCanvas viewport, scene entity model, primitive/light/camera creation,
 - A passing CI build confirms syntax, model tests and bundling. It does not prove Android runtime QA, actual FPS, or a production game build.
 
 - Found and fixed a stale-shell issue: the previous service worker served the cached editor HTML before checking the network. The cache version is bumped, install fetches a fresh shell, and navigations now use network-first with an offline fallback.\n\n## 2026-12-21 visual-direction audit\n- User clarified Frutiger Aero references: vivid lime/black/white early-2000s graphic collage energy, glossy reflective lime-green interiors, rounded organic surfaces, chrome-like highlights and blue/cyan aqua glass.\n- Reworked editor chrome (top bar, navigation, side panels, viewport toolbar, buttons, inspector fields and footer) toward high-contrast Y2K glossy styling. Kept the central 3D viewport dark and legible to preserve scene visibility.\n- Remaining visual QA: compare on Android at narrow widths; tune contrast and touch target sizes based on actual device feedback.\n
+
+
+## 2026-12-21 corrected Frutiger Aero visual audit
+- Rejected the previous acid-yellow/industrial-metal interpretation as inconsistent with the user's references.
+- Target is dark emerald/forest-green glossy polymer, clean translucent aqua glass, bright mint/cyan highlights, rounded organic controls, smooth specular reflections and a polished early-2000s consumer-tech finish.
+- Avoid yellow/acid-lime dominant surfaces, exposed-steel/industrial textures, harsh black-metal gradients and grungy collage as the primary UI material language.
+- Keep the central scene viewport visually neutral and unobstructed; apply the plastic/aqua treatment to chrome, side panels, controls, dividers and borders.

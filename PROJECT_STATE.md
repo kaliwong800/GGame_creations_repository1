@@ -36,3 +36,6 @@ Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488ee
 - No hosted editor backend, paid AI endpoint, or fake in-editor AI connection.
 - Preserve separate early Godot scaffold and legacy Three.js preview; neither is the main creator.
 \n- Local GLB import (50 MB cap), PlayCanvas ContainerHandler loading, model scene nodes, recursive imported-mesh selection and model payload persistence in project JSON.\n
+
+## Corrected visual target (2026-12-21)
+Dark emerald polished plastic with glossy mint/aqua highlights, translucent glass depth, rounded clean organic surfaces and bright-but-controlled reflections. No acid-yellow dominant surfaces or steel/industrial appearance. The uploaded three Frutiger Aero references are the visual guide.
