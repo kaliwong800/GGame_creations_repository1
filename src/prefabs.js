@@ -37,8 +37,13 @@ export function createPrefab(kind,position=[0,0,0],parentId=null){
  if(!definitions[kind])throw new Error('Unknown prefab: '+kind);
  const root=group(definitions[kind],parentId,position),items=[root];
  if(kind==='farmhouse'){
-  child(items,root,'White farmhouse body','box',[0,4,0],[18,8,14],'#e7e6d8');
   child(items,root,'Stone foundation','box',[0,.45,0],[18.8,.9,14.8],'#797d72');
+  child(items,root,'Interior floor','box',[0,.98,0],[17.4,.22,13.4],'#78684e');
+  child(items,root,'White farmhouse back wall','box',[0,4.5,-6.85],[18,7.2,.35],'#e7e6d8');
+  child(items,root,'White farmhouse left wall','box',[-8.85,4.5,0],[.35,7.2,14],'#e7e6d8');
+  child(items,root,'White farmhouse right wall','box',[8.85,4.5,0],[.35,7.2,14],'#e7e6d8');
+  child(items,root,'Front wall left','box',[-6.1,4.5,6.85],[5.8,7.2,.35],'#e7e6d8');
+  child(items,root,'Front wall right','box',[6.1,4.5,6.85],[5.8,7.2,.35],'#e7e6d8');
   child(items,root,'Front roof left','box',[-4.35,8.7,0],[9.8,.7,15.5],'#3a403e',[0,0,-.48]);
   child(items,root,'Front roof right','box',[4.35,8.7,0],[9.8,.7,15.5],'#3a403e',[0,0,.48]);
   child(items,root,'Front porch deck','box',[0,1.1,8.1],[12,.35,4.5],'#8b7757');
@@ -46,6 +51,16 @@ export function createPrefab(kind,position=[0,0,0],parentId=null){
   child(items,root,'Front door','box',[0,3.05,7.12],[2.1,4.1,.22],'#5b402a');
   for(const x of [-5.5,5.5])child(items,root,'Front window','box',[x,4.5,7.13],[3,2.5,.18],'#75b8bd');
   child(items,root,'Chimney','box',[6.1,10.2,-3.8],[1.8,4,1.8],'#9b978a');
+  child(items,root,'Antique rifle wooden stock','box',[-8.55,3.2,-1.5],[.13,.16,2.2],'#60452e');
+  child(items,root,'Antique rifle metal barrel','box',[-8.45,3.25,-1.5],[.08,.07,2.35],'#59615e');
+  child(items,root,'Antique rifle wall rack','box',[-8.52,2.85,-1.5],[.2,.12,2.65],'#a18a61');
+  child(items,root,'Triangular flag pole','cylinder',[4.5,4.9,-6.52],[.08,2.6,.08],'#9c8a5b');
+  child(items,root,'Triangular American flag','cone',[5.25,5.35,-6.45],[1.35,.9,.08],'#b33b32',[0,0,Math.PI/2]);
+  child(items,root,'Flag blue canton','box',[4.85,5.72,-6.36],[.42,.34,.06],'#213c6c');
+  child(items,root,'Antique side table','box',[4.2,1.75,-1.7],[2.2,.18,1.4],'#60452e');
+  child(items,root,'Antique radio','box',[4.2,2.25,-1.7],[.85,.75,.65],'#463a2c');
+  child(items,root,'Antique armchair seat','box',[2.1,1.7,1.8],[2.1,.45,1.8],'#68533d');
+  child(items,root,'Antique armchair back','box',[2.1,2.8,2.55],[2.1,1.8,.35],'#594632');
  }
  if(kind==='barn'){
   child(items,root,'Barn timber body','box',[0,4.2,0],[16,8.4,12],'#8b3028');
