@@ -51,7 +51,7 @@ test('terrain authoring controls connect to persistent sculpted mesh data', () =
 
 test('mobile undo and redo controls remain in the persistent bottom toolbar',()=>{const html=read('../index.html');assert.match(html,/<div class="project-tools">[\s\S]*?id="undo"[\s\S]*?id="redo"[\s\S]*?id="exportProject"/);});
 
-test('service worker invalidates cached pre-terrain editor assets',()=>{const worker=read('../public/sw.js');assert.match(worker,/gorecreations-shell-v3/);});
+test('service worker invalidates cached pre-terrain editor assets',()=>{const worker=read('../public/sw.js');assert.match(worker,/gorecreations-appbuilder-one-v4/);});
 
 test('AppBuilder One ships a reusable farm prefab shelf and editable PBR controls',()=>{const html=read('../index.html');const main=read('../src/main.js');const prefabs=read('../src/prefabs.js');const doc=read('../src/document.js');for(const name of ['farmhouse','barn','silo','pine','cornfield','windmill','tower','wreck'])assert.match(html,new RegExp('data-prefab="'+name+'"'));assert.match(main,/createPrefab\(b\.dataset\.prefab/);assert.match(doc,/addMany\(items/);assert.match(doc,/roughness/);assert.match(prefabs,/createStarterWorld/);});
 test('foliage paint places reusable tree prefabs on ray-hit terrain and commits one stroke',()=>{const viewport=read('../src/viewport.js');assert.match(viewport,/paintFoliageAt\(x,y\)/);assert.match(viewport,/terrainHitAt\(x,y\)/);assert.match(viewport,/createPrefab\('pine'/);assert.match(viewport,/if\(foliage&&this\.foliageChanged\)\{this\.model\.commit\(\)/);});
