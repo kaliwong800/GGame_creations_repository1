@@ -67,7 +67,8 @@ func _ready() -> void:
 	camera.rotation = Vector3.ZERO
 	camera.current = true
 	camera.fov = 82.0
-	camera.near = 0.05
+	camera.near = 0.08
+	camera.far = 650.0
 	camera_pivot.add_child(camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if OS.has_feature("web") or OS.has_feature("mobile"):
