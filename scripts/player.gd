@@ -255,6 +255,8 @@ func attack() -> void:
    victim.take_damage(42 if weapon_mode == "pistol" else 35)
 
 func take_damage(amount: int) -> void:
+ if health <= 0:
+  return
  health = maxi(0, health - amount)
  if is_instance_valid(hud_label):
   hud_label.text = "HEALTH %d  ·  %s" % [health, weapon_mode.to_upper()]
