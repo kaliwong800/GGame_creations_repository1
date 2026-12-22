@@ -49,3 +49,15 @@ The intended game is an online persistent-world survival MMO with server-authori
 - Latest deployed web build source: `3cc9cec8735c96de950c529c811b9c0dab976719`; build/deploy run #11 passed, and Godot validation run #20 passed.
 - Live preview: https://kaliwong800.github.io/GGame_creations_repository1/
 - Still requiring physical-device verification: actual Android touch feel, bridge-to-shore traversal, terrain walkability and frame time. Chunk visibility ranges and the 650m camera far plane are code-level performance controls, not proof of a specific FPS. First-person weapon arms, combat and online MMO services remain future work. Bluetooth controller input now maps both sticks, jump and sprint.
+
+
+## Visual quality and rendering revision — 2026-12-22
+- Added procedural world-surface, foliage and animated water shaders. They introduce multi-scale color/weathering variation, roughness variation, subtle leaf movement and animated water shading without external texture downloads.
+- Replaced perfect sphere tree crowns and shrub clumps with irregular lobed meshes; replaced grass blobs with crossed blade geometry. Existing 36 m foliage batches remain independently distance-culled. Close canopy is visible to 115 m, distant canopy impostors to 260 m, undergrowth to 95 m and ground cover to 42 m.
+- City shells now use tapered, offset, chamfered architectural profiles; facades gain floor bands, corner piers, setbacks, balconies and rooftop mechanical details. Window batches are generated on all four sides and grouped into 42 m spatial chunks.
+- Farmhouse models gain porch supports, framed windows, exposed timber, foundation, chimney and steps. Decorative details no longer each create a separate physics collider.
+- Marsh pools use irregular animated water surfaces, reeds use instanced blade meshes, and the plane wreck now has a cylindrical fuselage, separated wing fragments and engine nacelles.
+- The first-person camera far plane is 360 m. Foliage detail tiers are shorter, building detail ranges are capped, and the sun shadow distance is limited to 105 m. This is a visibility/performance budget, not a measured FPS guarantee.
+- Zombie placeholders now use separate torso, chest, head, jaw, arms, legs and eyes; distant zombies stop active pursuit beyond 90 m.
+- Reference research: Godot's official mesh-LOD/occlusion demo and performance guidance, Foliage3D's quad-tree chunk/LOD approach, and the MIT-licensed Godot Building Generator. These were used as design references; incompatible GDExtensions/editor plugins were not blindly copied into the Godot 4.4.1 Web project.
+- Still not AAA-complete: there are no production-quality scanned/hand-authored GLB tree, house, vehicle, character or prop packs, no authored PBR texture sets, no detailed character rigs/animations, and no on-device Android profiling in this pass. The current work removes the worst primitive silhouettes using procedural geometry and shaders while keeping the web/mobile export dependency-free.
