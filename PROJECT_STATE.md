@@ -37,3 +37,5 @@
 - Brush hits use local-space ray/triangle intersection, so sculpting follows the actual terrain surface; screen coordinates are scaled to the drawing buffer for high-DPI mobile accuracy.
 - Height edits are stored in project data, auto-saved, and grouped into one undo step per brush stroke.
 - Automated tests cover sculpt behavior, undo/redo, project round-trip, brush controls and mesh generation.
+
+- Moved Undo/Redo into the persistent bottom toolbar so they remain reachable on phone layouts; terrain brush controls span the mobile inspector grid.
