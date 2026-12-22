@@ -26,8 +26,9 @@ func environment_setup() -> void:
 	e.sky = Sky.new()
 	e.sky.sky_material = ProceduralSkyMaterial.new()
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.48, 0.57, 0.68)
-	e.ambient_light_energy = 0.7
+	e.ambient_light_color = Color(0.48, 0.59, 0.66)
+	e.ambient_light_energy = 0.78
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.58, 0.59, 0.43)
@@ -162,6 +163,7 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	var window_transforms: Array[Transform3D] = []
 	for x in range(-grid, grid + 1):
 		for z in range(-grid, grid + 1):
 			var px := x * spacing + rng.randf_range(-1.8, 1.8)
@@ -171,7 +173,39 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 			var h := rng.randf_range(8, 34)
 			if rng.randf() < 0.16:
 				h = rng.randf_range(38, 58)
-			building(origin + Vector3(px, h * 0.5, pz), Vector3(rng.randf_range(5, 8), h, rng.randf_range(5, 8)), rng.randf())
+			var dimensions := Vector3(rng.randf_range(5, 8), h, rng.randf_range(5, 8))
+			building(origin + Vector3(px, h * 0.5, pz), dimensions, rng.randf())
+			# One shared glass-window batch keeps facade detail inexpensive on mobile.
+			var floors := maxi(1, int(h / 3.8))
+			for floor_index in range(floors):
+				var window_y := h * 0.5 - 2.0 - float(floor_index) * 3.8
+				if window_y < -h * 0.5 + 0.8:
+					continue
+				for side in [-1.0, 1.0]:
+					for column in [-1.0, 1.0]:
+						var window_pos := origin + Vector3(px + column * dimensions.x * 0.23, window_y, pz + side * (dimensions.z * 0.5 + 0.045))
+						window_transforms.append(Transform3D(Basis.IDENTITY, window_pos))
+	if not window_transforms.is_empty():
+		var pane_mesh := BoxMesh.new()
+		pane_mesh.size = Vector3(1.15, 1.65, 0.075)
+		var panes := MultiMesh.new()
+		panes.transform_format = MultiMesh.TRANSFORM_3D
+		panes.mesh = pane_mesh
+		panes.instance_count = window_transforms.size()
+		for i in range(window_transforms.size()):
+			panes.set_instance_transform(i, window_transforms[i])
+		var pane_node := MultiMeshInstance3D.new()
+		pane_node.name = "InstancedGlassFacadeWindows"
+		pane_node.multimesh = panes
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.12, 0.48, 0.56, 0.88)
+		glass.metallic = 0.48
+		glass.roughness = 0.19
+		glass.emission_enabled = true
+		glass.emission = Color(0.015, 0.09, 0.12)
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pane_node.material_override = glass
+		add_child(pane_node)
 
 func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	var body := StaticBody3D.new()
