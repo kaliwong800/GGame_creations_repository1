@@ -44,12 +44,30 @@ jobs:
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
 
       - name: Import and validate project
-        run: /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --editor --quit
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-import.log; then
+            echo "Godot import reported a script error."
+            exit 1
+          fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-start.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-start.log; then
+            echo "World startup reported a script error."
+            exit 1
+          fi
 
       - name: Export playable web build
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p build/web
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee /tmp/godot-export.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-export.log; then
+            echo "Web export reported a script error."
+            exit 1
+          fi
           test -s build/web/index.html
           test -s build/web/index.js
           test -s build/web/index.wasm
