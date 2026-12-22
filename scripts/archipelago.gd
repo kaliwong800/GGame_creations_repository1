@@ -90,36 +90,47 @@ func archipelago() -> void:
 	blob("FutureCityIsland", FUTURE, 58, 46, 3)
 	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 55, 48, 4)
 	blob("CrashMarshIsland", MARSH, 67, 52, 5)
-	land_bridge(Vector3.ZERO, FARM, 34.0)
+	land_bridge(Vector3.ZERO, FARM, 68.0)
 	land_bridge(Vector3.ZERO, FUTURE, 34.0)
 	land_bridge(Vector3.ZERO, DRAGON, 34.0)
-	land_bridge(Vector3.ZERO, MARSH, 36.0)
+	land_bridge(Vector3.ZERO, MARSH, 38.0)
 
 func land_bridge(from: Vector3, to: Vector3, width: float) -> void:
 	var direction := (to - from).normalized()
-	var start := from + direction * 68.0
-	var finish := to - direction * 47.0
-	var bridge_length := start.distance_to(finish) + 8.0
-	var midpoint := (start + finish) * 0.5
-	var body := StaticBody3D.new()
-	body.name = "Organic Land Bridge"
-	body.position = midpoint + Vector3(0, -0.35, 0)
-	body.rotation.y = atan2(direction.x, direction.z)
-	add_child(body)
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(width, 1.2, bridge_length)
-	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.30, 0.36, 0.22)
-	material.roughness = 0.96
-	visual.material_override = material
-	body.add_child(visual)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = mesh.size
-	collision.shape = shape
-	body.add_child(collision)
+	var start_point := from + direction * 68.0
+	var finish_point := to - direction * 47.0
+	var bridge_length := start_point.distance_to(finish_point)
+	var lateral := Vector3(-direction.z, 0, direction.x)
+	var segment_count := 6
+	for i in range(segment_count):
+		var t := (float(i) + 0.5) / float(segment_count)
+		var before_t := maxf(0.0, t - 0.12)
+		var after_t := minf(1.0, t + 0.12)
+		var before := start_point.lerp(finish_point, before_t) + lateral * sin(before_t * TAU) * 5.0
+		var after := start_point.lerp(finish_point, after_t) + lateral * sin(after_t * TAU) * 5.0
+		var tangent := (after - before).normalized()
+		var center := start_point.lerp(finish_point, t) + lateral * sin(t * TAU) * 5.0
+		var segment_width := width * (0.96 + 0.04 * sin(t * TAU * 2.0))
+		var segment_length := bridge_length / float(segment_count) + 5.0
+		var body := StaticBody3D.new()
+		body.name = "Organic Land Bridge %02d" % i
+		body.position = center + Vector3(0, -0.35, 0)
+		body.rotation.y = atan2(tangent.x, tangent.z)
+		add_child(body)
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(segment_width, 1.2, segment_length)
+		var visual := MeshInstance3D.new()
+		visual.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.30, 0.36, 0.22)
+		material.roughness = 0.96
+		visual.material_override = material
+		body.add_child(visual)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = mesh.size
+		collision.shape = shape
+		body.add_child(collision)
 
 func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
