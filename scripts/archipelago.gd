@@ -16,7 +16,7 @@ func _ready() -> void:
 	world_root = Node3D.new()
 	world_root.name = "ExpandedIslandWorld"
 	world_root.scale = Vector3.ONE * WORLD_SCALE
-	world_root.add_child(world_root)
+	add_child(world_root)
 	environment_setup()
 	archipelago()
 	city(Vector3.ZERO, 5, 11.0, 66.0, 84127)
@@ -47,7 +47,7 @@ func environment_setup() -> void:
 	e.ssao_enabled = false
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
-	add_child(env)
+	world_root.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.05
@@ -55,7 +55,7 @@ func environment_setup() -> void:
 	sun.directional_shadow_max_distance = 105.0
 	sun.shadow_bias = 0.035
 	sun.shadow_blur = 1.1
-	add_child(sun)
+	world_root.add_child(sun)
 
 func archipelago() -> void:
 	var water := MeshInstance3D.new()
@@ -68,7 +68,7 @@ func archipelago() -> void:
 	wm.set_shader_parameter("deep_color", Color(0.012, 0.075, 0.095))
 	wm.set_shader_parameter("shallow_color", Color(0.035, 0.22, 0.23))
 	water.material_override = wm
-	add_child(water)
+	world_root.add_child(water)
 	# The shared world root scales every landmass, bridge and biome to three times its former footprint.
 	blob("CentralCityIsland", Vector3.ZERO, 86.0, 72.0, 1)
 	blob("FarmTownIsland", FARM, 64.5, 54.0, 2)
@@ -90,7 +90,7 @@ func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float
 	body.name = "OrganicLandBridge"
 	body.position = midpoint + Vector3(0, -0.05, 0)
 	body.rotation.y = angle
-	add_child(body)
+	world_root.add_child(body)
 	# A tapered, gently winding terrain ribbon avoids the appearance of a raised rectangular causeway.
 	var segments := 16
 	var top_left := PackedVector3Array()
@@ -194,7 +194,7 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = center
-	add_child(body)
+	world_root.add_child(body)
 	var land := MeshInstance3D.new()
 	land.mesh = land_mesh
 	var land_color := Color(0.28, 0.34, 0.20) if label != "CrashMarshIsland" else Color(0.16, 0.22, 0.15)
@@ -573,7 +573,7 @@ func aircraft_wreck(origin: Vector3) -> void:
 	body.name = "CrashedAircraftFuselage"
 	body.position = origin
 	body.rotation_degrees = Vector3(84.0, 8.0, -7.0)
-	add_child(body)
+	world_root.add_child(body)
 	var shell := MeshInstance3D.new()
 	shell.mesh = fuselage
 	shell.material_override = _world_material(Color(0.34, 0.37, 0.33), 0.78, 0.22, 0.42)
@@ -647,7 +647,7 @@ func crash_marsh() -> void:
 	reeds.material_override = _foliage_material(Color(0.34, 0.39, 0.20), 0.24)
 	reeds.position = MARSH
 	reeds.visibility_range_end = 130.0
-	add_child(reeds)
+	world_root.add_child(reeds)
 	# Stylized broken fuselage and separated wings at the infection source.
 	aircraft_wreck(MARSH + Vector3(5, 1.4, -8))
 	var rng := RandomNumberGenerator.new()
@@ -717,7 +717,7 @@ func detail_box(pos: Vector3, size: Vector3, color: Color) -> void:
 	visual.mesh = rounded_box_mesh(size, 0.16)
 	visual.material_override = _world_material(color, 0.9, 0.42, 0.0)
 	visual.position = pos
-	add_child(visual)
+	world_root.add_child(visual)
 
 func detail_box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -> void:
 	var visual := MeshInstance3D.new()
@@ -725,7 +725,7 @@ func detail_box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vec
 	visual.material_override = _world_material(color, 0.94, 0.38, 0.0)
 	visual.position = pos
 	visual.rotation = rotation
-	add_child(visual)
+	world_root.add_child(visual)
 
 func _architectural_shell_mesh(size: Vector3, variation: float) -> ArrayMesh:
 	# Eight-sided footprint with a stepped, offset upper crown instead of a plain cuboid.
@@ -825,7 +825,7 @@ func box(pos: Vector3, size: Vector3, color: Color) -> void:
 	# Solid world props must share the visual transform and have matching collision.
 	var body := StaticBody3D.new()
 	body.position = pos
-	add_child(body)
+	world_root.add_child(body)
 	var visual := MeshInstance3D.new()
 	visual.mesh = rounded_box_mesh(size, 0.18)
 	visual.material_override = _world_material(color, 0.9, 0.42, 0.0)
@@ -864,7 +864,7 @@ func box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -
 	var body := StaticBody3D.new()
 	body.position = pos
 	body.rotation = rotation
-	add_child(body)
+	world_root.add_child(body)
 	var visual := MeshInstance3D.new()
 	visual.mesh = rounded_box_mesh(size, 0.18)
 	visual.material_override = _world_material(color, 0.94, 0.38, 0.0)
@@ -914,14 +914,14 @@ func cornfield(origin: Vector3, rows: int, plants_per_row: int, side: int) -> vo
 	stalk_mat.albedo_color = Color(0.25, 0.34, 0.12)
 	stalk_mat.roughness = 1.0
 	stalks.material_override = stalk_mat
-	add_child(stalks)
+	world_root.add_child(stalks)
 	var leaves := MultiMeshInstance3D.new()
 	leaves.multimesh = leaf_mm
 	var leaf_mat := StandardMaterial3D.new()
 	leaf_mat.albedo_color = Color(0.34, 0.43, 0.16)
 	leaf_mat.roughness = 1.0
 	leaves.material_override = leaf_mat
-	add_child(leaves)
+	world_root.add_child(leaves)
 
 func dense_farm_forest() -> void:
 	# Spatial 36m cells let the renderer cull foliage batches independently.
@@ -1043,4 +1043,4 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	if node_name == "GroundCover" or node_name == "Understory":
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(instance)
+	world_root.add_child(instance)
