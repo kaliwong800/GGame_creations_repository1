@@ -149,7 +149,7 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 		var t := float(ring) / float(rings)
 		for i in range(segments):
 			var angle := TAU * float(i) / float(segments)
-			var lobe := 1.0 + 0.12 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.07 * sin(angle * 5.0 + 1.4) + 0.035 * cos(angle * 7.0 + float(seed_value)) + 0.018 * sin(angle * 11.0 - float(seed_value) * 0.3)
+			var lobe := 1.0 + 0.15 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.085 * sin(angle * 5.0 + 1.4) + 0.045 * cos(angle * 7.0 + float(seed_value)) + 0.026 * sin(angle * 11.0 - float(seed_value) * 0.3)
 			var radius := t * lobe
 			var edge_drop := pow(maxf(0.0, (t - 0.88) / 0.12), 1.25) * 2.5
 			var rolling := (sin(angle * 2.0 + float(seed_value)) * 0.42 + cos(angle * 4.0 - 0.6) * 0.18 + sin(angle * 6.0 + float(seed_value) * 0.4) * 0.10) * t * 0.68
@@ -268,10 +268,10 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 			var pz := z * spacing + rng.randf_range(-1.8, 1.8)
 			if Vector2(px, pz).length() > radius or Vector2(px, pz).length() < 12:
 				continue
-			var h := rng.randf_range(8, 34)
-			if rng.randf() < 0.16:
-				h = rng.randf_range(38, 58)
-			var dimensions := Vector3(rng.randf_range(5, 8), h, rng.randf_range(5, 8))
+			var h := rng.randf_range(10, 40)
+			if rng.randf() < 0.22:
+				h = rng.randf_range(46, 78)
+			var dimensions := Vector3(rng.randf_range(6.0, 9.5), h, rng.randf_range(6.0, 9.5))
 			building(origin + Vector3(px, h * 0.5, pz), dimensions, rng.randf())
 			for floor_index in range(maxi(1, int(h / 3.8))):
 				var window_y := h * 0.5 - 2.0 - float(floor_index) * 3.8
