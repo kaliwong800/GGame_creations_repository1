@@ -2,13 +2,19 @@ name: Build and publish gore_island live web preview
 
 on:
   push:
-    branches: [main]
+    branches: [main, build-26-improvements]
     paths:
       - "project.godot"
       - "export_presets.cfg"
       - "scenes/**"
       - "scripts/**"
       - "shaders/**"
+      - "index.html"
+      - "src/**"
+      - "tests/**"
+      - "package.json"
+      - "vite.config.js"
+      - "public/**"
       - ".github/workflows/gore-island-web.yml"
   workflow_dispatch:
 
@@ -81,13 +87,32 @@ jobs:
           test -s build/web/index.js
           test -s build/web/index.wasm
 
+      - name: Set up Node.js for creator studio
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test and build creator studio
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+          mkdir -p site/game
+          cp -a dist/. site/
+          cp -a build/web/. site/game/
+          test -s site/index.html
+          test -s site/game/index.html
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload playable web build
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: site
 
       - name: Deploy live gore_island preview
         id: deployment
