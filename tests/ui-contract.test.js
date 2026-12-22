@@ -28,4 +28,5 @@ test('mascot script classes match animated SVG and CSS hooks', () => {
  assert.ok(css.includes('.aero-mascot .aero-leg'));
  assert.ok(css.includes('var(--facing'));
  assert.ok(css.includes('@keyframes tag-pop'));
+ assert.match(css, /prefers-reduced-motion:reduce[^}]*\.aero-arm[^}]*\.aero-leg/);
 });
