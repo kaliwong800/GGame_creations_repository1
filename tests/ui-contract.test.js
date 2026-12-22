@@ -86,3 +86,5 @@ test('gore_island tag players chase, flee and reverse direction on handoff',()=>
  assert.match(main,/tagger=runner;runner=oldTagger;direction\*=-1/);
  assert.match(main,/classList\.toggle\('is-chasing',i===tagger\)[\s\S]*?classList\.toggle\('is-fleeing',i===runner\)/);
 });
+
+test('gore_island includes the small waving emerald mascot in the lower-right corner',()=>{const main=read('../src/main.js'),css=read('../src/style.css');assert.match(main,/aero-wave-mascot/);assert.match(css,/\.aero-wave-mascot\{position:fixed;right:10px;bottom:43px/);assert.match(css,/@keyframes mascot-wave/);});
