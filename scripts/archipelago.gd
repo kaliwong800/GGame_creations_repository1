@@ -407,11 +407,17 @@ func _make_organic_canopy_mesh(seed_value: int, rings: int, segments: int) -> Ar
 			var p01 := _canopy_vertex(lat0, lon1, seed_value)
 			var p10 := _canopy_vertex(lat1, lon0, seed_value)
 			var p11 := _canopy_vertex(lat1, lon1, seed_value)
+			surface.set_uv(Vector2(float(segment) / float(segments), float(ring) / float(rings)))
 			surface.add_vertex(p00)
+			surface.set_uv(Vector2(float(segment) / float(segments), float(ring + 1) / float(rings)))
 			surface.add_vertex(p10)
+			surface.set_uv(Vector2(float(segment + 1) / float(segments), float(ring + 1) / float(rings)))
 			surface.add_vertex(p11)
+			surface.set_uv(Vector2(float(segment) / float(segments), float(ring) / float(rings)))
 			surface.add_vertex(p00)
+			surface.set_uv(Vector2(float(segment + 1) / float(segments), float(ring + 1) / float(rings)))
 			surface.add_vertex(p11)
+			surface.set_uv(Vector2(float(segment + 1) / float(segments), float(ring) / float(rings)))
 			surface.add_vertex(p01)
 	surface.generate_normals()
 	return surface.commit()
@@ -479,7 +485,7 @@ func aircraft_wreck(origin: Vector3) -> void:
 
 func farm_town() -> void:
 	box(FARM + Vector3(0, 0.15, 0), Vector3(68, 0.3, 7), Color(0.24, 0.23, 0.18))
-	house(FARM + Vector3(-17, 2, -13), Color(0.66, 0.55, 0.37))
+	large_farmhouse(FARM + Vector3(-17, 3.2, -13))
 	house(FARM + Vector3(18, 2, -18), Color(0.55, 0.48, 0.34))
 	house(FARM + Vector3(28, 2, 15), Color(0.65, 0.61, 0.48))
 	house(FARM + Vector3(-25, 2, 19), Color(0.48, 0.42, 0.30))
@@ -536,6 +542,31 @@ func crash_marsh() -> void:
 		zombie.set_script(ZOMBIE_SCRIPT)
 		zombie.position = MARSH + Vector3(rng.randf_range(-43, 43), 1, rng.randf_range(-38, 38))
 		add_child(zombie)
+
+func large_farmhouse(pos: Vector3) -> void:
+	# Main white farmhouse landmark: broader footprint, deep porch, gabled roof and chimney.
+	box(pos, Vector3(16.0, 6.4, 14.0), Color(0.72, 0.72, 0.64))
+	detail_box(pos + Vector3(0, -3.0, 0), Vector3(16.8, 0.55, 14.8), Color(0.24, 0.23, 0.19))
+	detail_box_rotated(pos + Vector3(-3.8, 3.45, 0), Vector3(9.2, 0.78, 15.8), Color(0.16, 0.16, 0.15), Vector3(0, 0, -0.42))
+	detail_box_rotated(pos + Vector3(3.8, 3.45, 0), Vector3(9.2, 0.78, 15.8), Color(0.16, 0.16, 0.15), Vector3(0, 0, 0.42))
+	detail_box(pos + Vector3(0, 1.95, 8.2), Vector3(9.4, 0.35, 3.6), Color(0.25, 0.23, 0.19))
+	for x in [-4.0, -1.4, 1.4, 4.0]:
+		detail_box(pos + Vector3(x, -0.25, 9.25), Vector3(0.22, 5.0, 0.22), Color(0.74, 0.70, 0.58))
+	# Recessed front door and tall divided windows.
+	detail_box(pos + Vector3(0, -0.95, 7.08), Vector3(1.7, 3.7, 0.18), Color(0.15, 0.105, 0.07))
+	detail_box(pos + Vector3(0, -0.95, 7.19), Vector3(1.15, 2.9, 0.045), Color(0.25, 0.19, 0.13))
+	for x in [-5.4, -3.1, 3.1, 5.4]:
+		detail_box(pos + Vector3(x, 0.15, 7.12), Vector3(1.65, 2.55, 0.16), Color(0.12, 0.105, 0.08))
+		detail_box(pos + Vector3(x, 0.15, 7.22), Vector3(1.35, 2.22, 0.04), Color(0.10, 0.27, 0.30))
+		detail_box(pos + Vector3(x, 0.15, 7.25), Vector3(0.075, 2.28, 0.045), Color(0.75, 0.72, 0.62))
+		detail_box(pos + Vector3(x, 0.15, 7.25), Vector3(1.4, 0.075, 0.045), Color(0.75, 0.72, 0.62))
+	# Exposed corner framing, porch stairs and a masonry chimney.
+	for x in [-7.35, 7.35]:
+		detail_box(pos + Vector3(x, 0, 7.05), Vector3(0.24, 6.0, 0.2), Color(0.34, 0.27, 0.19))
+		detail_box(pos + Vector3(x, 0, -7.05), Vector3(0.24, 6.0, 0.2), Color(0.34, 0.27, 0.19))
+	detail_box(pos + Vector3(0, -2.75, 9.0), Vector3(3.0, 0.28, 1.0), Color(0.34, 0.29, 0.21))
+	detail_box(pos + Vector3(4.8, 4.4, -3.4), Vector3(1.15, 4.4, 1.15), Color(0.30, 0.28, 0.24))
+	detail_box(pos + Vector3(4.8, 6.7, -3.4), Vector3(1.45, 0.25, 1.45), Color(0.18, 0.17, 0.15))
 
 func house(pos: Vector3, color: Color) -> void:
 	# Rural house with a deep foundation, gabled roof, porch, framed glazing and timber details.
@@ -802,7 +833,7 @@ func dense_farm_forest() -> void:
 		var p := FARM + Vector3(px, 0.0, pz)
 		var key := Vector2i(floori(p.x / chunk_size), floori(p.z / chunk_size))
 		if not chunks.has(key):
-			chunks[key] = {"trunks": [], "branches": [], "leaves": [], "far": [], "shrubs": [], "grass": []}
+			chunks[key] = {"trunks": [], "branches": [], "leaves": [], "far": [], "far_trunks": [], "shrubs": [], "grass": []}
 		var data: Dictionary = chunks[key]
 		var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
 		var local_p := p - center
@@ -823,6 +854,7 @@ func dense_farm_forest() -> void:
 			var leaf_scale: Vector3 = clump[1] * scale
 			data["leaves"].append(Transform3D(rotation.scaled(leaf_scale), local_p + leaf_offset))
 		data["far"].append(Transform3D(rotation.scaled(Vector3(2.25 * scale, 2.65 * scale, 2.2 * scale)), local_p + Vector3(0, 7.1 * scale, 0)))
+		data["far_trunks"].append(Transform3D(rotation.scaled(Vector3(0.22 * scale, 5.8 * scale, 0.22 * scale)), local_p + Vector3(0, 2.9 * scale, 0)))
 	# Shrubs and grass use the same chunk grid and shorter draw ranges.
 	for i in range(210):
 		var keys: Array = chunks.keys()
@@ -872,6 +904,7 @@ func dense_farm_forest() -> void:
 		_add_foliage_multimesh("TreeBranches", branch_mesh, data["branches"], bark, center, 0.0, 165.0)
 		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 115.0)
 		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 115.0, 260.0)
+		_add_foliage_multimesh("TreeDistantTrunks", trunk_mesh, data["far_trunks"], bark, center, 115.0, 260.0)
 		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 95.0)
 		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 42.0)
 
@@ -893,4 +926,6 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 	instance.visibility_range_begin = range_begin
 	instance.visibility_range_end = range_end
 	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	if node_name == "GroundCover" or node_name == "Understory":
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
