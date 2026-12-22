@@ -148,7 +148,7 @@ func _style_button(button: Button) -> void:
  normal.shadow_color = Color(0, 0, 0, 0.3)
  normal.shadow_size = 5
  button.add_theme_stylebox_override("normal", normal)
- var pressed := normal.duplicate()
+ var pressed := normal.duplicate() as StyleBoxFlat
  pressed.bg_color = Color(0.12, 0.42, 0.28, 0.95)
  button.add_theme_stylebox_override("pressed", pressed)
 
