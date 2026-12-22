@@ -24,50 +24,35 @@ boot();
 /* Playful Aero mascots: constrained navigation-rail track with real tag handoffs. */
 function startAeroMascots(){
  const layer=$('#aeroMascotLayer'),top=$('.topbar'),nav=$('.main-menu');if(!layer||!top||!nav)return;
- const palette=[
-  {name:'emerald',hi:'#80f45b',mid:'#27a94f',shade:'#07512b'},
-  {name:'ocean',hi:'#76dcff',mid:'#168fc1',shade:'#06466f'},
-  {name:'amber',hi:'#ffd17b',mid:'#ed8a28',shade:'#793b0c'}
- ];
+ const palette=[{name:'emerald',hi:'#80f45b',mid:'#27a94f',shade:'#07512b'},{name:'ocean',hi:'#76dcff',mid:'#168fc1',shade:'#06466f'},{name:'amber',hi:'#ffd17b',mid:'#ed8a28',shade:'#793b0c'}];
  const svg=(p,i)=>'<svg viewBox="0 0 72 84" aria-hidden="true"><defs><radialGradient id="aeroBody'+i+'" cx="28%" cy="16%" r="82%"><stop stop-color="#fff" stop-opacity=".98"/><stop offset=".2" stop-color="'+p.hi+'"/><stop offset=".64" stop-color="'+p.mid+'"/><stop offset="1" stop-color="'+p.shade+'"/></radialGradient><radialGradient id="aeroShine'+i+'" cx="24%" cy="10%" r="90%"><stop stop-color="#fff" stop-opacity=".8"/><stop offset=".35" stop-color="#fff" stop-opacity=".13"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="36" cy="78" rx="17" ry="4" fill="#00140b" opacity=".45"/><path class="aero-arm arm-left" d="M19 44 Q7 37 8 27" fill="none" stroke="'+p.shade+'" stroke-width="8" stroke-linecap="round"/><path class="aero-arm arm-right" d="M53 44 Q65 37 64 27" fill="none" stroke="'+p.mid+'" stroke-width="8" stroke-linecap="round"/><path class="aero-leg leg-left" d="M29 62 L23 75" stroke="'+p.shade+'" stroke-width="8" stroke-linecap="round"/><path class="aero-leg leg-right" d="M44 62 L50 75" stroke="'+p.mid+'" stroke-width="8" stroke-linecap="round"/><ellipse cx="36" cy="43" rx="22" ry="25" fill="url(#aeroBody'+i+')" stroke="#edfff4" stroke-opacity=".86" stroke-width="1.5"/><ellipse cx="36" cy="43" rx="21" ry="24" fill="url(#aeroShine'+i+')"/><ellipse cx="27" cy="39" rx="3.2" ry="4.1" fill="#062319"/><ellipse cx="45" cy="39" rx="3.2" ry="4.1" fill="#062319"/><circle cx="26" cy="38" r="1.1" fill="#fff"/><circle cx="44" cy="38" r="1.1" fill="#fff"/><path d="M30 51 Q36 56 42 51" fill="none" stroke="#06321e" stroke-width="2" stroke-linecap="round"/><ellipse cx="28" cy="25" rx="9" ry="5" fill="#fff" opacity=".34"/></svg>';
- const actors=palette.map((p,i)=>{const el=document.createElement('div');el.className='aero-mascot '+p.name;el.innerHTML=svg(p,i);layer.append(el);return {el,p,s:i*0,x:0,y:0};});
- let bounds=null,track=null,tagger=0,runner=1,tagCooldown=0,last=performance.now(),raf=0;
+ const actors=palette.map((p,i)=>{const el=document.createElement('div');el.className='aero-mascot '+p.name;el.innerHTML=svg(p,i);layer.append(el);return{el,s:0,initialized:false};});
+ let track=null,tagger=0,runner=1,direction=1,cooldown=0,last=performance.now(),lastMeasure=0,raf=0;
  const measure=()=>{
-  const a=top.getBoundingClientRect(),b=nav.getBoundingClientRect(),w=innerWidth,h=innerHeight;
-  const inset=18,halfW=18,halfH=22;
-  const left=Math.min(w/2-70,a.left+inset+halfW),right=Math.max(w/2+70,w-inset-halfW);
-  const upper=a.top+Math.max(7,(a.height-42)/2),lower=b.bottom-Math.max(7,(b.height-42)/2);
-  bounds={left,right,top:upper,bottom:Math.max(upper+12,lower),width:right-left,height:Math.max(12,lower-upper)};
-  const r=Math.min(18,bounds.width*.06,bounds.height*.35);
-  const L=bounds.left,R=bounds.right,T=bounds.top,B=bounds.bottom;
-  track=[{x:L+r,y:T},{x:R-r,y:T},{x:R,y:T+r},{x:R,y:B-r},{x:R-r,y:B},{x:L+r,y:B},{x:L,y:B-r},{x:L,y:T+r}];
+  const a=top.getBoundingClientRect(),b=nav.getBoundingClientRect(),w=innerWidth,padX=Math.min(22,Math.max(12,w*.025)),padY=8;
+  const L=padX,R=Math.max(L+80,w-padX),T=a.top+padY,B=Math.max(T+24,b.bottom-padY),radius=Math.min(15,(R-L)*.035,(B-T)*.35);
+  track=[{x:L+radius,y:T},{x:R-radius,y:T},{x:R,y:T+radius},{x:R,y:B-radius},{x:R-radius,y:B},{x:L+radius,y:B},{x:L,y:B-radius},{x:L,y:T+radius}];
   let total=0;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];p.start=total;p.len=Math.hypot(q.x-p.x,q.y-p.y);total+=p.len;}track.total=total;
-  actors.forEach((a,i)=>{if(!a.initialized){a.s=track.total*(.12+i*.29);a.initialized=true;}});
+  actors.forEach((actor,i)=>{if(!actor.initialized){actor.s=total*(.12+i*.29);actor.initialized=true;}else actor.s=((actor.s%total)+total)%total;});
  };
- const point=s=>{let d=((s%track.total)+track.total)%track.total;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];if(d<=p.start+p.len){const t=p.len?(d-p.start)/p.len:0;return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,dx:q.x-p.x};}}return {x:track[0].x,y:track[0].y,dx:1};};
- const gap=(a,b)=>((b-a)%track.total+track.total)%track.total;
+ const point=s=>{const d=((s%track.total)+track.total)%track.total;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];if(d<=p.start+p.len){const t=p.len?(d-p.start)/p.len:0;return{x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,dx:q.x-p.x,dy:q.y-p.y};}}return{x:track[0].x,y:track[0].y,dx:1,dy:0};};
+ const forwardGap=()=>((actors[runner].s-actors[tagger].s)*direction%track.total+track.total)%track.total;
  const render=now=>{
-  const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(!bounds||now%700<40)measure();
-  if(now>tagCooldown){
-   const distance=gap(actors[tagger].s,actors[runner].s);
-   if(distance<25){const old=tagger;tagger=runner;runner=(old+1)%actors.length;tagCooldown=now+1700;const taggedActor=actors[tagger];taggedActor.el.classList.add('tag-flash');setTimeout(()=>taggedActor.el.classList.remove('tag-flash'),700);}
-  }
-  actors.forEach((a,i)=>{
-   const speed=i===tagger?31:i===runner?24:20;
-   a.s+=speed*dt;
-   const p=point(a.s),bob=Math.sin(now/280+i*2)*1.5;
-   a.el.style.left=p.x+'px';a.el.style.top=(p.y+bob)+'px';
-   a.el.style.setProperty('--facing',p.dx<0?'scaleX(-1)':'scaleX(1)');
-   a.el.classList.toggle('is-it',i===tagger);
-   a.el.classList.toggle('is-running',i===tagger||i===runner);
-   a.el.classList.toggle('is-resting',i!==tagger&&i!==runner);
-  });
-  raf=requestAnimationFrame(render);
+  if(document.hidden){raf=0;return;}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+  if(!track||now-lastMeasure>500){measure();lastMeasure=now;}
+  if(now>cooldown&&forwardGap()<27){const oldTagger=tagger;tagger=runner;runner=oldTagger;direction*=-1;cooldown=now+1250;const tagged=actors[tagger].el;tagged.classList.remove('tag-flash');void tagged.offsetWidth;tagged.classList.add('tag-flash');setTimeout(()=>tagged.classList.remove('tag-flash'),720);}
+  actors.forEach((actor,i)=>{
+   const pace=i===tagger?43+3*Math.sin(now/520):i===runner?27+2*Math.sin(now/410):(Math.sin(now/1500+i*2)>.35?6:0);
+   actor.s+=pace*direction*dt;const p=point(actor.s),bob=Math.sin(now/300+i*2.1)*(i===2?1:1.8);
+   actor.el.style.left=p.x+'px';actor.el.style.top=(p.y+bob)+'px';
+   const facing=(Math.abs(p.dx)>Math.abs(p.dy)?p.dx:p.dy)*direction;actor.el.style.setProperty('--facing',facing<0?'scaleX(-1)':'scaleX(1)');
+   actor.el.classList.toggle('is-it',i===tagger);actor.el.classList.toggle('is-chasing',i===tagger);actor.el.classList.toggle('is-fleeing',i===runner);
+   actor.el.classList.toggle('is-running',i===tagger||i===runner);actor.el.classList.toggle('is-resting',i!==tagger&&i!==runner);
+  });raf=requestAnimationFrame(render);
  };
- const resize=new ResizeObserver(()=>measure());resize.observe(top);resize.observe(nav);
- addEventListener('resize',measure,{passive:true});
- document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden){last=performance.now();raf=requestAnimationFrame(render);}});
- measure();raf=requestAnimationFrame(render);
+ const resize=new ResizeObserver(()=>{measure();lastMeasure=performance.now();});resize.observe(top);resize.observe(nav);
+ addEventListener('resize',()=>{measure();lastMeasure=performance.now();},{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0;}else if(!raf){last=performance.now();raf=requestAnimationFrame(render);}});
+ measure();lastMeasure=performance.now();raf=requestAnimationFrame(render);
 }
 startAeroMascots();
