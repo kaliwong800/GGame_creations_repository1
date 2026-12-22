@@ -1,5 +1,5 @@
 export function projectStorageConfig(pathname=globalThis.location?.pathname||'/'){
- const route=pathname.split('/').filter(Boolean).slice(-2).join('-');
+ const route=pathname.split('/').filter(Boolean).at(-1)||'';
  const preview=route.startsWith('review-')?route.replace(/[^a-z0-9-]/gi,'-'):null;
  const databaseName=preview?'gorecreations-'+preview:'gorecreations-appbuilder-one';
  const storageKey=preview?'project-'+preview:'project-v1';
