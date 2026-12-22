@@ -137,3 +137,13 @@ test('farm starter scene includes the white farmhouse, antique props and interac
  assert.match(world,/func barn\(pos: Vector3\)/);
  assert.equal((world.match(/barn\(FARM \+ Vector3/g)||[]).length,2);
 });
+
+test('world difficulty progresses from farm walkers to bridge mutants and level-15 tech zombies',()=>{
+ const world=read('../scripts/archipelago.gd'),mutant=read('../scripts/mutated_zombie.gd'),tech=read('../scripts/tech_zombie.gd');
+ assert.match(world,/FarmWalker_%02d/);
+ assert.match(world,/BridgeMutant_%02d/);
+ assert.match(world,/TechZombie_Level15_%02d/);
+ assert.match(mutant,/@export var max_health := 135/);
+ assert.match(tech,/@export var level := 15/);
+ assert.match(tech,/emission_enabled = true/);
+});
