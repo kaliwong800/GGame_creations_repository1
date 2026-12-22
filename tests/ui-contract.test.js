@@ -63,6 +63,6 @@ test('Build 46 tag players chase, flee and reverse on handoff instead of running
  const main=read('../src/main.js');
  assert.match(main,/const forwardGap=\(\)=>/);
  assert.match(main,/tagger=runner;runner=oldTagger;direction\*=-1/);
- assert.match(main,/i===tagger\);actor\.el\.classList\.toggle\('is-fleeing',i===runner\)/);
+ assert.match(main,/classList\.toggle\('is-chasing',i===tagger\)[\s\S]*?classList\.toggle\('is-fleeing',i===runner\)/);
  assert.match(main,/Math\.sin\(now\/1500\+i\*2\)>.35\?6:0/);
 });
