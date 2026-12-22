@@ -1,4 +1,4 @@
-# Islandfall: Undead Shores
+# gore_island: Undead Shores
 
 A mobile-first 3D zombie-survival island MMO prototype built with Godot 4.
 
