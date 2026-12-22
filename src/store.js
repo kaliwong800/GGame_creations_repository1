@@ -1,4 +1,4 @@
-const DB_NAME='islandfall-creator-local',STORE='projects',KEY='current';
+// Keep the existing IndexedDB namespace to preserve locally saved projects across the gore_island rename.\nconst DB_NAME='islandfall-creator-local',STORE='projects',KEY='current';
 export class ProjectStore {
   async save(project) { try {const db=await this.open();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(project,KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();return'indexeddb';}catch{localStorage.setItem(KEY,JSON.stringify(project));return'localstorage';} }
   async load() { try {const db=await this.open();const value=await new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).get(KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});db.close();if(value)return value;}catch{}try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch{return null;} }
