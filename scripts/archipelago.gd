@@ -296,7 +296,7 @@ func farm_town() -> void:
 	# Worn farm lane from the main farmhouse toward the fog line.
 	box(FARM + Vector3(-17, 0.13, 18), Vector3(5.2, 0.18, 62), Color(0.31, 0.28, 0.21))
 	# Existing silo, now surrounded by the new tree line rather than open empty ground.
-	cylinder(FARM + Vector3(-36, 5, -30), 3.2, 10, Color(0.55, 0.56, 0.48))
+	cylinder(FARM + Vector3(-36, 5, -30), 3.2, 10, Color(0.55, 0.56, 0.48), true)
 	# Corn rows flank the lane all the way toward the fog.
 	cornfield(FARM + Vector3(-25, 0, 18), 5, 29, -1)
 	cornfield(FARM + Vector3(-9, 0, 18), 5, 29, 1)
@@ -401,30 +401,49 @@ func box(pos: Vector3, size: Vector3, color: Color) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 
-func cylinder(pos: Vector3, radius: float, height: float, color: Color) -> void:
+func cylinder(pos: Vector3, radius: float, height: float, color: Color, solid: bool = false) -> void:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
 	var visual := MeshInstance3D.new()
 	visual.mesh = mesh
-	visual.position = pos
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	visual.material_override = mat
-	add_child(visual)
+	if solid:
+		var body := StaticBody3D.new()
+		body.position = pos
+		add_child(body)
+		body.add_child(visual)
+		var shape := CylinderShape3D.new()
+		shape.radius = radius
+		shape.height = height
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		body.add_child(collision)
+	else:
+		visual.position = pos
+		add_child(visual)
 
 
 func box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.rotation = rotation
+	add_child(body)
 	var visual := MeshInstance3D.new()
 	visual.mesh = rounded_box_mesh(size, 0.18)
-	visual.position = pos
-	visual.rotation = rotation
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.94
 	visual.material_override = mat
-	add_child(visual)
+	body.add_child(visual)
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
 
 func cornfield(origin: Vector3, rows: int, plants_per_row: int, side: int) -> void:
 	var stalk_mesh := CylinderMesh.new()
