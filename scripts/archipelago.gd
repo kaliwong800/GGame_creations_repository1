@@ -4,10 +4,10 @@ const ZOMBIE_SCRIPT = preload("res://scripts/zombie.gd")
 const WORLD_SURFACE_SHADER = preload("res://shaders/world_surface.gdshader")
 const FOLIAGE_SHADER = preload("res://shaders/foliage_detail.gdshader")
 const WATER_SHADER = preload("res://shaders/water_surface.gdshader")
-const FARM := Vector3(-145, 0, -125)
-const FUTURE := Vector3(145, 0, -125)
-const DRAGON := Vector3(-145, 0, 135)
-const MARSH := Vector3(145, 0, 135)
+const FARM := Vector3(-240, 0, -220)
+const FUTURE := Vector3(240, 0, -220)
+const DRAGON := Vector3(-240, 0, 220)
+const MARSH := Vector3(240, 0, 220)
 const WORLD_SCALE := 3.0
 var world_root: Node3D
 
@@ -19,7 +19,7 @@ func _ready() -> void:
 	add_child(world_root)
 	environment_setup()
 	archipelago()
-	city(Vector3.ZERO, 5, 11.0, 66.0, 84127)
+	city(Vector3.ZERO, 7, 11.5, 82.0, 84127)
 	farm_town()
 	future_city()
 	crash_marsh()
@@ -70,16 +70,16 @@ func archipelago() -> void:
 	water.material_override = wm
 	world_root.add_child(water)
 	# The shared world root scales every landmass, bridge and biome to three times its former footprint.
-	blob("CentralCityIsland", Vector3.ZERO, 86.0, 72.0, 1)
-	blob("FarmTownIsland", FARM, 64.5, 54.0, 2)
-	blob("FutureCityIsland", FUTURE, 64.5, 54.0, 3)
-	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 64.5, 54.0, 4)
-	blob("CrashMarshIsland", MARSH, 64.5, 54.0, 5)
+	blob("CentralCityIsland", Vector3.ZERO, 98.0, 84.0, 1)
+	blob("FarmTownIsland", FARM, 76.0, 66.0, 2)
+	blob("FutureCityIsland", FUTURE, 76.0, 66.0, 3)
+	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 76.0, 66.0, 4)
+	blob("CrashMarshIsland", MARSH, 76.0, 66.0, 5)
 	# Broad natural land bridges retain shoreline overlap after the 3x world expansion.
-	land_bridge(FARM, 72.0, 22.0)
-	land_bridge(FUTURE, 72.0, 22.0)
-	land_bridge(DRAGON, 72.0, 22.0)
-	land_bridge(MARSH, 72.0, 22.0)
+	land_bridge(FARM, 180.0, 38.0)
+	land_bridge(FUTURE, 180.0, 38.0)
+	land_bridge(DRAGON, 180.0, 38.0)
+	land_bridge(MARSH, 180.0, 38.0)
 
 
 func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float) -> void:
@@ -615,7 +615,7 @@ func farm_town() -> void:
 	dense_farm_forest()
 
 func future_city() -> void:
-	city(FUTURE, 3, 11.0, 60.0, 2026)
+	city(FUTURE, 5, 11.5, 58.0, 2026)
 	box(FUTURE + Vector3(0, 0.2, 0), Vector3(58, 0.4, 4), Color(0.10, 0.49, 0.55))
 
 func crash_marsh() -> void:
