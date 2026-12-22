@@ -31,3 +31,19 @@ test('mascot script classes match animated SVG and CSS hooks', () => {
  assert.ok(css.includes('@keyframes tag-pop'));
  assert.match(css, /prefers-reduced-motion:reduce[^}]*\.aero-arm[^}]*\.aero-leg/);
 });
+
+test('terrain authoring controls connect to persistent sculpted mesh data', () => {
+ const html = read('../index.html');
+ const main = read('../src/main.js');
+ const viewport = read('../src/viewport.js');
+ const documentModel = read('../src/document.js');
+ assert.match(html, /data-create="terrain"/);
+ assert.match(html, /data-mode="sculpt"/);
+ assert.match(html, /data-mode="lower"/);
+ assert.match(html, /terrainBrushRadius/);
+ assert.match(main, /viewport\.sculptRadius=Number/);
+ assert.match(documentModel, /sculptTerrain\(id,x,z/);
+ assert.match(viewport, /new pc\.Mesh\(this\.app\.graphicsDevice\)/);
+ assert.match(viewport, /pc\.calculateNormals\(positions,indices\)/);
+ assert.match(viewport, /rayTriangleDistance/);
+});
