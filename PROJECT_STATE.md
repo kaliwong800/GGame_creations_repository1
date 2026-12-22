@@ -38,3 +38,7 @@
 - First-person player, mobile touch controls, Bluetooth gamepad bindings, sprint/jump, knife/pistol selection, basic attacks, health/respawn and zombie damage are integrated.
 - Godot's unsupported `ConeMesh` usage was replaced by a tapered `CylinderMesh`.
 - Deployment remains unverified until the unified Pages workflow completes and the public site is opened successfully.
+
+- Created protected rollback branch `backup/build46-pre-game-integration` at the pre-game-integration Build 46 source commit.
+- Added two functional sliding barn structures; controller X or the on-screen USE / DOOR control opens the nearest doors.
+- Expanded the creator's farm island to 264×224 units (four times the previous footprint area) while retaining the mobile renderable-actor budget test.
