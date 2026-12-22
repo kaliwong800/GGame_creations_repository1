@@ -28,3 +28,10 @@ Every update must pass syntax checks, automated tests and production build. Depl
 - Corrected product identity: GoreCreations is the creator application; Islandfall is the authored game world.
 - Found mascot animation selectors did not match generated SVG classes, and the direction CSS variable differed from the JavaScript variable. Corrected both and added source-contract regression coverage.
 - Added tests for the procedural sky/ground/ridge backdrop so it cannot silently regress to a flat clear-color-only viewport.
+
+## Terrain authoring implementation
+- Build 46 now distinguishes the editor backdrop from editable world geometry.
+- A terrain actor owns a bounded 33×33 heightfield, persisted in the scene document.
+- The PlayCanvas viewport builds a real mesh with positions, normals, UVs and triangle indices; mesh updates follow heightfield revisions.
+- RAISE/LOWER touch brush controls expose radius and strength. Ray/triangle hit testing is performed in terrain-local space, and each stroke is committed as one undo operation.
+- Remaining work: terrain texture/material layers, foliage painting, prefabs/assets, and a proper play runtime with physics.
