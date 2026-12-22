@@ -120,7 +120,6 @@ func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = surface.commit()
 	var material := _world_material(Color(0.25, 0.31, 0.19), 0.98, 0.10, 0.0)
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	terrain.material_override = material
 	body.add_child(terrain)
 	var collision := CollisionShape3D.new()
@@ -193,7 +192,6 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	land.mesh = land_mesh
 	var land_color := Color(0.28, 0.34, 0.20) if label != "CrashMarshIsland" else Color(0.16, 0.22, 0.15)
 	var mat := _world_material(land_color, 0.96, 0.075, 0.0)
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	land.material_override = mat
 	body.add_child(land)
 	var collision := CollisionShape3D.new()
