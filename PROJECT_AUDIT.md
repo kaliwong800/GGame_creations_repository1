@@ -1,21 +1,35 @@
-# GoreCreations AppBuilder One — engineering audit
+# GoreCreations AppBuilder One — full product audit
 
-## Correct identity and release policy
-The creator is GoreCreations AppBuilder One. Islandfall: Undead Shores is the authored game, not the application name. Review builds are isolated from the published baseline; no product integration occurs before user approval.
+## Preservation and release
+- Build 46 remains untouched as the starting-point branch. AppBuilder One is built on a separate review branch.
+- No product source has been merged into `main`; only the deployment workflow and project state records are changed there.
+- Build 41 and old numbered preview outputs are not part of the review deployment.
+- Review links use three distinct paths and independent browser-storage namespaces.
 
-## Defects found and addressed
-- Starter project previously opened as only a flat ground plane and cube. It now initializes with a five-island organic heightfield archipelago and an authored farm/city/marsh starter layout.
-- Terrain backdrop and editable world geometry were conflated. Starter islands and broad land connectors now exist as persistent terrain entities.
-- Prefabs were missing. Added reusable farmhouse, barn, silo, pine, cornfield, windmill, aero tower and aircraft-wreck assemblies.
-- Foliage painting was missing. Added a terrain ray-hit brush that places persistent pine prefabs and groups one drag into one undo step.
-- Material editing was limited to base color. Added validated roughness and metalness values to scene data and inspector controls.
-- Mobile layout previously compressed the outliner into a narrow side column. It now gives the viewport the full workspace and opens outliner/properties as responsive drawers.
-- Preview routes previously shared local project storage. Each review route now uses a separate IndexedDB namespace.
-- Product and project format naming was still Islandfall Creator. Export format is now GoreCreations AppBuilder One v2, with legacy v1 import compatibility.
+## Existing capabilities verified in source
+- PlayCanvas scene editor with textured procedural sky/ground backdrop.
+- Editable hierarchy, grouping, parent changes with cycle protection, transforms and gizmos.
+- Scene save/load, JSON import/export, undo/redo and IndexedDB/localStorage migration.
+- GLB model import with file-size/type validation.
+- PBR roughness/metalness and visibility controls.
+- Persistent heightfield terrain, local-space ray/triangle hit tests, RAISE/LOWER brush and undoable strokes.
+- Foliage painting using reusable pine prefabs.
+- Reusable farm/city/marsh prefabs and starter-world generator.
+- World overview map and first-person scene inspection with touch movement.
+- Mobile outliner/properties drawers and persistent bottom toolbar.
 
-## Remaining risks / incomplete work
-- World Map is still a schematic overview, not generated from edited terrain.
-- First-Person is an inspection camera, not a collision-complete play mode.
-- GLB import is limited to a single file and needs a browsable asset library.
-- The Godot game prototype still needs mobile controls, collision/physics QA, streaming, survival systems, networking, and Android profiling.
-- CI tests and build success do not substitute for real-device visual QA.
+## Improvements in this review pass
+- Three distinct review entry points: archipelago, farm-island and creator-shell camera compositions.
+- Vite emits relative asset URLs so the same verified bundle can be served under separate review paths.
+- Starter-world density reduced to a target below 240 renderable actors, including fewer tree, tower, corn and marsh props.
+- Service-worker cache version advanced to v4 to prevent stale mobile bundles.
+- Added automated assertions for review routing, relative asset paths, cache version and mobile actor budget.
+
+## Remaining concerns / honest limitations
+- Renderable-actor budget is a source-level count, not measured device performance. GPU timings, memory and sustained FPS still require Android testing.
+- World Map remains schematic rather than generated from the live terrain mesh.
+- First-person is a visual inspection mode; collision, survival mechanics and full game runtime are incomplete.
+- No MMO server, authoritative networking or persistence backend exists.
+- Imported GLB assets need a searchable asset browser and better lifecycle management.
+- Terrain currently has height sculpting but no texture/biome painting, erosion or road/river authoring.
+- CI success does not substitute for visual QA on the target Android device.
