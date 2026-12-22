@@ -1,14 +1,13 @@
-name: Build, test and publish Islandfall Creator
+name: Rebuild Build 46 beside preserved Build 41
 on:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [preview/build46-isolated]
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: islandfall-creator-pages
+  group: gorecreations-pages
   cancel-in-progress: false
 jobs:
   build-test-deploy:
@@ -17,26 +16,47 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout source
+      - name: Checkout exact Build 46 source
         uses: actions/checkout@v4
+        with:
+          ref: fd83d570a752b07ecb7646f81f63266400d50dde
+          path: build46
+      - name: Checkout preserved Build 41 source
+        uses: actions/checkout@v4
+        with:
+          ref: 77a9ebb2bc0ea8bebadc729fa142b098346c4f3d
+          path: build41
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install pinned dependencies
-        run: npm install --no-audit --no-fund
-      - name: Check JavaScript syntax
-        run: npm run check
-      - name: Run creator data-model tests
-        run: npm test
-      - name: Build bundled offline-capable creator
-        run: npm run build
+      - name: Verify and build Build 41
+        working-directory: build41
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+      - name: Verify and rebuild Build 46
+        working-directory: build46
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+      - name: Assemble isolated previews without changing Build 41
+        run: |
+          mkdir -p site/build46
+          cp -a build41/dist/. site/
+          cp -a build46/dist/. site/build46/
+          test -s site/index.html
+          test -s site/build46/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload built creator
+      - name: Upload combined Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
-      - name: Deploy creator
+          path: site
+      - name: Deploy both isolated builds
         id: deployment
         uses: actions/deploy-pages@v4
