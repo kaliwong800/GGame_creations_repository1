@@ -15,3 +15,11 @@
 
 
 - Visual-only Aero restoration queued: deep emerald refractive water-glass background, black Y2K stars/streaks, glossy bubble controls, and mobile-visible mascot tag animation. No editor, scene, storage, terrain, or game-builder logic changed. Regression test added for the visual layer.
+
+
+## Game-world geometry update (2026-12-22)
+- Updated the Godot archipelago source: each of the four corner islands now uses 75% of the central island's horizontal footprint.
+- Replaced flat polygon island tops with layered, gently rolling terrain, lobed shorelines, tapered coastal cliffs and instanced shoreline rocks.
+- Replaced box visuals for city buildings, farm structures and crash-site props with chamfered geometry; crop leaves now use soft foliage meshes.
+- Kept the GoreCreations overlay and its visual stylesheet untouched in this game-world pass.
+- Added a Godot 4.4 headless import/startup workflow; awaiting its first result before claiming engine validation.
