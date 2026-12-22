@@ -158,3 +158,9 @@ test('footer fallback keeps the tag-player lane behind footer controls and label
  assert.match(css,/\.bottom-bar\{position:relative;z-index:auto\}/);
  assert.match(css,/\.bottom-bar>\*\{position:relative;z-index:4\}/);
 });
+
+test('live map farm footprint matches the expanded playable island',()=>{
+ const map=read('../src/map.js'),world=read('../scripts/archipelago.gd');
+ assert.match(map,/this\.blob\(c,-145\*s,-125\*s,122\*s,94\*s/);
+ assert.match(world,/blob\("FarmTownIsland", FARM, 122, 94, 2\)/);
+});
