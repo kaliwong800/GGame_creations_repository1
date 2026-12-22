@@ -25,7 +25,7 @@ export class SceneDocument {
   const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector('position',[0,.5,0]),rotation:vector('rotation',[0,0,0]),scale:vector('scale',[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,roughness:Number.isFinite(data.roughness)?Math.max(0,Math.min(1,data.roughness)):.72,metalness:Number.isFinite(data.metalness)?Math.max(0,Math.min(1,data.metalness)):0,visible:data.visible!==false,...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{}),...(kind==='terrain'?{terrainData:makeTerrainData(data.terrainData)}:{})};
   this.entities.push(entity);this.selectedId=entity.id;if(record)this.record();if(emit)this.emit();return entity;
  }
- addMany(items,{record=true,emit=true}={}){if(!Array.isArray(items)||!items.length)return[];const added=[];for(const item of items)added.push(this.add(item,{record:false,emit:false}));if(record)this.record();if(emit)this.emit();return added;}
+ addMany(items,{record=true,emit=true}={}){if(!Array.isArray(items)||!items.length)return[];const before=clone(this.entities),selected=this.selectedId;try{const added=[];for(const item of items)added.push(this.add(item,{record:false,emit:false}));if(record)this.record();if(emit)this.emit();return added;}catch(error){this.entities=before;this.selectedId=selected;throw error;}}
  update(id,patch){return this.applyPatch(id,patch,true);}
  updateTransient(id,patch){return this.applyPatch(id,patch,false);}
  applyPatch(id,patch,record=true){
