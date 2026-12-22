@@ -38,3 +38,15 @@ button{border-radius:12px}
 .mini-map-button span{color:#f0fffa}
 .touch-pad button{background:linear-gradient(180deg,#63e4bf,#08785f);border:1px solid #baffea;box-shadow:inset 0 2px 4px #fff9,inset 0 -4px 7px #00574299,0 4px 9px #001a15aa}
 @media(max-width:560px){.panel-heading{background:linear-gradient(180deg,#36c99f,#118e70 65%,#08624f)}.workspace{background:radial-gradient(ellipse at 50% 0%,#0b5142,#031a16 85%)}}
+
+/* Build #26 mascot playground: two calm tag runners stay clipped to the footer lane. */
+.bottom-bar{position:relative;isolation:isolate;overflow:hidden}
+.mascot-arena{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(250px,38vw);height:38px;overflow:hidden;pointer-events:none;z-index:0;opacity:.72;contain:layout paint}
+.mascot-arena .mascot{position:absolute;left:0;bottom:1px;width:28px;height:35px;display:block;will-change:transform}
+.mascot-arena .mascot svg{display:block;width:28px;height:35px;overflow:visible;filter:drop-shadow(0 2px 3px #001b16aa)}
+.mascot-arena .mascot.is-running svg{animation:mascot-hop .42s ease-in-out infinite alternate}
+.mascot-arena .mascot.is-it:after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#d9ff9b;box-shadow:0 0 8px #d9ff9b}
+.bottom-note,#engineStatus,.project-tools{position:relative;z-index:2}
+@keyframes mascot-hop{from{translate:0 0}to{translate:0 -3px}}
+@media(prefers-reduced-motion:reduce){.mascot-arena .mascot.is-running svg{animation:none}}
+@media(max-width:560px){.mascot-arena{width:34vw;opacity:.48}.mascot-arena .mascot,.mascot-arena .mascot svg{width:24px;height:30px}}
