@@ -71,7 +71,7 @@ func archipelago() -> void:
 
 
 func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float) -> void:
-	var delta := destination - Vector3.ZERO
+	var delta := destination
 	var angle := atan2(delta.x, delta.z)
 	var midpoint := delta * 0.5
 	var body := StaticBody3D.new()
@@ -79,16 +79,50 @@ func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float
 	body.position = midpoint + Vector3(0, -0.05, 0)
 	body.rotation.y = angle
 	add_child(body)
-	var deck := MeshInstance3D.new()
-	deck.mesh = rounded_box_mesh(Vector3(bridge_width, 1.1, bridge_length), 0.42)
+	# A tapered, gently winding terrain ribbon avoids the appearance of a raised rectangular causeway.
+	var segments := 16
+	var top_left := PackedVector3Array()
+	var top_right := PackedVector3Array()
+	var lower_left := PackedVector3Array()
+	var lower_right := PackedVector3Array()
+	for i in range(segments + 1):
+		var t := float(i) / float(segments)
+		var z := -bridge_length * 0.5 + t * bridge_length
+		var taper := 0.82 + 0.18 * sin(t * PI)
+		var irregular := 1.0 + 0.07 * sin(t * TAU * 2.0 + angle) + 0.035 * cos(t * TAU * 5.0)
+		var half_width := bridge_width * 0.5 * taper * irregular
+		var crown := 0.22 + 0.34 * sin(t * PI) + 0.12 * sin(t * TAU * 1.5 + angle)
+		top_left.append(Vector3(-half_width, crown, z))
+		top_right.append(Vector3(half_width, crown, z))
+		lower_left.append(Vector3(-half_width * 1.10, -3.8, z))
+		lower_right.append(Vector3(half_width * 1.10, -3.8, z))
+	var faces := PackedVector3Array()
+	for i in range(segments):
+		var j := i + 1
+		faces.append(top_left[i]); faces.append(top_right[j]); faces.append(top_right[i])
+		faces.append(top_left[i]); faces.append(top_left[j]); faces.append(top_right[j])
+		faces.append(top_left[i]); faces.append(lower_left[j]); faces.append(lower_left[i])
+		faces.append(top_left[i]); faces.append(top_left[j]); faces.append(lower_left[j])
+		faces.append(top_right[i]); faces.append(lower_right[i]); faces.append(lower_right[j])
+		faces.append(top_right[i]); faces.append(lower_right[j]); faces.append(top_right[j])
+		faces.append(lower_left[i]); faces.append(lower_left[j]); faces.append(lower_right[j])
+		faces.append(lower_left[i]); faces.append(lower_right[j]); faces.append(lower_right[i])
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for vertex in faces:
+		surface.add_vertex(vertex)
+	surface.generate_normals()
+	var terrain := MeshInstance3D.new()
+	terrain.mesh = surface.commit()
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.25, 0.31, 0.19)
 	material.roughness = 0.98
-	deck.material_override = material
-	body.add_child(deck)
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	terrain.material_override = material
+	body.add_child(terrain)
 	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(bridge_width, 1.1, bridge_length)
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(faces)
 	collision.shape = shape
 	body.add_child(collision)
 
