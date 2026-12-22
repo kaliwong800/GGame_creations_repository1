@@ -55,9 +55,9 @@ test('service worker invalidates cached pre-terrain editor assets',()=>{const wo
 
 test('Build 46 tag mascots layer over glass but remain behind header text',()=>{
  const html=read('../index.html'),css=read('../src/style.css');
- assert.match(html,/<footer[\\s\\S]*?<div id="aeroMascotLayer" class="aero-mascot-layer" aria-hidden="true"><\\/div><\\/div>/);
- assert.match(css,/\.aero-mascot-layer\\{position:absolute;inset:0;z-index:3/);
- assert.match(css,/\.topbar>\*,\.main-menu>\*\\{position:relative;z-index:4/);
+ assert.ok(html.includes('</footer><div id="aeroMascotLayer" class="aero-mascot-layer" aria-hidden="true"></div></div>'));
+ assert.ok(css.includes('.aero-mascot-layer{position:absolute;inset:0;z-index:3'));
+ assert.ok(css.includes('.topbar>*,.main-menu>*{position:relative;z-index:4'));
 });
 test('Build 46 tag players chase, flee and reverse on handoff instead of running in a loop',()=>{
  const main=read('../src/main.js');
