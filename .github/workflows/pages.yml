@@ -69,7 +69,7 @@ jobs:
                 await github.rest.git.deleteRef({owner: context.repo.owner, repo: context.repo.repo, ref: `heads/${branch}`});
                 core.info(`Deleted ${branch}`);
               } catch (error) {
-                if (error.status === 404) core.info(`${branch} already absent`);
+                if ([404,422].includes(error.status)) core.info(`${branch} already absent`);
                 else throw error;
               }
             }
