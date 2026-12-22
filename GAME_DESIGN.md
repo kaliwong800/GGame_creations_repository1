@@ -46,6 +46,6 @@ The intended game is an online persistent-world survival MMO with server-authori
 - Island terrain and land bridges have concave mesh collision. Buildings, farmhouse roof sections, silo and solid box props have matching collision.
 - First-person input supports desktop mouse/keyboard and mobile virtual joystick, drag-look, sprint and jump. Holding Space no longer causes automatic repeated jumps after landing.
 - The invalid pine mesh class was replaced with a valid cylinder-based tree mesh. Strict CI checks now fail on GDScript parse/load errors.
-- Latest deployed web build source: `9ff2bbd1e7bc9a318821dbe27f2f24897df4775a`; build/deploy run #10 passed, and Godot validation run #19 passed.
+- Latest deployed web build source: `3cc9cec8735c96de950c529c811b9c0dab976719`; build/deploy run #11 passed, and Godot validation run #20 passed.
 - Live preview: https://kaliwong800.github.io/GGame_creations_repository1/
 - Still requiring physical-device verification: actual Android touch feel, bridge-to-shore traversal, terrain walkability and frame time. Chunk visibility ranges and the 650m camera far plane are code-level performance controls, not proof of a specific FPS. First-person weapon arms, combat and online MMO services remain future work. Bluetooth controller input now maps both sticks, jump and sprint.
