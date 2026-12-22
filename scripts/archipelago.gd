@@ -8,8 +8,15 @@ const FARM := Vector3(-145, 0, -125)
 const FUTURE := Vector3(145, 0, -125)
 const DRAGON := Vector3(-145, 0, 135)
 const MARSH := Vector3(145, 0, 135)
+const WORLD_SCALE := 3.0
+var world_root: Node3D
 
 func _ready() -> void:
+	# Scale the complete world as one spatial system while keeping the player at human scale.
+	world_root = Node3D.new()
+	world_root.name = "ExpandedIslandWorld"
+	world_root.scale = Vector3.ONE * WORLD_SCALE
+	world_root.add_child(world_root)
 	environment_setup()
 	archipelago()
 	city(Vector3.ZERO, 5, 11.0, 66.0, 84127)
@@ -19,7 +26,7 @@ func _ready() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
-	player.position = FARM + Vector3(0, 2, 0)
+	player.position = FARM * WORLD_SCALE + Vector3(0, 2.0 * WORLD_SCALE, 0)
 	add_child(player)
 
 func environment_setup() -> void:
@@ -35,7 +42,7 @@ func environment_setup() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.58, 0.59, 0.43)
-	e.fog_density = 0.0024
+	e.fog_density = 0.0008
 	# Keep the Compatibility renderer lean; rely on authored geometry and material detail.
 	e.ssao_enabled = false
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -62,13 +69,13 @@ func archipelago() -> void:
 	wm.set_shader_parameter("shallow_color", Color(0.035, 0.22, 0.23))
 	water.material_override = wm
 	add_child(water)
-	# Corner landmasses are scaled to roughly 75% of the central island footprint.
+	# The shared world root scales every landmass, bridge and biome to three times its former footprint.
 	blob("CentralCityIsland", Vector3.ZERO, 86.0, 72.0, 1)
 	blob("FarmTownIsland", FARM, 64.5, 54.0, 2)
 	blob("FutureCityIsland", FUTURE, 64.5, 54.0, 3)
 	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 64.5, 54.0, 4)
 	blob("CrashMarshIsland", MARSH, 64.5, 54.0, 5)
-	# Broad natural land bridges overlap both shorelines to avoid narrow gaps at island joins.
+	# Broad natural land bridges retain shoreline overlap after the 3x world expansion.
 	land_bridge(FARM, 72.0, 22.0)
 	land_bridge(FUTURE, 72.0, 22.0)
 	land_bridge(DRAGON, 72.0, 22.0)
@@ -132,8 +139,8 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	# Polar terrain mesh with a continuous sloped shoreline and broad, irregular lobes.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7411
-	var segments := 64
-	var rings := 12
+	var segments := 96
+	var rings := 18
 	var faces := PackedVector3Array()
 	var center_vertex := Vector3(0, 0.0, 0)
 	var ring_points: Array[PackedVector3Array] = []
@@ -142,10 +149,10 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 		var t := float(ring) / float(rings)
 		for i in range(segments):
 			var angle := TAU * float(i) / float(segments)
-			var lobe := 1.0 + 0.13 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.075 * sin(angle * 5.0 + 1.4) + 0.035 * cos(angle * 7.0 + float(seed_value))
+			var lobe := 1.0 + 0.12 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.07 * sin(angle * 5.0 + 1.4) + 0.035 * cos(angle * 7.0 + float(seed_value)) + 0.018 * sin(angle * 11.0 - float(seed_value) * 0.3)
 			var radius := t * lobe
-			var edge_drop := pow(maxf(0.0, (t - 0.78) / 0.22), 1.35) * 2.5
-			var rolling := (sin(angle * 2.0 + float(seed_value)) * 0.48 + cos(angle * 4.0 - 0.6) * 0.22) * t
+			var edge_drop := pow(maxf(0.0, (t - 0.88) / 0.12), 1.25) * 2.5
+			var rolling := (sin(angle * 2.0 + float(seed_value)) * 0.42 + cos(angle * 4.0 - 0.6) * 0.18 + sin(angle * 6.0 + float(seed_value) * 0.4) * 0.10) * t * 0.68
 			points.append(Vector3(cos(angle) * rx * radius, rolling - edge_drop, sin(angle) * rz * radius))
 		ring_points.append(points)
 	for i in range(segments):
@@ -168,7 +175,7 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	var cliff_edge := PackedVector3Array()
 	for i in range(segments):
 		var angle := TAU * float(i) / float(segments)
-		var lobe := 1.0 + 0.13 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.075 * sin(angle * 5.0 + 1.4) + 0.035 * cos(angle * 7.0 + float(seed_value))
+		var lobe := 1.0 + 0.12 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.07 * sin(angle * 5.0 + 1.4) + 0.035 * cos(angle * 7.0 + float(seed_value)) + 0.018 * sin(angle * 11.0 - float(seed_value) * 0.3)
 		cliff_edge.append(Vector3(cos(angle) * rx * lobe * 1.10, -7.0, sin(angle) * rz * lobe * 1.10))
 	for i in range(segments):
 		var next := (i + 1) % segments
@@ -199,6 +206,29 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	shape.set_faces(faces)
 	collision.shape = shape
 	body.add_child(collision)
+	# A shallow sand shelf softens the waterline between green ground and the rockier cliff skirt.
+	var beach_faces := PackedVector3Array()
+	for ring in range(13, 16):
+		var inner := ring_points[ring]
+		var outer := ring_points[ring + 1]
+		for i in range(segments):
+			var next := (i + 1) % segments
+			var a := inner[i] + Vector3(0, 0.045, 0)
+			var b := outer[next] + Vector3(0, 0.045, 0)
+			var c := outer[i] + Vector3(0, 0.045, 0)
+			var d := inner[next] + Vector3(0, 0.045, 0)
+			beach_faces.append(a); beach_faces.append(b); beach_faces.append(c)
+			beach_faces.append(a); beach_faces.append(d); beach_faces.append(b)
+	var beach_surface := SurfaceTool.new()
+	beach_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for vertex in beach_faces:
+		beach_surface.add_vertex(vertex)
+	beach_surface.generate_normals()
+	var beach := MeshInstance3D.new()
+	beach.name = "NaturalSandShore"
+	beach.mesh = beach_surface.commit()
+	beach.material_override = _world_material(Color(0.43, 0.38, 0.27), 0.98, 0.14, 0.0)
+	body.add_child(beach)
 	# Low-cost shoreline boulders break up the repeated silhouette and add natural scale.
 	var rock_mesh := SphereMesh.new()
 	rock_mesh.radius = 1.0
@@ -206,7 +236,7 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	var rocks := MultiMesh.new()
 	rocks.transform_format = MultiMesh.TRANSFORM_3D
 	rocks.mesh = rock_mesh
-	rocks.instance_count = 28
+	rocks.instance_count = 48
 	for i in range(rocks.instance_count):
 		var angle := TAU * float(i) / float(rocks.instance_count) + rng.randf_range(-0.12, 0.12)
 		var lobe := 1.0 + 0.13 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.075 * sin(angle * 5.0 + 1.4)
@@ -222,9 +252,15 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	body.add_child(rock_node)
 
 func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value: int) -> void:
+	_add_city_streets(origin, grid, spacing, radius)
+	# A central civic plaza gives each district a readable landmark and pedestrian space.
+	cylinder(origin + Vector3(0, 0.20, 0), 10.5, 0.24, Color(0.34, 0.36, 0.33))
+	cylinder(origin + Vector3(0, 0.36, 0), 3.4, 0.10, Color(0.035, 0.19, 0.21))
+	cylinder(origin + Vector3(0, 1.55, 0), 0.55, 2.3, Color(0.22, 0.29, 0.28))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var window_chunks: Dictionary = {}
+	var frame_chunks: Dictionary = {}
 	var chunk_size := 42.0
 	for x in range(-grid, grid + 1):
 		for z in range(-grid, grid + 1):
@@ -244,9 +280,30 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 				for side in [-1.0, 1.0]:
 					for column in [-1.0, 1.0]:
 						var front_pos := origin + Vector3(px + column * dimensions.x * 0.23, window_y, pz + side * (dimensions.z * 0.5 + 0.055))
-						_add_window_transform(window_chunks, front_pos, Basis.IDENTITY, chunk_size)
 						var side_pos := origin + Vector3(px + side * (dimensions.x * 0.5 + 0.055), window_y, pz + column * dimensions.z * 0.23)
-						_add_window_transform(window_chunks, side_pos, Basis.IDENTITY.rotated(Vector3.UP, PI * 0.5), chunk_size)
+						_add_window_transform(window_chunks, front_pos, Basis.IDENTITY, chunk_size)
+						_add_window_transform(frame_chunks, front_pos, Basis.IDENTITY, chunk_size)
+						var side_rotation := Basis.IDENTITY.rotated(Vector3.UP, PI * 0.5)
+						_add_window_transform(window_chunks, side_pos, side_rotation, chunk_size)
+						_add_window_transform(frame_chunks, side_pos, side_rotation, chunk_size)
+	var frame_mesh := BoxMesh.new()
+	frame_mesh.size = Vector3(1.48, 1.98, 0.13)
+	var frame_material := _world_material(Color(0.035, 0.065, 0.072), 0.58, 0.3, 0.34)
+	for key in frame_chunks:
+		var frame_transforms: Array = frame_chunks[key]
+		var frame_mm := MultiMesh.new()
+		frame_mm.transform_format = MultiMesh.TRANSFORM_3D
+		frame_mm.mesh = frame_mesh
+		frame_mm.instance_count = frame_transforms.size()
+		for i in range(frame_transforms.size()):
+			frame_mm.set_instance_transform(i, frame_transforms[i])
+		var frame_node := MultiMeshInstance3D.new()
+		frame_node.name = "ChunkedWindowFrames"
+		frame_node.position = Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
+		frame_node.multimesh = frame_mm
+		frame_node.material_override = frame_material
+		frame_node.visibility_range_end = 235.0
+		world_root.add_child(frame_node)
 	var pane_mesh := BoxMesh.new()
 	pane_mesh.size = Vector3(1.15, 1.65, 0.075)
 	var glass := StandardMaterial3D.new()
@@ -270,35 +327,78 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 		pane_node.material_override = glass
 		pane_node.visibility_range_end = 235.0
 		pane_node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-		add_child(pane_node)
+		world_root.add_child(pane_node)
+
+func _add_city_streets(origin: Vector3, grid: int, spacing: float, radius: float) -> void:
+	var road_transforms: Array[Transform3D] = []
+	var sidewalk_transforms: Array[Transform3D] = []
+	var marking_transforms: Array[Transform3D] = []
+	for index in range(-grid, grid):
+		var offset := (float(index) + 0.5) * spacing
+		if absf(offset) >= radius:
+			continue
+		var half_length := sqrt(maxf(0.0, radius * radius - offset * offset))
+		var length := half_length * 2.0
+		road_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(length, 0.12, 2.6)), Vector3(0, 0.18, offset)))
+		road_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(2.6, 0.12, length)), Vector3(offset, 0.18, 0)))
+		for side in [-1.0, 1.0]:
+			sidewalk_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(length, 0.16, 0.48)), Vector3(0, 0.30, offset + side * 1.58)))
+			sidewalk_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.48, 0.16, length)), Vector3(offset + side * 1.58, 0.30, 0)))
+		var dash_count := maxi(1, int(length / 12.0))
+		for dash in range(dash_count):
+			var along := -half_length + 5.0 + float(dash) * 12.0
+			if along > half_length - 2.0:
+				continue
+			marking_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(3.0, 0.025, 0.11)), Vector3(along, 0.255, offset)))
+			marking_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.11, 0.025, 3.0)), Vector3(offset, 0.255, along)))
+	_add_city_batch("CityAsphaltRoads", road_transforms, _world_material(Color(0.075, 0.085, 0.087), 0.96, 0.32, 0.0), origin, radius * WORLD_SCALE + 55.0)
+	_add_city_batch("CityRaisedSidewalks", sidewalk_transforms, _world_material(Color(0.34, 0.35, 0.32), 0.94, 0.22, 0.0), origin, radius * WORLD_SCALE + 55.0)
+	_add_city_batch("CityLaneMarkings", marking_transforms, _world_material(Color(0.72, 0.68, 0.51), 0.88, 0.12, 0.0), origin, radius * WORLD_SCALE + 55.0)
+
+func _add_city_batch(node_name: String, transforms: Array[Transform3D], material: Material, origin: Vector3, range_end: float) -> void:
+	if transforms.is_empty():
+		return
+	var unit_mesh := BoxMesh.new()
+	unit_mesh.size = Vector3.ONE
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = unit_mesh
+	multimesh.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multimesh.set_instance_transform(i, transforms[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.position = origin
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.visibility_range_end = range_end
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world_root.add_child(instance)
 
 func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "ArchitecturalBuilding"
 	body.position = pos
-	add_child(body)
-	var shell := StandardMaterial3D.new()
-	shell.albedo_color = Color(0.10 + variation * 0.13, 0.16 + variation * 0.14, 0.20 + variation * 0.18)
-	shell.metallic = 0.38 + variation * 0.16
-	shell.roughness = 0.34
-	var trim := StandardMaterial3D.new()
-	trim.albedo_color = Color(0.055, 0.085, 0.095)
-	trim.metallic = 0.28
-	trim.roughness = 0.42
-	var accent := StandardMaterial3D.new()
-	accent.albedo_color = Color(0.10, 0.48, 0.52)
-	accent.emission_enabled = true
-	accent.emission = Color(0.012, 0.075, 0.085)
-	accent.roughness = 0.25
+	world_root.add_child(body)
+	var palette := [
+		Color(0.105, 0.16, 0.18),
+		Color(0.16, 0.19, 0.20),
+		Color(0.105, 0.19, 0.21),
+		Color(0.21, 0.22, 0.20),
+		Color(0.13, 0.17, 0.21)
+	]
+	var shell_color: Color = palette[int(variation * float(palette.size())) % palette.size()]
+	var trim := _world_material(Color(0.045, 0.065, 0.072), 0.48, 0.30, 0.32)
+	var accent := _world_material(Color(0.10, 0.48, 0.52), 0.28, 0.24, 0.42)
 	var visual := MeshInstance3D.new()
 	visual.name = "PrimaryBuildingMass"
 	visual.mesh = _architectural_shell_mesh(size, variation)
-	visual.material_override = _world_material(shell.albedo_color, 0.36, 0.34, shell.metallic)
+	visual.material_override = _world_material(shell_color, 0.42, 0.34, 0.24 + variation * 0.20)
 	visual.visibility_range_end = 320.0
 	body.add_child(visual)
-	# Layered podium, setback roof and facade piers break up the monolithic silhouette.
+	# A broad podium and tapered crown create a stepped silhouette with rounded transitions.
 	var podium := MeshInstance3D.new()
-	podium.mesh = rounded_box_mesh(Vector3(size.x * 1.07, maxf(0.55, size.y * 0.075), size.z * 1.07), 0.24)
+	podium.mesh = rounded_box_mesh(Vector3(size.x * 1.07, maxf(0.55, size.y * 0.075), size.z * 1.07), 0.28)
 	podium.position.y = -size.y * 0.44
 	podium.material_override = trim
 	podium.visibility_range_end = 190.0
@@ -309,8 +409,7 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	roof_volume.material_override = trim
 	roof_volume.visibility_range_end = 190.0
 	body.add_child(roof_volume)
-	var pier_mesh := BoxMesh.new()
-	pier_mesh.size = Vector3(0.16, maxf(2.0, size.y * 0.82), 0.16)
+	var pier_mesh := rounded_box_mesh(Vector3(0.19, maxf(2.0, size.y * 0.82), 0.19), 0.07)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var pier := MeshInstance3D.new()
@@ -320,16 +419,12 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 			pier.visibility_range_end = 190.0
 			body.add_child(pier)
 	var roof_rail := MeshInstance3D.new()
-	var rail_mesh := BoxMesh.new()
-	rail_mesh.size = Vector3(size.x * 0.74, 0.12, size.z * 0.78)
-	roof_rail.mesh = rail_mesh
+	roof_rail.mesh = rounded_box_mesh(Vector3(size.x * 0.74, 0.16, size.z * 0.78), 0.07)
 	roof_rail.position.y = size.y * 0.5 + 0.08
 	roof_rail.material_override = accent
 	roof_rail.visibility_range_end = 190.0
 	body.add_child(roof_rail)
-	# Horizontal floor reveals, balconies and roof plant break the single-block silhouette.
-	var floor_band_mesh := BoxMesh.new()
-	floor_band_mesh.size = Vector3(size.x * 1.025, 0.11, size.z * 1.025)
+	var floor_band_mesh := rounded_box_mesh(Vector3(size.x * 1.025, 0.11, size.z * 1.025), 0.045)
 	for floor_index in range(1, maxi(1, int(size.y / 3.8))):
 		var floor_band := MeshInstance3D.new()
 		floor_band.mesh = floor_band_mesh
@@ -338,8 +433,7 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 		floor_band.visibility_range_end = 180.0
 		body.add_child(floor_band)
 	if variation > 0.42 and size.y > 12.0:
-		var balcony_mesh := BoxMesh.new()
-		balcony_mesh.size = Vector3(size.x * 0.58, 0.16, 1.0)
+		var balcony_mesh := rounded_box_mesh(Vector3(size.x * 0.58, 0.18, 1.0), 0.07)
 		for floor_index in range(1, maxi(2, int(size.y / 7.6))):
 			var balcony := MeshInstance3D.new()
 			balcony.mesh = balcony_mesh
@@ -347,8 +441,32 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 			balcony.material_override = trim
 			balcony.visibility_range_end = 150.0
 			body.add_child(balcony)
-	var rooftop_mesh := BoxMesh.new()
-	rooftop_mesh.size = Vector3(size.x * 0.22, maxf(0.55, size.y * 0.045), size.z * 0.20)
+	# Recessed entrance surround, dark door, canopy and approach step at street level.
+	var door_frame := MeshInstance3D.new()
+	door_frame.mesh = rounded_box_mesh(Vector3(1.95, 3.15, 0.20), 0.12)
+	door_frame.position = Vector3(0.0, -size.y * 0.5 + 1.62, size.z * 0.5 + 0.08)
+	door_frame.material_override = trim
+	door_frame.visibility_range_end = 145.0
+	body.add_child(door_frame)
+	var door_panel := MeshInstance3D.new()
+	door_panel.mesh = rounded_box_mesh(Vector3(1.48, 2.72, 0.10), 0.10)
+	door_panel.position = Vector3(0.0, -size.y * 0.5 + 1.60, size.z * 0.5 + 0.19)
+	door_panel.material_override = _world_material(Color(0.07, 0.12, 0.13), 0.36, 0.24, 0.42)
+	door_panel.visibility_range_end = 145.0
+	body.add_child(door_panel)
+	var entrance_canopy := MeshInstance3D.new()
+	entrance_canopy.mesh = rounded_box_mesh(Vector3(2.65, 0.22, 1.25), 0.10)
+	entrance_canopy.position = Vector3(0.0, -size.y * 0.5 + 3.30, size.z * 0.5 + 0.58)
+	entrance_canopy.material_override = accent
+	entrance_canopy.visibility_range_end = 145.0
+	body.add_child(entrance_canopy)
+	var step := MeshInstance3D.new()
+	step.mesh = rounded_box_mesh(Vector3(2.3, 0.22, 0.72), 0.09)
+	step.position = Vector3(0.0, -size.y * 0.5 + 0.12, size.z * 0.5 + 0.43)
+	step.material_override = trim
+	step.visibility_range_end = 145.0
+	body.add_child(step)
+	var rooftop_mesh := rounded_box_mesh(Vector3(size.x * 0.22, maxf(0.55, size.y * 0.045), size.z * 0.20), 0.14)
 	var rooftop_mm := MultiMesh.new()
 	rooftop_mm.transform_format = MultiMesh.TRANSFORM_3D
 	rooftop_mm.mesh = rooftop_mesh
@@ -497,7 +615,7 @@ func farm_town() -> void:
 	dense_farm_forest()
 
 func future_city() -> void:
-	city(FUTURE, 2, 13.0, 45, 2026)
+	city(FUTURE, 3, 11.0, 60.0, 2026)
 	box(FUTURE + Vector3(0, 0.2, 0), Vector3(58, 0.4, 4), Color(0.10, 0.49, 0.55))
 
 func crash_marsh() -> void:
