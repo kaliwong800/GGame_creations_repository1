@@ -294,7 +294,7 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	accent.roughness = 0.25
 	var visual := MeshInstance3D.new()
 	visual.name = "PrimaryBuildingMass"
-	visual.mesh = rounded_box_mesh(size, 0.9)
+	visual.mesh = _architectural_shell_mesh(size, variation)
 	visual.material_override = _world_material(shell.albedo_color, 0.36, 0.34, shell.metallic)
 	visual.visibility_range_end = 320.0
 	body.add_child(visual)
@@ -540,30 +540,92 @@ func crash_marsh() -> void:
 func house(pos: Vector3, color: Color) -> void:
 	# Rural house with a deep foundation, gabled roof, porch, framed glazing and timber details.
 	box(pos, Vector3(10, 4.4, 9), color)
-	box(pos + Vector3(0, -2.0, 0), Vector3(10.7, 0.42, 9.7), Color(0.20, 0.19, 0.16))
-	box_rotated(pos + Vector3(-2.35, 2.45, 0), Vector3(6.15, 0.62, 10.6), Color(0.14, 0.13, 0.11), Vector3(0, 0, -0.48))
-	box_rotated(pos + Vector3(2.35, 2.45, 0), Vector3(6.15, 0.62, 10.6), Color(0.14, 0.13, 0.11), Vector3(0, 0, 0.48))
-	box(pos + Vector3(0, 1.25, 5.45), Vector3(5.4, 0.22, 2.1), Color(0.22, 0.19, 0.15))
+	detail_box(pos + Vector3(0, -2.0, 0), Vector3(10.7, 0.42, 9.7), Color(0.20, 0.19, 0.16))
+	detail_box_rotated(pos + Vector3(-2.35, 2.45, 0), Vector3(6.15, 0.62, 10.6), Color(0.14, 0.13, 0.11), Vector3(0, 0, -0.48))
+	detail_box_rotated(pos + Vector3(2.35, 2.45, 0), Vector3(6.15, 0.62, 10.6), Color(0.14, 0.13, 0.11), Vector3(0, 0, 0.48))
+	detail_box(pos + Vector3(0, 1.25, 5.45), Vector3(5.4, 0.22, 2.1), Color(0.22, 0.19, 0.15))
 	for x in [-2.35, 2.35]:
-		box(pos + Vector3(x, -0.1, 5.95), Vector3(0.18, 2.6, 0.18), Color(0.22, 0.18, 0.13))
-	box(pos + Vector3(0, -0.55, 4.62), Vector3(1.45, 2.9, 0.16), Color(0.16, 0.11, 0.075))
-	box(pos + Vector3(0, -0.48, 4.72), Vector3(0.9, 2.2, 0.035), Color(0.24, 0.18, 0.12))
+		detail_box(pos + Vector3(x, -0.1, 5.95), Vector3(0.18, 2.6, 0.18), Color(0.22, 0.18, 0.13))
+	detail_box(pos + Vector3(0, -0.55, 4.62), Vector3(1.45, 2.9, 0.16), Color(0.16, 0.11, 0.075))
+	detail_box(pos + Vector3(0, -0.48, 4.72), Vector3(0.9, 2.2, 0.035), Color(0.24, 0.18, 0.12))
 	for x in [-3.1, 3.1]:
-		box(pos + Vector3(x, 0.25, 4.61), Vector3(1.85, 1.75, 0.16), Color(0.12, 0.105, 0.08))
-		box(pos + Vector3(x, 0.25, 4.72), Vector3(1.48, 1.38, 0.035), Color(0.12, 0.29, 0.32))
-		box(pos + Vector3(x, 0.25, 4.75), Vector3(0.07, 1.45, 0.04), Color(0.66, 0.58, 0.43))
-		box(pos + Vector3(x, 0.25, 4.75), Vector3(1.52, 0.07, 0.04), Color(0.66, 0.58, 0.43))
+		detail_box(pos + Vector3(x, 0.25, 4.61), Vector3(1.85, 1.75, 0.16), Color(0.12, 0.105, 0.08))
+		detail_box(pos + Vector3(x, 0.25, 4.72), Vector3(1.48, 1.38, 0.035), Color(0.12, 0.29, 0.32))
+		detail_box(pos + Vector3(x, 0.25, 4.75), Vector3(0.07, 1.45, 0.04), Color(0.66, 0.58, 0.43))
+		detail_box(pos + Vector3(x, 0.25, 4.75), Vector3(1.52, 0.07, 0.04), Color(0.66, 0.58, 0.43))
 	for x in [-4.65, 4.65]:
-		box(pos + Vector3(x, 0.0, 4.58), Vector3(0.22, 4.15, 0.18), Color(0.29, 0.22, 0.15))
-		box(pos + Vector3(x, 0.0, -4.58), Vector3(0.22, 4.15, 0.18), Color(0.29, 0.22, 0.15))
+		detail_box(pos + Vector3(x, 0.0, 4.58), Vector3(0.22, 4.15, 0.18), Color(0.29, 0.22, 0.15))
+		detail_box(pos + Vector3(x, 0.0, -4.58), Vector3(0.22, 4.15, 0.18), Color(0.29, 0.22, 0.15))
 	for y in [-1.35, 1.45]:
-		box(pos + Vector3(0, y, 4.59), Vector3(9.5, 0.13, 0.12), Color(0.38, 0.29, 0.20))
-	box(pos + Vector3(0, -0.1, -4.62), Vector3(2.3, 2.0, 0.16), Color(0.12, 0.26, 0.28))
-	box(pos + Vector3(3.0, 3.35, -2.7), Vector3(0.9, 2.5, 0.9), Color(0.27, 0.24, 0.20))
-	box(pos + Vector3(3.0, 4.65, -2.7), Vector3(1.2, 0.22, 1.2), Color(0.18, 0.17, 0.15))
-	box(pos + Vector3(0, -1.55, 5.85), Vector3(2.2, 0.22, 0.65), Color(0.31, 0.25, 0.18))
+		detail_box(pos + Vector3(0, y, 4.59), Vector3(9.5, 0.13, 0.12), Color(0.38, 0.29, 0.20))
+	detail_box(pos + Vector3(0, -0.1, -4.62), Vector3(2.3, 2.0, 0.16), Color(0.12, 0.26, 0.28))
+	detail_box(pos + Vector3(3.0, 3.35, -2.7), Vector3(0.9, 2.5, 0.9), Color(0.27, 0.24, 0.20))
+	detail_box(pos + Vector3(3.0, 4.65, -2.7), Vector3(1.2, 0.22, 1.2), Color(0.18, 0.17, 0.15))
+	detail_box(pos + Vector3(0, -1.55, 5.85), Vector3(2.2, 0.22, 0.65), Color(0.31, 0.25, 0.18))
 	for x in [-1.6, 1.6]:
-		box(pos + Vector3(x, 0.1, 5.8), Vector3(0.08, 0.8, 0.08), Color(0.28, 0.22, 0.16))
+		detail_box(pos + Vector3(x, 0.1, 5.8), Vector3(0.08, 0.8, 0.08), Color(0.28, 0.22, 0.16))
+
+func detail_box(pos: Vector3, size: Vector3, color: Color) -> void:
+	var visual := MeshInstance3D.new()
+	visual.mesh = rounded_box_mesh(size, 0.16)
+	visual.material_override = _world_material(color, 0.9, 0.42, 0.0)
+	visual.position = pos
+	add_child(visual)
+
+func detail_box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -> void:
+	var visual := MeshInstance3D.new()
+	visual.mesh = rounded_box_mesh(size, 0.16)
+	visual.material_override = _world_material(color, 0.94, 0.38, 0.0)
+	visual.position = pos
+	visual.rotation = rotation
+	add_child(visual)
+
+func _architectural_shell_mesh(size: Vector3, variation: float) -> ArrayMesh:
+	# Eight-sided footprint with a stepped, offset upper crown instead of a plain cuboid.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var heights := [-size.y * 0.5, -size.y * 0.42, size.y * 0.34, size.y * 0.5]
+	var widths := [0.94, 1.0, 0.96, 0.76 + variation * 0.035]
+	var depths := [0.94, 1.0, 0.96, 0.79 + variation * 0.03]
+	var offsets := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(sin(variation * TAU) * size.x * 0.045, cos(variation * TAU) * size.z * 0.04)]
+	var rings: Array[PackedVector3Array] = []
+	for ring in range(4):
+		var hx := size.x * 0.5 * widths[ring]
+		var hz := size.z * 0.5 * depths[ring]
+		var cut := minf(minf(hx, hz) * 0.22, 0.48)
+		var ox := offsets[ring].x
+		var oz := offsets[ring].y
+		rings.append(PackedVector3Array([
+			Vector3(-hx + cut + ox, heights[ring], -hz + oz),
+			Vector3(hx - cut + ox, heights[ring], -hz + oz),
+			Vector3(hx + ox, heights[ring], -hz + cut + oz),
+			Vector3(hx + ox, heights[ring], hz - cut + oz),
+			Vector3(hx - cut + ox, heights[ring], hz + oz),
+			Vector3(-hx + cut + ox, heights[ring], hz + oz),
+			Vector3(-hx + ox, heights[ring], hz - cut + oz),
+			Vector3(-hx + ox, heights[ring], -hz + cut + oz)
+		]))
+	for ring in range(3):
+		for corner in range(8):
+			var next := (corner + 1) % 8
+			surface.add_vertex(rings[ring][corner])
+			surface.add_vertex(rings[ring + 1][next])
+			surface.add_vertex(rings[ring + 1][corner])
+			surface.add_vertex(rings[ring][corner])
+			surface.add_vertex(rings[ring][next])
+			surface.add_vertex(rings[ring + 1][next])
+	var top_center := Vector3(offsets[3].x, size.y * 0.5, offsets[3].y)
+	var bottom_center := Vector3.ZERO
+	for corner in range(8):
+		var next := (corner + 1) % 8
+		surface.add_vertex(top_center)
+		surface.add_vertex(rings[3][corner])
+		surface.add_vertex(rings[3][next])
+		surface.add_vertex(bottom_center)
+		surface.add_vertex(rings[0][next])
+		surface.add_vertex(rings[0][corner])
+	surface.generate_normals()
+	return surface.commit()
 
 func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh:
 	# Chamfered 8-sided profile with softened top and bottom edges.
