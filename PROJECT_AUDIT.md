@@ -1,44 +1,38 @@
-# GoreCreations Build 46 audit
+# gore_island Creator Studio — Build 46 audit
 
-## Baseline decision
-Build 46 is the sole product baseline. Build 41 is not a preserved product and must not be built, linked, or deployed. Other numbered builds and non-baseline working branches are retired. Keep only `main` as deployment infrastructure and `preview/build46-isolated` as the product source.
+## Product baseline
+- Canonical builder source: `preview/build46-isolated`.
+- This is the Build 46 creator, not the separate GoreCreations AppBuilder One project.
+- Deploy only this branch at the GitHub Pages site root. Do not publish review subfolders or Build 41 as the primary builder.
 
-## Verified current capabilities
-- Bundled PlayCanvas runtime and mobile-capable 3D viewport.
-- Scene document with primitive/light/camera/group entities, hierarchy, parenting validation, transform editing, selection, duplicate/delete and undo/redo.
-- JSON project import/export, local persistence and GLB import.
-- Creator, map overview and first-person scene inspection.
-- Editor-only procedural environment: sky gradient, cloud and sun glow, distant ridges, textured grid floor and tree silhouettes.
+## Editor systems
+- PlayCanvas 2.25 viewport with WebGPU/WebGL2 startup, orbit, pinch zoom, tap selection and transform gizmos.
+- Creator, World Map and First-Person inspection views.
+- Hierarchy/outliner, grouping, drag-to-parent, cycle protection, transforms, duplicate/delete, undo/redo and local project save.
+- GLB import, project JSON import/export and local IndexedDB/localStorage migration.
+- PBR material controls for roughness and metalness.
+- Persistent heightfield terrain, RAISE/LOWER sculpt brush, local-space ray/triangle hits and undoable strokes.
+- Foliage painting with reusable pine prefabs.
+- Reusable farmhouse, barn, silo, pine, cornfield, windmill, city tower and aircraft-wreck prefabs.
+- Starter world auto-loads five organic islands and four broad terrain land connectors; farm island enlarged and populated with multiple barns and cornfields.
+- Mobile outliner/properties drawers and persistent bottom toolbar.
 
-## Important defect / scope correction
-The procedural environment is only a backdrop. It is not editable terrain, foliage authoring or a generated island. Build 46 must not be represented as having those features until they operate on persistent scene/world data.
+## Visual and mascot corrections
+- Restored glossy emerald/aqua Frutiger Aero styling, glass panels, reflective highlights and Y2K accents.
+- Tag mascots are constrained to the header/navigation track, with a chaser, fleeing player, third strolling character and direction reversal on tag handoff.
+- Mascot layer is placed above glass backgrounds but below header and navigation text; it does not intercept taps.
+- Added the small waving emerald mascot in the lower-right corner.
+- Service-worker cache namespace advanced to `gore-island-creator-v5`.
 
-## Data protection
-Build 46 now has one canonical storage namespace and migrates existing data from both prior Build 46 and legacy shared stores. Saving must always write using the configured storage key.
+## Data safety
+- New project namespace: `gore-island-creator`.
+- Existing Build 46 and legacy Islandfall stores remain migration sources.
+- Project serialization now writes `GoreIslandCreatorProject` while retaining compatibility with prior formats.
 
-## Release gate
-Every update must pass syntax checks, automated tests and production build. Deployment must publish only Build 46 at the site root. The preview must be checked before any product source is merged into `main`. CI success is not equivalent to visual QA on Android.
-
-## Next priorities
-1. Editable terrain sculpting and foliage painting with persistence and undo/redo.
-2. Reusable prefab/asset workflow and editable materials.
-3. Real play mode with physics, collision and mobile input.
-
-## Follow-up UI audit
-- Corrected product identity: GoreCreations is the creator application; Islandfall is the authored game world.
-- Found mascot animation selectors did not match generated SVG classes, and the direction CSS variable differed from the JavaScript variable. Corrected both and added source-contract regression coverage.
-- Added tests for the procedural sky/ground/ridge backdrop so it cannot silently regress to a flat clear-color-only viewport.
-
-## Terrain authoring implementation
-- Build 46 now distinguishes the editor backdrop from editable world geometry.
-- A terrain actor owns a bounded 33×33 heightfield, persisted in the scene document.
-- The PlayCanvas viewport builds a real mesh with positions, normals, UVs and triangle indices; mesh updates follow heightfield revisions.
-- RAISE/LOWER touch brush controls expose radius and strength. Ray/triangle hit testing is performed in terrain-local space, and each stroke is committed as one undo operation.
-- Remaining work: terrain texture/material layers, foliage painting, prefabs/assets, and a proper play runtime with physics.
-
-## Mobile editing audit
-- Undo and redo were hidden by the narrow-screen inspector layout. Moved both controls into the always-visible bottom toolbar and added a regression test.
-- Terrain brush controls now span the inspector grid at tablet widths.
-
-## Release cache audit
-- The previous service-worker cache version could continue serving old JavaScript modules after the terrain and UI updates. Bumped the cache namespace to v3 and added a regression test so installed mobile clients refresh the current editor assets.
+## Release gate and limitations
+- Syntax checks, regression tests and production build must all pass before deployment.
+- The live URL must be opened and verified before it is presented as working.
+- CI success is not Android visual QA or a measured FPS result.
+- First-Person remains a scene-inspection mode; full combat/survival gameplay, authoritative MMO networking, server persistence and full collision runtime are not implemented.
+- The editor's procedural prefabs are functional authoring assets, not final photorealistic licensed art.
+- Sustained 60+ FPS on the target Android phone still requires device profiling.
