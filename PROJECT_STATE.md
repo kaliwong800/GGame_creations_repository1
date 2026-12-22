@@ -2,7 +2,9 @@
 
 - Sole creator baseline: `preview/build46-isolated` (Build 46).
 - Build 41 is retired and is not included in the published site.
-- The Pages workflow checks out Build 46, tests and builds it, then publishes it at the site root.
-- The only remaining branches are `main` (deployment infrastructure) and `preview/build46-isolated` (product source).
-- Build 46 uses a dedicated local project store with migration from prior Build 46 and legacy shared stores.
-- Build 46 UI identity is GoreCreations; Islandfall remains the game/world name.
+- The Pages workflow builds and tests Build 46, then publishes it at the site root.
+- Only `main` (deployment infrastructure) and `preview/build46-isolated` (product source) remain.
+- Build 46 has its own local project namespace with migration from prior project stores.
+- Creator identity is GoreCreations; Islandfall remains the authored game/world label.
+- Latest preview-source corrections: raised/densified distant ridge geometry, fixed mascot SVG animation/facing/tag states and added UI contract regression tests.
+- Product source remains separate from `main` pending user review.
