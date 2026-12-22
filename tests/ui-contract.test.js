@@ -48,3 +48,5 @@ test('terrain authoring controls connect to persistent sculpted mesh data', () =
  assert.match(viewport, /rayTriangleDistance/);
  assert.match(viewport, /screenRay\(x,y\)[\s\S]*?this\.canvas\.width\/width/);
 });
+
+test('mobile undo and redo controls remain in the persistent bottom toolbar',()=>{const html=read('../index.html');assert.match(html,/<div class="project-tools">[\s\S]*?id="undo"[\s\S]*?id="redo"[\s\S]*?id="exportProject"/);});
