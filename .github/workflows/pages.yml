@@ -1,14 +1,17 @@
-name: Build, test and publish Build 46 only
+name: Audit, build and publish GoreCreations review previews
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
+    paths:
+      - 'PROJECT_STATE.md'
+      - '.github/workflows/pages.yml'
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
-  group: gorecreations-pages
+  group: gorecreations-review-pages
   cancel-in-progress: false
 jobs:
   build-test-deploy:
@@ -17,50 +20,41 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout protected Build 46 source
+      - name: Checkout AppBuilder One review source
         uses: actions/checkout@v4
         with:
-          ref: preview/build46-isolated
-          path: build46
+          ref: preview/gorecreations-appbuilder-one
+          path: app
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify and build Build 46
-        working-directory: build46
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Verify syntax, tests and production bundle
+        working-directory: app
         run: |
           npm install --no-audit --no-fund
           npm run check
           npm test
           npm run build
-      - name: Publish Build 46 as the sole creator
+      - name: Publish three isolated review views
         run: |
-          mkdir -p site
-          cp -a build46/dist/. site/
-          test -s site/index.html
+          mkdir -p site/review-archipelago site/review-farm-island site/review-creator-shell
+          cp -a app/dist/. site/review-archipelago/
+          cp -a app/dist/. site/review-farm-island/
+          cp -a app/dist/. site/review-creator-shell/
+          test -s site/review-archipelago/index.html
+          test -s site/review-farm-island/index.html
+          test -s site/review-creator-shell/index.html
+          grep -q 'GoreCreations AppBuilder One' site/review-archipelago/index.html
+          grep -q 'src="./assets/' site/review-archipelago/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload Build 46
+      - name: Upload review previews
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - name: Deploy Build 46
+      - name: Deploy review previews
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Remove every non-baseline branch
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const keep = new Set(['main', 'preview/build46-isolated']);
-            let page = 1;
-            while (true) {
-              const response = await github.rest.repos.listBranches({owner: context.repo.owner, repo: context.repo.repo, per_page: 100, page});
-              if (!response.data.length) break;
-              for (const item of response.data) {
-                if (keep.has(item.name)) continue;
-                await github.rest.git.deleteRef({owner: context.repo.owner, repo: context.repo.repo, ref: `heads/${item.name}`});
-                core.info(`Deleted non-baseline branch ${item.name}`);
-              }
-              if (response.data.length < 100) break;
-              page++;
-            }
