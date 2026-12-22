@@ -35,5 +35,6 @@ The intended game is an online persistent-world survival MMO with server-authori
 - The four corner islands now use a consistent footprint of approximately 75% of the central island's footprint, while preserving their diagonal positions and the reserved Dragon Island theme.
 - Island landforms use layered polar terrain rings, irregular lobed shorelines, rolling elevation, tapered coastal cliffs and instanced shoreline rocks rather than flat polygon plates.
 - Main city structures and farm/marsh props use chamfered beveled meshes; crop leaves use soft instanced geometry to reduce the primitive-block appearance.
+- City facades now receive a shared MultiMesh batch of tinted glass window panes, adding vertical rhythm and reflective detail without creating a separate scene node for every window; ambient/reflection lighting was tuned to support the glass treatment.
 - The existing editor overlay is intentionally unchanged by this game-world pass.
 - This is still procedural placeholder geometry, not a replacement for final licensed AAA environment and character assets. The Godot headless import/startup workflow must pass before this pass is considered validated.
