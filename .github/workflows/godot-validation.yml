@@ -1,0 +1,29 @@
+name: Validate Islandfall Godot build
+
+on:
+  push:
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - ".github/workflows/godot-validation.yml"
+  pull_request:
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - ".github/workflows/godot-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  godot-headless:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4
+    steps:
+      - name: Checkout game source
+        uses: actions/checkout@v4
+      - name: Import project and parse GDScript
+        run: godot --headless --path . --editor --quit
+      - name: Start world scene headlessly
+        run: godot --headless --path . --quit-after 3
