@@ -42,3 +42,10 @@
 - Added a Godot Web export preset and a unified Pages workflow that validates the editor, imports/starts Godot headlessly, exports the playable game and deploys both at one site root.
 - Replaced the unsupported ConeMesh pine generator with CylinderMesh configured as a tapered cone.
 - Added first-person player camera, touch look, mobile directional controls, gamepad movement, sprint/jump, knife/pistol selection, hitscan attacks, player health/respawn and zombie health/attacks.
+
+## World and gameplay polish
+- The farm starter is four times the previous footprint area, with two red barns, a cutaway white farmhouse, antique rifle/flag details, silo, windmill, corn rows and dense perimeter forest.
+- Barn doors slide open when the player uses controller X, keyboard E or the on-screen USE / DOOR control near a barn.
+- The first-person starter now has knife/pistol selection, attacks, player health and respawn, touch movement/look, and Bluetooth gamepad movement/jump/sprint/weapon bindings.
+- Enemy tiers now include farm walkers, bridge mutants, marsh horde spawns and emissive level-15 tech zombies around the city.
+- These are foundational playable systems, not a completed MMO: server-authoritative multiplayer, inventory, quests, crafting, progression save data and final AAA art remain future work.
