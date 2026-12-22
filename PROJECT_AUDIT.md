@@ -23,3 +23,8 @@ Every update must pass syntax checks, automated tests and production build. Depl
 1. Editable terrain sculpting and foliage painting with persistence and undo/redo.
 2. Reusable prefab/asset workflow and editable materials.
 3. Real play mode with physics, collision and mobile input.
+
+## Follow-up UI audit
+- Corrected product identity: GoreCreations is the creator application; Islandfall is the authored game world.
+- Found mascot animation selectors did not match generated SVG classes, and the direction CSS variable differed from the JavaScript variable. Corrected both and added source-contract regression coverage.
+- Added tests for the procedural sky/ground/ridge backdrop so it cannot silently regress to a flat clear-color-only viewport.
