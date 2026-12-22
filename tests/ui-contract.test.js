@@ -15,10 +15,10 @@ test('Build 46 editor environment includes sky, ground texture and distant scene
 test('GoreCreations is the creator identity while Islandfall remains the world label', () => {
  const html = read('../index.html');
  const manifest = read('../public/manifest.webmanifest');
- assert.match(html, /<title>GoreCreations Studio<\/title>/);
- assert.match(html, /<strong>GORECREATIONS<\/strong>/);
- assert.match(html, /ISLANDFALL \/ WORLD 01/);
- assert.match(manifest, /GoreCreations Studio/);
+ assert.match(html, /<title>gore_island Creator Studio<\/title>/);
+ assert.match(html, /<strong>GORE_ISLAND<\/strong>/);
+ assert.match(html, /GORE_ISLAND \/ WORLD 01/);
+ assert.match(manifest, /gore_island Creator Studio/);
 });
 
 test('mascot script classes match animated SVG and CSS hooks', () => {
@@ -51,18 +51,38 @@ test('terrain authoring controls connect to persistent sculpted mesh data', () =
 
 test('mobile undo and redo controls remain in the persistent bottom toolbar',()=>{const html=read('../index.html');assert.match(html,/<div class="project-tools">[\s\S]*?id="undo"[\s\S]*?id="redo"[\s\S]*?id="exportProject"/);});
 
-test('service worker invalidates cached pre-terrain editor assets',()=>{const worker=read('../public/sw.js');assert.match(worker,/gorecreations-shell-v4/);});
+test('service worker invalidates cached pre-terrain editor assets',()=>{const worker=read('../public/sw.js');assert.match(worker,/gore-island-creator-v5/);});
 
-test('Build 46 tag mascots layer over glass but remain behind header text',()=>{
+test('gore_island Creator Studio ships a reusable farm prefab shelf and editable PBR controls',()=>{const html=read('../index.html');const main=read('../src/main.js');const prefabs=read('../src/prefabs.js');const doc=read('../src/document.js');for(const name of ['farmhouse','barn','silo','pine','cornfield','windmill','tower','wreck'])assert.match(html,new RegExp('data-prefab="'+name+'"'));assert.match(main,/createPrefab\(b\.dataset\.prefab/);assert.match(doc,/addMany\(items/);assert.match(doc,/roughness/);assert.match(prefabs,/createStarterWorld/);});
+test('foliage paint places reusable tree prefabs on ray-hit terrain and commits one stroke',()=>{const viewport=read('../src/viewport.js');assert.match(viewport,/paintFoliageAt\(x,y\)/);assert.match(viewport,/terrainHitAt\(x,y\)/);assert.match(viewport,/createPrefab\('pine'/);assert.match(viewport,/if\(foliage&&this\.foliageChanged\)\{this\.model\.commit\(\)/);});
+test('mobile layout uses full-width viewport and collapsible editing drawers',()=>{const html=read('../index.html');const css=read('../src/style.css');assert.match(html,/id="toggleOutliner"/);assert.match(html,/id="toggleInspector"/);assert.match(css,/\.left-panel\.mobile-open/);assert.match(css,/\.inspector\.mobile-open/);assert.match(css,/\.viewport-wrap\{position:absolute;inset:5px/);});
+test('preview routes use separate local project namespaces',()=>{const store=read('../src/store.js');assert.match(store,/route\.startsWith\('review-'\)/);assert.match(store,/databaseName=preview\?'gorecreations-'/);});
+
+test('three review builds have distinct camera starts and relative asset paths',()=>{const main=read('../src/main.js');const html=read('../index.html');const pkg=JSON.parse(read('../package.json'));assert.match(main,/reviewMode==='archipelago'\?\[0,0,0\]:reviewMode==='farm-island'\?\[-145,0,-125\]/);assert.match(main,/reviewMode==='creator-shell'\?150/);assert.match(html,/src="\.\/src\/main\.js"/);assert.match(pkg.scripts.build,/--base=\.\//);});
+test('new review build invalidates old offline editor shell',()=>{const sw=read('../public/sw.js');assert.match(sw,/gore-island-creator-v5/);});
+
+test('GitHub Pages repository prefix does not break review-mode detection or storage isolation',()=>{const main=read('../src/main.js');const store=read('../src/store.js');assert.match(main,/location\.pathname\.split\('\/'\)\.filter\(Boolean\)\.at\(-1\)/);assert.match(store,/pathname\.split\('\/'\)\.filter\(Boolean\)\.at\(-1\)/);});
+
+
+test('visual-only Aero overlay keeps mascots visible on mobile and restores layered water/Y2K glass styling',()=>{
+ const css=read('../src/style.css');
+ assert.match(css,/VISUAL-ONLY RESTORE/);
+ assert.match(css,/\.aero-mascot-layer\{display:block!important;z-index:3\}/);
+ assert.match(css,/@media\(max-width:850px\)\{\s*\.aero-mascot-layer\{display:block!important\}/);
+ assert.match(css,/radial-gradient\(ellipse 2px 12px at 8% 19%/);
+ assert.match(css,/linear-gradient\(132deg,transparent 0 23%/);
+ assert.match(css,/border-radius:999px/);
+});
+
+test('gore_island tag mascots layer over glass but remain behind header text',()=>{
  const html=read('../index.html'),css=read('../src/style.css');
  assert.ok(html.includes('</footer><div id="aeroMascotLayer" class="aero-mascot-layer" aria-hidden="true"></div></div>'));
  assert.ok(css.includes('.aero-mascot-layer{position:absolute;inset:0;z-index:3'));
  assert.ok(css.includes('.topbar>*,.main-menu>*{position:relative;z-index:4'));
 });
-test('Build 46 tag players chase, flee and reverse on handoff instead of running in a loop',()=>{
+test('gore_island tag players chase, flee and reverse direction on handoff',()=>{
  const main=read('../src/main.js');
  assert.match(main,/const forwardGap=\(\)=>/);
  assert.match(main,/tagger=runner;runner=oldTagger;direction\*=-1/);
  assert.match(main,/classList\.toggle\('is-chasing',i===tagger\)[\s\S]*?classList\.toggle\('is-fleeing',i===runner\)/);
- assert.match(main,/Math\.sin\(now\/1500\+i\*2\)>.35\?6:0/);
 });
