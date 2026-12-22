@@ -35,3 +35,7 @@ Every update must pass syntax checks, automated tests and production build. Depl
 - The PlayCanvas viewport builds a real mesh with positions, normals, UVs and triangle indices; mesh updates follow heightfield revisions.
 - RAISE/LOWER touch brush controls expose radius and strength. Ray/triangle hit testing is performed in terrain-local space, and each stroke is committed as one undo operation.
 - Remaining work: terrain texture/material layers, foliage painting, prefabs/assets, and a proper play runtime with physics.
+
+## Mobile editing audit
+- Undo and redo were hidden by the narrow-screen inspector layout. Moved both controls into the always-visible bottom toolbar and added a regression test.
+- Terrain brush controls now span the inspector grid at tablet widths.
