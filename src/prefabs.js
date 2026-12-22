@@ -66,8 +66,8 @@ export function createPrefab(kind,position=[0,0,0],parentId=null){
   child(items,root,'Upper pine crown','cone',[0,9.3,0],[4.2,6.4,4.2],'#236443');
  }
  if(kind==='cornfield'){
-  for(let row=0;row<5;row++)for(let i=0;i<10;i++){
-   const x=(row-2)*2.2,z=(i-4.5)*2.25;
+  for(let row=0;row<3;row++)for(let i=0;i<8;i++){
+   const x=(row-1)*2.5,z=(i-3.5)*2.5;
    child(items,root,'Corn stalk','cylinder',[x,1.1,z],[.16,2.2,.16],i%3?'#657c2e':'#7e8b39');
    if(i%2===0)child(items,root,'Corn leaf','box',[x+.45,1.2,z],[1.1,.09,.18],'#829647',[0,.25,.3]);
   }
@@ -79,7 +79,7 @@ export function createPrefab(kind,position=[0,0,0],parentId=null){
  }
  if(kind==='tower'){
   child(items,root,'Aqua glass tower','box',[0,12,0],[7,24,7],'#e6f2ee');
-  for(let y=3;y<24;y+=3)child(items,root,'Cyan facade band','box',[0,y,3.56],[7.1,.16,.12],'#42c4ca');
+  child(items,root,'Vertical cyan glass strip','box',[0,12,3.56],[.22,22,.12],'#42c4ca');
   child(items,root,'Roof crown','box',[0,24.5,0],[7.8,.9,7.8],'#c8f4ed');
  }
  if(kind==='wreck'){
@@ -123,8 +123,8 @@ export function createStarterWorld(){
  items.push(...createPrefab('cornfield',[-9,0,28],farm.id));
  items.push(...createPrefab('cornfield',[-27,0,28],farm.id));
  const forestPositions=[];
- for(let i=0;i<24;i++){
-  const a=i/24*Math.PI*2,r=43+(i%4)*5;
+ for(let i=0;i<18;i++){
+  const a=i/18*Math.PI*2,r=43+(i%4)*5;
   const x=Math.cos(a)*r,z=Math.sin(a)*r;
   if(x>-34&&x<20&&z>-18&&z<49)continue;
   forestPositions.push([x,0,z]);
