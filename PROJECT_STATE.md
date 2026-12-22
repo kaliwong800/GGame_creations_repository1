@@ -39,3 +39,5 @@
 - Automated tests cover sculpt behavior, undo/redo, project round-trip, brush controls and mesh generation.
 
 - Moved Undo/Redo into the persistent bottom toolbar so they remain reachable on phone layouts; terrain brush controls span the mobile inspector grid.
+
+- Bumped the service-worker cache to `gorecreations-shell-v3` so phones discard stale pre-terrain JavaScript and CSS on activation.
