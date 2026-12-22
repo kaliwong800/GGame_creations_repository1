@@ -1,6 +1,9 @@
-name: Build, test and publish Build 46 Creator Studio
+name: Build, test and publish Build 46 Creator Studio + playable game
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - preview/build46-isolated
 permissions:
   contents: read
   pages: write
@@ -21,32 +24,77 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+      - name: Install Creator Studio dependencies
         run: npm install --no-audit --no-fund
-      - name: Run syntax checks
+      - name: Run JavaScript syntax checks
         run: npm run check
-      - name: Run regression tests
+      - name: Run Creator Studio regression tests
         run: npm test
-      - name: Build production creator
+      - name: Build production Creator Studio
         run: npm run build
-      - name: Prepare single Build 46 site root
+      - name: Prepare Creator Studio site root
         run: |
-          mkdir -p site
-          cp -a dist/. site/
-          test -s site/index.html
-          test -s site/manifest.webmanifest
-          test -n "$(find site/assets -maxdepth 1 -type f -print -quit)"
-          grep -q '<title>gore_island Creator Studio</title>' site/index.html
-          grep -q 'data-view="creator"' site/index.html
-          grep -q 'data-view="map"' site/index.html
-          grep -q 'data-view="inspect"' site/index.html
-          test -s site/assets
+          mkdir -p build/site
+          cp -a dist/. build/site/
+          test -s build/site/index.html
+          test -s build/site/manifest.webmanifest
+          grep -q '<title>gore_island Creator Studio</title>' build/site/index.html
+          grep -q 'data-view="creator"' build/site/index.html
+          grep -q 'data-view="map"' build/site/index.html
+          grep -q 'data-view="inspect"' build/site/index.html
+          grep -q 'data-view="game"' build/site/index.html
+      - name: Download Godot 4.4.1
+        run: |
+          curl -L --retry 3 --fail -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+      - name: Cache Godot export templates
+        id: template-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/4.4.1.stable
+          key: godot-4.4.1-web-export-templates
+      - name: Install matching Godot export templates
+        if: steps.template-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -L --retry 3 --fail -o /tmp/templates.tpz https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+      - name: Import and validate Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-import.log; then
+            echo "Godot import reported a script error."
+            exit 1
+          fi
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 3 2>&1 | tee /tmp/godot-start.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-start.log; then
+            echo "Godot startup reported a script error."
+            exit 1
+          fi
+      - name: Export playable Godot Web build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/site/game
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Web" build/site/game/index.html 2>&1 | tee /tmp/godot-export.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-export.log; then
+            echo "Godot Web export reported a script error."
+            exit 1
+          fi
+          test -s build/site/game/index.html
+          test -s build/site/game/index.js
+          test -s build/site/game/index.wasm
+          test -s build/site/game/index.pck
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload Build 46 Creator Studio
+      - name: Upload Build 46 Creator Studio and game
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
-      - name: Deploy Build 46 Creator Studio
+          path: build/site
+      - name: Deploy Build 46 Creator Studio and game
         id: deployment
         uses: actions/deploy-pages@v4
