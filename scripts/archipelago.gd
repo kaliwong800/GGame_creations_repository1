@@ -482,7 +482,7 @@ func dense_farm_forest() -> void:
 	trunk_mesh.top_radius = 0.22
 	trunk_mesh.bottom_radius = 0.48
 	trunk_mesh.height = 8.0
-	var pine_mesh := ConeMesh.new()
+	var pine_mesh := CylinderMesh.new()
 	pine_mesh.bottom_radius = 3.4
 	pine_mesh.top_radius = 0.12
 	pine_mesh.height = 8.5
