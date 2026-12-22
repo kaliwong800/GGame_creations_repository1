@@ -8,3 +8,5 @@
 - Review gate: successful syntax checks, automated tests, production bundle and Pages deployment; visual and FPS verification on Android remains outstanding.
 
 - Deployment workflow cache configuration corrected: this app has no committed package-lock.json, so CI now installs without a nonexistent cache key.
+
+- Review CI rerun after correcting the two regression assertions found in the first test pass.
