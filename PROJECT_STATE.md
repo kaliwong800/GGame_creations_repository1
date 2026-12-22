@@ -39,3 +39,9 @@ Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488ee
 
 ## Corrected visual target (2026-12-21)
 Dark emerald polished plastic with glossy mint/aqua highlights, translucent glass depth, rounded clean organic surfaces and bright-but-controlled reflections. No acid-yellow dominant surfaces or steel/industrial appearance. The uploaded three Frutiger Aero references are the visual guide.
+
+
+## Active recovery baseline — 2026-12-22
+- Preserve Build 41 at the site root and Build 46 at `/build46/`; all Build 47–51 previews are retired.
+- Build 46 source updates are maintained separately on `preview/build46-isolated` and deployed by the central main-branch Pages workflow.
+- The Build 46 application changes are not merged to main pending live preview review.
