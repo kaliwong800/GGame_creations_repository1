@@ -590,11 +590,11 @@ func _architectural_shell_mesh(size: Vector3, variation: float) -> ArrayMesh:
 	var offsets := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(sin(variation * TAU) * size.x * 0.045, cos(variation * TAU) * size.z * 0.04)]
 	var rings: Array[PackedVector3Array] = []
 	for ring in range(4):
-		var hx := size.x * 0.5 * widths[ring]
-		var hz := size.z * 0.5 * depths[ring]
+		var hx: float = size.x * 0.5 * widths[ring]
+		var hz: float = size.z * 0.5 * depths[ring]
 		var cut := minf(minf(hx, hz) * 0.22, 0.48)
-		var ox := offsets[ring].x
-		var oz := offsets[ring].y
+		var ox: float = offsets[ring].x
+		var oz: float = offsets[ring].y
 		rings.append(PackedVector3Array([
 			Vector3(-hx + cut + ox, heights[ring], -hz + oz),
 			Vector3(hx - cut + ox, heights[ring], -hz + oz),
