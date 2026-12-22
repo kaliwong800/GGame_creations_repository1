@@ -22,11 +22,21 @@ jobs:
         with:
           ref: 77a9ebb2bc0ea8bebadc729fa142b098346c4f3d
           path: build41
-      - name: Checkout recovered Build 46 source
+      - name: Checkout protected Build 46 source
         uses: actions/checkout@v4
         with:
           ref: fd83d570a752b07ecb7646f81f63266400d50dde
           path: build46
+      - name: Checkout independent Build 47 source
+        uses: actions/checkout@v4
+        with:
+          ref: preview/build47
+          path: build47
+      - name: Checkout independent Build 48 source
+        uses: actions/checkout@v4
+        with:
+          ref: preview/build48
+          path: build48
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -45,19 +55,37 @@ jobs:
           npm run check
           npm test
           npm run build
-      - name: Assemble both live previews
+      - name: Verify and build Build 47
+        working-directory: build47
         run: |
-          mkdir -p site/build46
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+      - name: Verify and build Build 48
+        working-directory: build48
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+      - name: Assemble four isolated live previews
+        run: |
+          mkdir -p site/build46 site/build47 site/build48
           cp -a build41/dist/. site/
           cp -a build46/dist/. site/build46/
+          cp -a build47/dist/. site/build47/
+          cp -a build48/dist/. site/build48/
           test -s site/index.html
           test -s site/build46/index.html
+          test -s site/build47/index.html
+          test -s site/build48/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload both previews
+      - name: Upload all previews
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - name: Deploy both previews
+      - name: Deploy all previews
         id: deployment
         uses: actions/deploy-pages@v4
