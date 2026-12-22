@@ -90,7 +90,7 @@ func archipelago() -> void:
 	blob("FutureCityIsland", FUTURE, 58, 46, 3)
 	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 55, 48, 4)
 	blob("CrashMarshIsland", MARSH, 67, 52, 5)
- 	land_bridge(Vector3.ZERO, FARM, 34.0)
+	land_bridge(Vector3.ZERO, FARM, 34.0)
 	land_bridge(Vector3.ZERO, FUTURE, 34.0)
 	land_bridge(Vector3.ZERO, DRAGON, 34.0)
 	land_bridge(Vector3.ZERO, MARSH, 36.0)
