@@ -1,8 +1,10 @@
-name: Rebuild Build 46 beside preserved Build 41
+name: Build, test and publish preserved Build 41 + Build 46
 on:
+  push:
+    branches: [preview/build46-isolated]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -15,35 +17,35 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout exact Build 46 source
-        uses: actions/checkout@v4
-        with:
-          ref: fd83d570a752b07ecb7646f81f63266400d50dde
-          path: build46
       - name: Checkout preserved Build 41 source
         uses: actions/checkout@v4
         with:
           ref: 77a9ebb2bc0ea8bebadc729fa142b098346c4f3d
           path: build41
+      - name: Checkout protected Build 46 source
+        uses: actions/checkout@v4
+        with:
+          ref: preview/build46-isolated
+          path: build46
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify and build Build 41
+      - name: Verify and build preserved Build 41
         working-directory: build41
         run: |
           npm install --no-audit --no-fund
           npm run check
           npm test
           npm run build
-      - name: Verify and rebuild Build 46
+      - name: Verify and build protected Build 46
         working-directory: build46
         run: |
           npm install --no-audit --no-fund
           npm run check
           npm test
           npm run build
-      - name: Assemble isolated previews without changing Build 41
+      - name: Publish only preserved Build 41 and protected Build 46
         run: |
           mkdir -p site/build46
           cp -a build41/dist/. site/
@@ -52,10 +54,24 @@ jobs:
           test -s site/build46/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload combined Pages artifact
+      - name: Upload preserved previews
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - name: Deploy both isolated builds
+      - name: Deploy preserved previews
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Retire duplicate and superseded preview branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const retired = ['preview/build47','preview/build48','preview/build49','preview/build50','preview/build51'];
+            for (const branch of retired) {
+              try {
+                await github.rest.git.deleteRef({owner: context.repo.owner, repo: context.repo.repo, ref: `heads/${branch}`});
+                core.info(`Deleted ${branch}`);
+              } catch (error) {
+                if (error.status === 404) core.info(`${branch} already absent`);
+                else throw error;
+              }
+            }
