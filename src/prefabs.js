@@ -94,7 +94,7 @@ export function createStarterWorld(){
  const water=entity('Aqua ocean','plane',root.id,[0,-2.2,0],[680,1,680],'#0c7180');items.push(water);
  const islands=[
   {name:'Central City Island',at:[0,0,0],width:176,depth:150,color:'#6d9275',seed:4},
-  {name:'Farm Town Island',at:[-145,0,-125],width:220,depth:190,color:'#87915a',seed:2},
+  {name:'Farm Town Island',at:[-145,0,-125],width:264,depth:224,color:'#87915a',seed:2},
   {name:'Future City Island',at:[145,0,-125],width:124,depth:106,color:'#5e9991',seed:3},
   {name:'Dragon Island · Reserved',at:[-145,0,135],width:118,depth:102,color:'#657e67',seed:6},
   {name:'Crash Marsh Island',at:[145,0,135],width:138,depth:116,color:'#536e59',seed:5}
