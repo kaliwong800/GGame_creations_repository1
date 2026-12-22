@@ -406,3 +406,10 @@ button:not(.danger):not(.menu-tab):not(.mini-map-button):hover{
 .aero-mascot.is-fleeing{filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 8px #73dcff)}
 .aero-mascot.is-chasing{filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 11px #a6ff69)}
 @media(prefers-reduced-motion:reduce){.aero-mascot{will-change:auto}}
+
+/* Small waving emerald mascot requested for the lower-right corner. */
+.aero-wave-mascot{position:fixed;right:10px;bottom:43px;z-index:12;width:clamp(24px,3vw,34px);height:clamp(29px,3.8vw,42px);pointer-events:none;filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 8px #79ff5a);opacity:.96}
+.aero-wave-mascot svg{width:100%;height:100%;overflow:visible;animation:mascot-hop .85s ease-in-out infinite alternate}
+.aero-wave-mascot .arm-right{animation:mascot-wave .62s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 20%}
+@keyframes mascot-wave{from{transform:rotate(-28deg)}to{transform:rotate(42deg)}}
+@media(prefers-reduced-motion:reduce){.aero-wave-mascot svg,.aero-wave-mascot .arm-right{animation:none}}
