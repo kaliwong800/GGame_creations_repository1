@@ -14,6 +14,7 @@ var health := 100
 var attack_cooldown := 0.0
 var look_touch_id := -1
 var respawn_position := Vector3.ZERO
+var map_sync_timer := 0.0
 
 func _ready() -> void:
  _ensure_input_actions()
@@ -187,20 +188,19 @@ func _build_hud() -> void:
  hud_label.add_theme_color_override("font_color", Color(0.84, 1.0, 0.91))
  hud_label.text = "HEALTH 100  ·  KNIFE"
  root.add_child(hud_label)
- if DisplayServer.is_touchscreen_available():
-  var pad := GridContainer.new()
-  pad.columns = 3
-  pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-  pad.position = Vector2(14, -166)
-  pad.size = Vector2(194, 154)
-  root.add_child(pad)
-  for label in ["", "W", "", "A", "S", "D"]:
-   if label == "":
-    var spacer := Control.new()
-    spacer.custom_minimum_size = Vector2(58, 48)
-    pad.add_child(spacer)
-   else:
-    _make_hold_button(pad, label, {"W":"move_forward", "A":"move_left", "S":"move_back", "D":"move_right"}[label])
+ var pad := GridContainer.new()
+ pad.columns = 3
+ pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+ pad.position = Vector2(14, -166)
+ pad.size = Vector2(194, 154)
+ root.add_child(pad)
+ for label in ["", "W", "", "A", "S", "D"]:
+  if label == "":
+   var spacer := Control.new()
+   spacer.custom_minimum_size = Vector2(58, 48)
+   pad.add_child(spacer)
+  else:
+   _make_hold_button(pad, label, {"W":"move_forward", "A":"move_left", "S":"move_back", "D":"move_right"}[label])
  var actions := VBoxContainer.new()
  actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
  actions.position = Vector2(-196, -220)
@@ -290,6 +290,14 @@ func _look(relative: Vector2) -> void:
  rotate_y(-relative.x * look_sensitivity)
  camera_pivot.rotate_x(-relative.y * look_sensitivity)
  camera_pivot.rotation.x = clamp(camera_pivot.rotation.x, -1.15, 1.05)
+
+func _process(delta: float) -> void:
+ map_sync_timer += delta
+ if map_sync_timer >= 0.12:
+  map_sync_timer = 0.0
+  if OS.has_feature("web"):
+   var message := "window.parent.postMessage({type:'gore_island_player',x:%f,z:%f,yaw:%f},'*');" % [global_position.x, global_position.z, rotation.y]
+   JavaScriptBridge.eval(message)
 
 func _physics_process(delta: float) -> void:
  attack_cooldown = maxf(0.0, attack_cooldown - delta)
