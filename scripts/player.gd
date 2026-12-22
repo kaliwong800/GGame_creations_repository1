@@ -7,6 +7,7 @@ extends CharacterBody3D
 var gravity := 18.0
 var camera_pivot: Node3D
 var camera: Camera3D
+var jump_was_down := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -59,6 +60,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
-	if Input.is_key_pressed(KEY_SPACE) and is_on_floor():
+	var jump_down := Input.is_key_pressed(KEY_SPACE)
+	if jump_down and not jump_was_down and is_on_floor():
 		velocity.y = jump_velocity
+	jump_was_down = jump_down
 	move_and_slide()
