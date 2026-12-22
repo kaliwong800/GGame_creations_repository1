@@ -1,25 +1,39 @@
-# GoreCreations review deployment state
+# gore_island — Canonical Project State
 
-- AppBuilder One review source: `preview/gorecreations-appbuilder-one`.
-- Build 46 remains preserved as the starting-point source branch; AppBuilder One is a separate review evolution.
-- Build 41 and retired numbered builds are not published in this deployment.
-- The Pages workflow builds/tests AppBuilder One and publishes three isolated routes: `/review-archipelago/`, `/review-farm-island/`, and `/review-creator-shell/`.
-- Each review route uses a separate local project namespace. The source branch is not merged into `main`.
-- Review gate: successful syntax checks, automated tests, production bundle and Pages deployment; visual and FPS verification on Android remains outstanding.
+## Immutable starting point
+- **Canonical save point:** Build #26.
+- **Canonical commit:** `a1bde5abaae433509aa097be63e96b0424fc8c95`.
+- **Build #26 web export workflow run:** [#51069720416](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720416) — successful.
+- **Build #26 Godot validation run:** [#51069720793](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720793) — successful.
+- All future work must be a descendant of this commit. Do not switch the project baseline to Build 41, Build 46, a later main-branch head, or any unrelated branch.
+- Improvement work is isolated on `build-26-improvements`, created directly from the exact Build #26 commit. Do not merge unrelated later history into this branch.
+- Keep Build #26 unchanged as the permanent rollback point.
 
-- Deployment workflow cache configuration corrected: this app has no committed package-lock.json, so CI now installs without a nonexistent cache key.
+## Current improvement pass
+- Added two original green mascots to the creator footer. Their tag simulation has a defined chaser/fleeing role, swaps roles on contact, and clamps both actors inside a fixed clipped arena.
+- Added deterministic mascot simulation tests for arena bounds, tag handoff, small viewports and chase behaviour.
+- Increased farm-forest tree placement attempts from 340 to 440, added more radial branches and layered canopy lobes, increased canopy mesh resolution, shrubs from 210 to 300 and ground-cover instances from 520 to 760.
+- Updated the web workflow to validate the Godot game and creator studio, run syntax checks and tests, build the creator app, and publish both the creator studio at the Pages root and the playable Godot game at `/game/`.
+- These changes remain pending CI and live visual verification until the branch workflow completes successfully.
 
-- Review CI rerun after correcting the two regression assertions found in the first test pass.
+## Project structure
+- Root `index.html` + `src/`: mobile-first gore_island Creator Studio using PlayCanvas, local project storage, hierarchy, transform tools, GLB import, undo/redo, world map and first-person inspection.
+- `project.godot` + `scripts/` + `shaders/`: Godot 4.4.1 playable five-island survival-world prototype.
+- `preview/index.html`: older standalone browser prototype; not the canonical Creator Studio entry point.
+- Public live URLs after a successful combined Pages deployment:
+  - Creator Studio: https://kaliwong800.github.io/GGame_creations_repository1/
+  - Playable Godot world: https://kaliwong800.github.io/GGame_creations_repository1/game/
 
-- Review routing now detects the final path segment so GitHub Pages repository prefixes do not disable the three distinct camera previews or their separate local storage.
+## Known limitations — do not mark complete without implementation and verification
+- The Creator Studio scene editor is not yet wired to author the Godot runtime world directly; its local PlayCanvas scene and Godot game are separate.
+- Online MMO services, server-authoritative multiplayer, persistence, anti-cheat, inventory/loot, full combat, working sliding barn doors, and starter weapon selection remain incomplete.
+- Physical Android touch feel, Bluetooth controller compatibility on target devices, bridge/shore walkability and real FPS have not been measured on-device.
+- Procedural trees/buildings are still prototype geometry, not final scanned or hand-authored AAA asset packs.
+- Never claim 60–100 FPS without target-device profiling.
 
-
-- Visual-only Aero restoration queued: deep emerald refractive water-glass background, black Y2K stars/streaks, glossy bubble controls, and mobile-visible mascot tag animation. No editor, scene, storage, terrain, or game-builder logic changed. Regression test added for the visual layer.
-
-
-## Game-world geometry update (2026-12-22)
-- Updated the Godot archipelago source: each of the four corner islands now uses 75% of the central island's horizontal footprint.
-- Replaced flat polygon island tops with layered, gently rolling terrain, lobed shorelines, tapered coastal cliffs and instanced shoreline rocks.
-- Replaced box visuals for city buildings, farm structures and crash-site props with chamfered geometry; crop leaves now use soft foliage meshes.
-- Kept the GoreCreations overlay and its visual stylesheet untouched in this game-world pass.
-- Added a Godot 4.4 headless import/startup workflow; awaiting its first result before claiming engine validation.
+## Release rules
+1. Start all future changes from this Build #26 lineage.
+2. Keep changes on `build-26-improvements` until its audit and preview pass.
+3. Run Godot headless import/startup, JavaScript syntax checks, automated tests and production builds.
+4. Confirm the exact successful Actions run and verify both live URLs before reporting completion.
+5. Report each requested feature as implemented, incomplete or unverified; do not blur those states.
