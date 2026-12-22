@@ -9,6 +9,11 @@ on:
       - "scenes/**"
       - "scripts/**"
       - "shaders/**"
+      - "index.html"
+      - "package.json"
+      - "src/**"
+      - "public/**"
+      - "vite.config.js"
       - ".github/workflows/gore-island-web.yml"
   workflow_dispatch:
 
@@ -30,6 +35,20 @@ jobs:
     steps:
       - name: Checkout gore_island
         uses: actions/checkout@v4
+
+      - name: Set up Node.js for Creator Studio
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build Creator Studio shell
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+          mkdir -p build/site
+          cp -a dist/. build/site/
 
       - name: Download Godot 4.4.1
         run: |
@@ -71,15 +90,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/web
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee /tmp/godot-export.log
+          mkdir -p build/site/game
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Web" build/site/game/index.html 2>&1 | tee /tmp/godot-export.log
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-export.log; then
             echo "Web export reported a script error."
             exit 1
           fi
-          test -s build/web/index.html
-          test -s build/web/index.js
-          test -s build/web/index.wasm
+          test -s build/site/index.html
+          test -s build/site/game/index.html
+          test -s build/site/game/index.js
+          test -s build/site/game/index.wasm
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -87,7 +107,7 @@ jobs:
       - name: Upload playable web build
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: build/site
 
       - name: Deploy live gore_island preview
         id: deployment
