@@ -237,3 +237,5 @@ button:disabled{filter:saturate(.45);box-shadow:none}
 .viewport-modebar button[data-mode=sculpt].active{background:linear-gradient(180deg,#d5f7df,#8edc9f 50%,#358a50);color:#07351f}
 .viewport-modebar button[data-mode=lower].active{background:linear-gradient(180deg,#f2d9bd,#c98a5c 50%,#7b442e);color:#30190e}
 @media(max-width:560px){.terrain-tools{padding:3px 6px 6px}.terrain-tools label{margin:5px 5px 0}.terrain-tools p{font-size:6px}.viewport-modebar{gap:2px}.viewport-modebar button{padding:5px 4px;font-size:5px}}
+
+@media(max-width:850px){.terrain-tools{grid-column:1/-1}}
