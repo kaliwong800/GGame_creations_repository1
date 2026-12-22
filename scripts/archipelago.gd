@@ -234,7 +234,8 @@ func farmhouse(pos: Vector3) -> void:
 	barn_piece(root, Vector3(0, 1.1, 8.1), Vector3(12, 0.35, 4.5), Color(0.35, 0.28, 0.19))
 	for x in [-5.1, -1.7, 1.7, 5.1]:
 		barn_piece(root, Vector3(x, 2.7, 9.8), Vector3(0.22, 3.2, 0.22), trim)
-	barn_piece(root, Vector3(0, 3.05, 7.12), Vector3(2.1, 4.1, 0.22), Color(0.20, 0.13, 0.08))
+	var front_door := barn_piece(root, Vector3(0, 3.05, 7.12), Vector3(2.1, 4.1, 0.22), Color(0.20, 0.13, 0.08))
+	front_door.rotation.y = 0.85
 	barn_piece(root, Vector3(6.1, 10.2, -3.8), Vector3(1.8, 4, 1.8), Color(0.47, 0.45, 0.39))
 	# Antique wall-mounted rifle: decorative, non-functional farmhouse dressing.
 	barn_piece(root, Vector3(-8.48, 3.2, -1.5), Vector3(0.13, 0.16, 2.2), Color(0.27, 0.17, 0.09))
@@ -255,6 +256,7 @@ func farmhouse(pos: Vector3) -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, 0), Vector3(1.35, 0.55, 0), Vector3(0, 1.1, 0)])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1)])
 	flag_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var flag := MeshInstance3D.new()
 	flag.mesh = flag_mesh
