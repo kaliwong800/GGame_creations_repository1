@@ -51,4 +51,18 @@ test('terrain authoring controls connect to persistent sculpted mesh data', () =
 
 test('mobile undo and redo controls remain in the persistent bottom toolbar',()=>{const html=read('../index.html');assert.match(html,/<div class="project-tools">[\s\S]*?id="undo"[\s\S]*?id="redo"[\s\S]*?id="exportProject"/);});
 
-test('service worker invalidates cached pre-terrain editor assets',()=>{const worker=read('../public/sw.js');assert.match(worker,/gorecreations-shell-v3/);});
+test('service worker invalidates cached pre-terrain editor assets',()=>{const worker=read('../public/sw.js');assert.match(worker,/gorecreations-shell-v4/);});
+
+test('Build 46 tag mascots layer over glass but remain behind header text',()=>{
+ const html=read('../index.html'),css=read('../src/style.css');
+ assert.match(html,/<footer[\\s\\S]*?<div id="aeroMascotLayer" class="aero-mascot-layer" aria-hidden="true"><\\/div><\\/div>/);
+ assert.match(css,/\.aero-mascot-layer\\{position:absolute;inset:0;z-index:3/);
+ assert.match(css,/\.topbar>\*,\.main-menu>\*\\{position:relative;z-index:4/);
+});
+test('Build 46 tag players chase, flee and reverse on handoff instead of running in a loop',()=>{
+ const main=read('../src/main.js');
+ assert.match(main,/const forwardGap=\(\)=>/);
+ assert.match(main,/tagger=runner;runner=oldTagger;direction\*=-1/);
+ assert.match(main,/i===tagger\);actor\.el\.classList\.toggle\('is-fleeing',i===runner\)/);
+ assert.match(main,/Math\.sin\(now\/1500\+i\*2\)>.35\?6:0/);
+});
