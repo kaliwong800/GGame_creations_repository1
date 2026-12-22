@@ -1,4 +1,4 @@
-# Islandfall: Undead Shores — Game Direction
+# gore_island: Undead Shores — Game Direction
 
 ## Premise and campaign
 The player is a local from a quiet suburban/farm town. Reports of strange tech-zombie attacks begin reaching the town. A plane has crashed in the swamp region; the wreck is tied to the infection. The swamp becomes the overloaded zombie spawn zone, and the outbreak spreads outward toward the central futuristic city. The campaign starts in the player's hometown, follows clues and missing locals to the crash site, then pushes back against the infected areas as the city comes under threat. Reveal the mystery gradually rather than explaining everything immediately.
