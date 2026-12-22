@@ -1,7 +1,5 @@
 name: Build, test and publish preserved Build 41 + Build 46
 on:
-  push:
-    branches: [preview/build46-isolated]
   workflow_dispatch:
 permissions:
   contents: write
