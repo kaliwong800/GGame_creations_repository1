@@ -327,8 +327,9 @@ func cornfield(origin: Vector3, rows: int, plants_per_row: int, side: int) -> vo
 	stalk_mesh.top_radius = 0.045
 	stalk_mesh.bottom_radius = 0.095
 	stalk_mesh.height = 2.25
-	var leaf_mesh := BoxMesh.new()
-	leaf_mesh.size = Vector3(1.0, 0.075, 0.12)
+	var leaf_mesh := SphereMesh.new()
+	leaf_mesh.radius = 0.55
+	leaf_mesh.height = 0.16
 	var stalk_mm := MultiMesh.new()
 	stalk_mm.transform_format = MultiMesh.TRANSFORM_3D
 	stalk_mm.mesh = stalk_mesh
