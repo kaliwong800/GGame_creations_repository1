@@ -384,14 +384,22 @@ func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh
 	return surface.commit()
 
 func box(pos: Vector3, size: Vector3, color: Color) -> void:
+	# Solid world props must share the visual transform and have matching collision.
+	var body := StaticBody3D.new()
+	body.position = pos
+	add_child(body)
 	var visual := MeshInstance3D.new()
 	visual.mesh = rounded_box_mesh(size, 0.18)
-	visual.position = pos
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.9
 	visual.material_override = mat
-	add_child(visual)
+	body.add_child(visual)
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	body.add_child(collision)
 
 func cylinder(pos: Vector3, radius: float, height: float, color: Color) -> void:
 	var mesh := CylinderMesh.new()
