@@ -46,4 +46,5 @@ test('terrain authoring controls connect to persistent sculpted mesh data', () =
  assert.match(viewport, /new pc\.Mesh\(this\.app\.graphicsDevice\)/);
  assert.match(viewport, /pc\.calculateNormals\(positions,indices\)/);
  assert.match(viewport, /rayTriangleDistance/);
+ assert.match(viewport, /screenRay\(x,y\)[\s\S]*?this\.canvas\.width\/width/);
 });
