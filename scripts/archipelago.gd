@@ -56,40 +56,79 @@ func archipelago() -> void:
 	wm.metallic = 0.12
 	water.material_override = wm
 	add_child(water)
-	blob("CentralCityIsland", Vector3.ZERO, 86, 72, 1)
-	blob("FarmTownIsland", FARM, 61, 47, 2)
-	blob("FutureCityIsland", FUTURE, 58, 46, 3)
-	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 55, 48, 4)
-	blob("CrashMarshIsland", MARSH, 67, 52, 5)
+	# Corner landmasses are scaled to roughly 75% of the central island footprint.
+	blob("CentralCityIsland", Vector3.ZERO, 86.0, 72.0, 1)
+	blob("FarmTownIsland", FARM, 64.5, 54.0, 2)
+	blob("FutureCityIsland", FUTURE, 64.5, 54.0, 3)
+	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 64.5, 54.0, 4)
+	blob("CrashMarshIsland", MARSH, 64.5, 54.0, 5)
 
 func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int) -> void:
+	# Polar terrain mesh with a continuous sloped shoreline and broad, irregular lobes.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7411
-	var outline := PackedVector3Array()
-	var n := 48
-	for i in range(n):
-		var a := TAU * float(i) / n
-		var lobe := 1.0 + 0.12 * sin(a * 3.0 + seed_value) + 0.075 * sin(a * 5.0 + 1.4) + rng.randf_range(-0.025, 0.025)
-		outline.append(Vector3(cos(a) * rx * lobe, 0, sin(a) * rz * lobe))
+	var segments := 64
+	var rings := 12
 	var faces := PackedVector3Array()
-	for i in range(1, n - 1):
-		faces.append(Vector3.ZERO)
-		faces.append(outline[i + 1])
-		faces.append(outline[i])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = faces
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var center_vertex := Vector3(0, 0.0, 0)
+	var ring_points: Array[PackedVector3Array] = []
+	for ring in range(1, rings + 1):
+		var points := PackedVector3Array()
+		var t := float(ring) / float(rings)
+		for i in range(segments):
+			var angle := TAU * float(i) / float(segments)
+			var lobe := 1.0 + 0.13 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.075 * sin(angle * 5.0 + 1.4) + 0.035 * cos(angle * 7.0 + float(seed_value))
+			var radius := t * lobe
+			var edge_drop := pow(maxf(0.0, (t - 0.78) / 0.22), 1.35) * 2.5
+			var rolling := (sin(angle * 2.0 + float(seed_value)) * 0.48 + cos(angle * 4.0 - 0.6) * 0.22) * t
+			points.append(Vector3(cos(angle) * rx * radius, rolling - edge_drop, sin(angle) * rz * radius))
+		ring_points.append(points)
+	for i in range(segments):
+		faces.append(center_vertex)
+		faces.append(ring_points[0][(i + 1) % segments])
+		faces.append(ring_points[0][i])
+	for ring in range(1, rings):
+		var inner := ring_points[ring - 1]
+		var outer := ring_points[ring]
+		for i in range(segments):
+			var next := (i + 1) % segments
+			faces.append(inner[i])
+			faces.append(outer[next])
+			faces.append(outer[i])
+			faces.append(inner[i])
+			faces.append(inner[next])
+			faces.append(outer[next])
+	# Extend the terrain into a rounded, tapered cliff instead of a sharp paper-thin edge.
+	var top_edge := ring_points[rings - 1]
+	var cliff_edge := PackedVector3Array()
+	for i in range(segments):
+		var angle := TAU * float(i) / float(segments)
+		var lobe := 1.0 + 0.13 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.075 * sin(angle * 5.0 + 1.4) + 0.035 * cos(angle * 7.0 + float(seed_value))
+		cliff_edge.append(Vector3(cos(angle) * rx * lobe * 1.10, -7.0, sin(angle) * rz * lobe * 1.10))
+	for i in range(segments):
+		var next := (i + 1) % segments
+		faces.append(top_edge[i])
+		faces.append(cliff_edge[next])
+		faces.append(cliff_edge[i])
+		faces.append(top_edge[i])
+		faces.append(top_edge[next])
+		faces.append(cliff_edge[next])
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for vertex in faces:
+		surface.add_vertex(vertex)
+	surface.generate_normals()
+	var land_mesh := surface.commit()
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = center
 	add_child(body)
 	var land := MeshInstance3D.new()
-	land.mesh = mesh
+	land.mesh = land_mesh
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.28, 0.34, 0.20) if label != "CrashMarshIsland" else Color(0.16, 0.22, 0.15)
 	mat.roughness = 0.96
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	land.material_override = mat
 	body.add_child(land)
 	var collision := CollisionShape3D.new()
@@ -97,6 +136,28 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	shape.set_faces(faces)
 	collision.shape = shape
 	body.add_child(collision)
+	# Low-cost shoreline boulders break up the repeated silhouette and add natural scale.
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 1.0
+	rock_mesh.height = 1.35
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = rock_mesh
+	rocks.instance_count = 28
+	for i in range(rocks.instance_count):
+		var angle := TAU * float(i) / float(rocks.instance_count) + rng.randf_range(-0.12, 0.12)
+		var lobe := 1.0 + 0.13 * sin(angle * 3.0 + float(seed_value) * 0.37) + 0.075 * sin(angle * 5.0 + 1.4)
+		var scale := rng.randf_range(0.65, 1.55)
+		var rock_pos := Vector3(cos(angle) * rx * lobe * 0.94, -0.15, sin(angle) * rz * lobe * 0.94)
+		var rock_basis := Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(scale * 1.35, scale * 0.72, scale))
+		rocks.set_instance_transform(i, Transform3D(rock_basis, rock_pos))
+	var rock_node := MultiMeshInstance3D.new()
+	rock_node.multimesh = rocks
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.albedo_color = Color(0.18, 0.23, 0.19) if label != "CrashMarshIsland" else Color(0.11, 0.16, 0.13)
+	rock_mat.roughness = 0.98
+	rock_node.material_override = rock_mat
+	body.add_child(rock_node)
 
 func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -116,10 +177,8 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
 	add_child(body)
-	var mesh := BoxMesh.new()
-	mesh.size = size
 	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
+	visual.mesh = rounded_box_mesh(size, 0.62)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.12 + variation * 0.12, 0.17 + variation * 0.12, 0.22 + variation * 0.16)
 	mat.metallic = 0.55
@@ -181,11 +240,56 @@ func house(pos: Vector3, color: Color) -> void:
 	box(pos + Vector3(0, -2.1, 5.8), Vector3(3.8, 0.22, 2.5), Color(0.34, 0.29, 0.21))
 	box(pos + Vector3(0, -0.1, -4.58), Vector3(2.2, 2.0, 0.14), Color(0.16, 0.23, 0.24))
 
+func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh:
+	# Chamfered 8-sided profile with softened top and bottom edges.
+	var half := size * 0.5
+	var bevel := minf(requested_bevel, minf(size.x, minf(size.y, size.z)) * 0.22)
+	bevel = maxf(0.015, bevel)
+	var rings: Array[PackedVector3Array] = []
+	var heights := [-half.y, -half.y + bevel, half.y - bevel, half.y]
+	for ring_index in range(4):
+		var inset := bevel if ring_index == 0 or ring_index == 3 else 0.0
+		var hx := maxf(0.02, half.x - inset)
+		var hz := maxf(0.02, half.z - inset)
+		var cut := minf(bevel, minf(hx, hz) * 0.48)
+		var points := PackedVector3Array([
+			Vector3(-hx + cut, heights[ring_index], -hz),
+			Vector3(hx - cut, heights[ring_index], -hz),
+			Vector3(hx, heights[ring_index], -hz + cut),
+			Vector3(hx, heights[ring_index], hz - cut),
+			Vector3(hx - cut, heights[ring_index], hz),
+			Vector3(-hx + cut, heights[ring_index], hz),
+			Vector3(-hx, heights[ring_index], hz - cut),
+			Vector3(-hx, heights[ring_index], -hz + cut)
+		])
+		rings.append(points)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring_index in range(3):
+		for i in range(8):
+			var next := (i + 1) % 8
+			surface.add_vertex(rings[ring_index][i])
+			surface.add_vertex(rings[ring_index + 1][next])
+			surface.add_vertex(rings[ring_index + 1][i])
+			surface.add_vertex(rings[ring_index][i])
+			surface.add_vertex(rings[ring_index][next])
+			surface.add_vertex(rings[ring_index + 1][next])
+	var top_center := Vector3(0, half.y, 0)
+	var bottom_center := Vector3(0, -half.y, 0)
+	for i in range(8):
+		var next := (i + 1) % 8
+		surface.add_vertex(top_center)
+		surface.add_vertex(rings[3][i])
+		surface.add_vertex(rings[3][next])
+		surface.add_vertex(bottom_center)
+		surface.add_vertex(rings[0][next])
+		surface.add_vertex(rings[0][i])
+	surface.generate_normals()
+	return surface.commit()
+
 func box(pos: Vector3, size: Vector3, color: Color) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
 	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
+	visual.mesh = rounded_box_mesh(size, 0.18)
 	visual.position = pos
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
@@ -208,10 +312,8 @@ func cylinder(pos: Vector3, radius: float, height: float, color: Color) -> void:
 
 
 func box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -> void:
-	var mesh := BoxMesh.new()
-	mesh.size = size
 	var visual := MeshInstance3D.new()
-	visual.mesh = mesh
+	visual.mesh = rounded_box_mesh(size, 0.18)
 	visual.position = pos
 	visual.rotation = rotation
 	var mat := StandardMaterial3D.new()
