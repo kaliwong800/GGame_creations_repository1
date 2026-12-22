@@ -8,6 +8,7 @@ test('Build 46 editor environment includes sky, ground texture and distant scene
  const viewport = read('../src/viewport.js');
  for (const marker of ['this.createEditorEnvironment(device)', 'skyCanvas', 'skyGradient', 'groundCanvas', 'Distant Island Ridge', 'Distant Tree']) {
   assert.ok(viewport.includes(marker), `missing environment feature: ${marker}`);
+ assert.match(viewport, /Distant Island Ridge[\s\S]*?setLocalPosition\(Math\.cos\(angle\)\*radius,-7\+/);
  }
 });
 
