@@ -1,10 +1,8 @@
 # GoreCreations release state
 
-- Sole creator baseline: `preview/build46-isolated` (Build 46).
-- Build 41 is retired and is not included in the published site.
-- The Pages workflow builds and tests Build 46, then publishes it at the site root.
+- Sole product baseline: Build 46, source branch `preview/build46-isolated`.
+- Build 41 and all other numbered builds are retired; only Build 46 is published at the site root.
 - Only `main` (deployment infrastructure) and `preview/build46-isolated` (product source) remain.
-- Build 46 has its own local project namespace with migration from prior project stores.
-- Creator identity is GoreCreations; Islandfall remains the authored game/world label.
-- Latest preview-source corrections: raised/densified distant ridge geometry, fixed mascot SVG animation/facing/tag states and added UI contract regression tests.
-- Product source remains separate from `main` pending user review.
+- Build 46 is branded GoreCreations; Islandfall is the authored game/world.
+- The creator includes the procedural editor backdrop, existing scene tools, GLB import, isolated local project storage, and the new editable terrain heightfield with touch RAISE/LOWER sculpting, radius/strength controls, persistence and undo/redo.
+- Current release gate: syntax checks, automated tests and production build must pass. No app source is merged into `main` without user review.
