@@ -9,7 +9,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: gorecreations-build46-live
+  group: gore-island-creator-live
   cancel-in-progress: false
 jobs:
   build-test-deploy:
@@ -39,7 +39,11 @@ jobs:
           test -s site/index.html
           test -s site/manifest.webmanifest
           test -n "$(find site/assets -maxdepth 1 -type f -print -quit)"
-          grep -q 'GoreCreations Studio' site/index.html
+          grep -q '<title>gore_island Creator Studio</title>' site/index.html
+          grep -q 'data-view="creator"' site/index.html
+          grep -q 'data-view="map"' site/index.html
+          grep -q 'data-view="inspect"' site/index.html
+          test -s site/assets
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload Build 46 Creator Studio
