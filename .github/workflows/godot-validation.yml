@@ -7,6 +7,11 @@ on:
       - "scenes/**"
       - "scripts/**"
       - "shaders/**"
+      - "index.html"
+      - "package.json"
+      - "src/**"
+      - "public/**"
+      - "vite.config.js"
       - ".github/workflows/godot-validation.yml"
   pull_request:
     paths:
@@ -22,6 +27,15 @@ jobs:
     steps:
       - name: Checkout game source
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Creator Studio
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npm run check
+          npm test
       - name: Download Godot 4.4.1
         run: |
           curl -L --retry 3 --fail -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
