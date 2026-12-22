@@ -1,43 +1,33 @@
-# GoreCreations — Build 46 project state
+# gore_island Creator Studio — Build 46 state
 
-**Only product baseline:** Build 46 on `preview/build46-isolated`. Build 41 and all other numbered builds are retired and must not be republished.
+- **Canonical source:** `preview/build46-isolated`.
+- **Primary product:** the Build 46 mobile-first game creator.
+- **Not the target:** the separate `preview/gorecreations-appbuilder-one` branch; it remains separate and is not the live product.
 
-## Working editor systems
-- PlayCanvas WebGPU/WebGL2 viewport with mobile orbit, pinch zoom, tap selection and transform gizmos.
+## Current editor features
+- PlayCanvas 2.25 WebGPU/WebGL2 scene viewport.
 - Creator, World Map and First-Person inspection views.
-- Primitive, light, camera and group creation; nested outliner, drag-to-parent, parent selector, cycle prevention and recursive group deletion.
-- Inspector transforms, visibility, duplicate/delete, undo/redo, JSON project import/export and local save.
-- GLB import and model payload persistence.
-- Procedural editor-only sky, cloud/sun glow, distant island ridges, textured ground grid and tree silhouettes. These are viewport scenery, not editable terrain.
+- Hierarchy, transforms, grouping, parent validation, GLB import, undo/redo, local save and JSON import/export.
+- PBR roughness/metalness editing.
+- Persistent terrain sculpting and foliage painting.
+- Reusable prefab shelf and five-island starter world with four land connectors.
+- Enlarged farm island with farmhouse, multiple barns, silo, cornfields, windmill and surrounding pine placement.
+- Mobile editing drawers and persistent bottom toolbar.
+- Frutiger Aero aqua/emerald visual styling.
+- Three tag characters with visible chase/flee handoffs, plus a small waving green corner mascot.
 
-## Data safety
-- Build 46 uses its own IndexedDB/localStorage namespace.
-- On first load, it migrates data from the prior Build 46 store or legacy shared store.
-- Build 46 source remains isolated from the deployment/infrastructure branch until the user approves a reviewed preview.
+## Persistence and cache
+- New storage namespace: `gore-island-creator`.
+- Legacy Build 46 and Islandfall stores are retained as migration sources.
+- Serialized project format: `GoreIslandCreatorProject`, with older format compatibility.
+- Service-worker cache: `gore-island-creator-v5`.
 
-## Verified limits
-- Automated checks and a successful Vite build do not prove Android rendering, touch ergonomics, FPS, or actual gameplay.
-- First-Person is currently a scene-inspection mode, not a complete playable game.
-- The world map is a designed overview, not generated from editable terrain.
+## Verification status
+- Source changes are committed to the Build 46 branch.
+- Automated deployment is not yet confirmed; no live preview link should be treated as verified until a successful workflow and direct URL check are available.
+- Android rendering, touch ergonomics and sustained FPS remain unmeasured.
 
-## Next engineering priorities
-1. Implement real editable terrain and foliage placement; do not confuse the editor backdrop with world geometry.
-2. Add reusable prefabs, asset browsing and editable materials.
-3. Add Play mode with physics/collision and mobile controls.
-
-## Latest UI corrections — Build 46
-- Rebranded the creator shell and installable app as GoreCreations; Islandfall remains the game/world label.
-- Fixed mascot CSS/runtime mismatches: limb selectors now target the SVG classes, direction uses the actual facing variable, running/resting states differ, and tag handoffs flash visibly.
-- Added source-contract tests for the procedural environment, GoreCreations identity and mascot behavior hooks.
-
-## Terrain authoring milestone — Build 46
-- Added a persistent heightfield terrain entity with a 33×33 editable grid.
-- Terrain is rendered as a real PlayCanvas mesh with generated normals and UVs, not a flat editor backdrop.
-- Added touch/mouse RAISE and LOWER brush modes with adjustable radius and strength.
-- Brush hits use local-space ray/triangle intersection, so sculpting follows the actual terrain surface; screen coordinates are scaled to the drawing buffer for high-DPI mobile accuracy.
-- Height edits are stored in project data, auto-saved, and grouped into one undo step per brush stroke.
-- Automated tests cover sculpt behavior, undo/redo, project round-trip, brush controls and mesh generation.
-
-- Moved Undo/Redo into the persistent bottom toolbar so they remain reachable on phone layouts; terrain brush controls span the mobile inspector grid.
-
-- Bumped the service-worker cache to `gorecreations-shell-v3` so phones discard stale pre-terrain JavaScript and CSS on activation.
+## Remaining work
+1. Complete syntax, regression and production-build verification; restore a successful root deployment.
+2. Inspect the live builder on Android and correct any visual/interaction defects.
+3. Continue toward a real playable zombie-survival runtime, including collision, combat, survival systems and networking.
