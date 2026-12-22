@@ -225,7 +225,8 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var window_transforms: Array[Transform3D] = []
+	var window_chunks: Dictionary = {}
+	var chunk_size := 42.0
 	for x in range(-grid, grid + 1):
 		for z in range(-grid, grid + 1):
 			var px := x * spacing + rng.randf_range(-1.8, 1.8)
@@ -237,50 +238,99 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 				h = rng.randf_range(38, 58)
 			var dimensions := Vector3(rng.randf_range(5, 8), h, rng.randf_range(5, 8))
 			building(origin + Vector3(px, h * 0.5, pz), dimensions, rng.randf())
-			# One shared glass-window batch keeps facade detail inexpensive on mobile.
-			var floors := maxi(1, int(h / 3.8))
-			for floor_index in range(floors):
+			for floor_index in range(maxi(1, int(h / 3.8))):
 				var window_y := h * 0.5 - 2.0 - float(floor_index) * 3.8
 				if window_y < -h * 0.5 + 0.8:
 					continue
 				for side in [-1.0, 1.0]:
 					for column in [-1.0, 1.0]:
 						var window_pos := origin + Vector3(px + column * dimensions.x * 0.23, window_y, pz + side * (dimensions.z * 0.5 + 0.045))
-						window_transforms.append(Transform3D(Basis.IDENTITY, window_pos))
-	if not window_transforms.is_empty():
-		var pane_mesh := BoxMesh.new()
-		pane_mesh.size = Vector3(1.15, 1.65, 0.075)
-		var panes := MultiMesh.new()
-		panes.transform_format = MultiMesh.TRANSFORM_3D
-		panes.mesh = pane_mesh
-		panes.instance_count = window_transforms.size()
-		for i in range(window_transforms.size()):
-			panes.set_instance_transform(i, window_transforms[i])
+						var key := Vector2i(floori(window_pos.x / chunk_size), floori(window_pos.z / chunk_size))
+						if not window_chunks.has(key):
+							window_chunks[key] = []
+						var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
+						window_chunks[key].append(Transform3D(Basis.IDENTITY, window_pos - center))
+	var pane_mesh := BoxMesh.new()
+	pane_mesh.size = Vector3(1.15, 1.65, 0.075)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.12, 0.48, 0.56, 0.88)
+	glass.metallic = 0.48
+	glass.roughness = 0.19
+	glass.emission_enabled = true
+	glass.emission = Color(0.015, 0.09, 0.12)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for key in window_chunks:
+		var transforms: Array = window_chunks[key]
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = pane_mesh
+		multimesh.instance_count = transforms.size()
+		for i in range(transforms.size()):
+			multimesh.set_instance_transform(i, transforms[i])
 		var pane_node := MultiMeshInstance3D.new()
-		pane_node.name = "InstancedGlassFacadeWindows"
-		pane_node.multimesh = panes
-		var glass := StandardMaterial3D.new()
-		glass.albedo_color = Color(0.12, 0.48, 0.56, 0.88)
-		glass.metallic = 0.48
-		glass.roughness = 0.19
-		glass.emission_enabled = true
-		glass.emission = Color(0.015, 0.09, 0.12)
-		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pane_node.name = "ChunkedGlassFacadeWindows"
+		pane_node.position = Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
+		pane_node.multimesh = multimesh
 		pane_node.material_override = glass
+		pane_node.visibility_range_end = 320.0
+		pane_node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		add_child(pane_node)
 
 func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	var body := StaticBody3D.new()
+	body.name = "ArchitecturalBuilding"
 	body.position = pos
 	add_child(body)
+	var shell := StandardMaterial3D.new()
+	shell.albedo_color = Color(0.10 + variation * 0.13, 0.16 + variation * 0.14, 0.20 + variation * 0.18)
+	shell.metallic = 0.38 + variation * 0.16
+	shell.roughness = 0.34
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = Color(0.055, 0.085, 0.095)
+	trim.metallic = 0.28
+	trim.roughness = 0.42
+	var accent := StandardMaterial3D.new()
+	accent.albedo_color = Color(0.10, 0.48, 0.52)
+	accent.emission_enabled = true
+	accent.emission = Color(0.012, 0.075, 0.085)
+	accent.roughness = 0.25
 	var visual := MeshInstance3D.new()
-	visual.mesh = rounded_box_mesh(size, 0.62)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.12 + variation * 0.12, 0.17 + variation * 0.12, 0.22 + variation * 0.16)
-	mat.metallic = 0.55
-	mat.roughness = 0.32
-	visual.material_override = mat
+	visual.name = "PrimaryBuildingMass"
+	visual.mesh = rounded_box_mesh(size, 0.9)
+	visual.material_override = shell
+	visual.visibility_range_end = 650.0
 	body.add_child(visual)
+	# Layered podium, setback roof and facade piers break up the monolithic silhouette.
+	var podium := MeshInstance3D.new()
+	podium.mesh = rounded_box_mesh(Vector3(size.x * 1.07, maxf(0.55, size.y * 0.075), size.z * 1.07), 0.24)
+	podium.position.y = -size.y * 0.44
+	podium.material_override = trim
+	podium.visibility_range_end = 190.0
+	body.add_child(podium)
+	var roof_volume := MeshInstance3D.new()
+	roof_volume.mesh = rounded_box_mesh(Vector3(size.x * 0.68, maxf(0.8, size.y * 0.10), size.z * 0.72), 0.32)
+	roof_volume.position.y = size.y * 0.49
+	roof_volume.material_override = trim
+	roof_volume.visibility_range_end = 190.0
+	body.add_child(roof_volume)
+	var pier_mesh := BoxMesh.new()
+	pier_mesh.size = Vector3(0.16, maxf(2.0, size.y * 0.82), 0.16)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var pier := MeshInstance3D.new()
+			pier.mesh = pier_mesh
+			pier.position = Vector3(sx * size.x * 0.43, 0.0, sz * size.z * 0.43)
+			pier.material_override = accent
+			pier.visibility_range_end = 190.0
+			body.add_child(pier)
+	var roof_rail := MeshInstance3D.new()
+	var rail_mesh := BoxMesh.new()
+	rail_mesh.size = Vector3(size.x * 0.74, 0.12, size.z * 0.78)
+	roof_rail.mesh = rail_mesh
+	roof_rail.position.y = size.y * 0.5 + 0.08
+	roof_rail.material_override = accent
+	roof_rail.visibility_range_end = 190.0
+	body.add_child(roof_rail)
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var collision := CollisionShape3D.new()
@@ -494,120 +544,145 @@ func cornfield(origin: Vector3, rows: int, plants_per_row: int, side: int) -> vo
 	add_child(leaves)
 
 func dense_farm_forest() -> void:
-	# Instanced tree layers create a thick, irregular wall of woods without hundreds of scene nodes.
+	# Spatial 36m cells let the renderer cull foliage batches independently.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 483920
-	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.22
-	trunk_mesh.bottom_radius = 0.48
-	trunk_mesh.height = 8.0
-	var pine_mesh := CylinderMesh.new()
-	pine_mesh.bottom_radius = 3.4
-	pine_mesh.top_radius = 0.12
-	pine_mesh.height = 8.5
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 3.2
-	crown_mesh.height = 6.2
-	var shrub_mesh := SphereMesh.new()
-	shrub_mesh.radius = 1.0
-	shrub_mesh.height = 1.8
-	var trunks := MultiMesh.new()
-	trunks.transform_format = MultiMesh.TRANSFORM_3D
-	trunks.mesh = trunk_mesh
-	var pines := MultiMesh.new()
-	pines.transform_format = MultiMesh.TRANSFORM_3D
-	pines.mesh = pine_mesh
-	var crowns := MultiMesh.new()
-	crowns.transform_format = MultiMesh.TRANSFORM_3D
-	crowns.mesh = crown_mesh
-	var shrubs := MultiMesh.new()
-	shrubs.transform_format = MultiMesh.TRANSFORM_3D
-	shrubs.mesh = shrub_mesh
-	var tree_positions: Array[Vector3] = []
-	for i in range(310):
+	var chunk_size := 36.0
+	var chunks: Dictionary = {}
+	for i in range(340):
 		var px := rng.randf_range(-57.0, 57.0)
 		var pz := rng.randf_range(-54.0, 57.0)
 		var normalized := Vector2(px / 58.0, pz / 57.0).length()
 		if normalized > 1.0 or normalized < 0.43:
 			continue
-		# Preserve the farmhouse lane and crop rows as a narrow, readable opening.
 		if absf(px + 17.0) < 5.0 and pz > -10.0 and pz < 58.0:
 			continue
 		if px > -29.0 and px < -6.0 and pz > -13.0 and pz < 49.0:
 			continue
 		var clear := false
 		for building_pos in [Vector2(-17, -13), Vector2(18, -18), Vector2(28, 15), Vector2(-25, 19), Vector2(-36, -30)]:
-			if Vector2(px - building_pos.x, pz - building_pos.y).length() < 7.5:
+			if Vector2(px - building_pos.x, pz - building_pos.y).length() < 8.0:
 				clear = true
 				break
 		if clear:
 			continue
-		tree_positions.append(FARM + Vector3(px, 0, pz))
-	trunks.instance_count = tree_positions.size()
-	pines.instance_count = tree_positions.size()
-	crowns.instance_count = tree_positions.size()
-	for i in range(tree_positions.size()):
-		var p: Vector3 = tree_positions[i]
-		var scale := rng.randf_range(0.82, 1.35)
-		var yaw := rng.randf_range(0.0, TAU)
-		var basis := Basis.IDENTITY.rotated(Vector3.UP, yaw).scaled(Vector3(scale, scale, scale))
-		trunks.set_instance_transform(i, Transform3D(basis.scaled(Vector3(0.48, 1.0, 0.48)), p + Vector3(0, 4.0 * scale, 0)))
-		if i % 3 == 0:
-			crowns.set_instance_transform(i, Transform3D(basis.scaled(Vector3(1.0, 1.0, 1.0)), p + Vector3(0, 8.0 * scale, 0)))
-			pines.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, -1000, 0)))
-		else:
-			pines.set_instance_transform(i, Transform3D(basis, p + Vector3(0, 8.0 * scale, 0)))
-			crowns.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, -1000, 0)))
-	var trunk_node := MultiMeshInstance3D.new()
-	trunk_node.multimesh = trunks
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.18, 0.14, 0.095)
-	bark.roughness = 1.0
-	trunk_node.material_override = bark
-	add_child(trunk_node)
-	var pine_node := MultiMeshInstance3D.new()
-	pine_node.multimesh = pines
-	var pine_mat := StandardMaterial3D.new()
-	pine_mat.albedo_color = Color(0.075, 0.14, 0.095)
-	pine_mat.roughness = 1.0
-	pine_node.material_override = pine_mat
-	add_child(pine_node)
-	var crown_node := MultiMeshInstance3D.new()
-	crown_node.multimesh = crowns
-	var crown_mat := StandardMaterial3D.new()
-	crown_mat.albedo_color = Color(0.13, 0.20, 0.12)
-	crown_mat.roughness = 1.0
-	crown_node.material_override = crown_mat
-	add_child(crown_node)
-	shrubs.instance_count = 190
-	for i in range(shrubs.instance_count):
-		var p := tree_positions[rng.randi_range(0, tree_positions.size() - 1)]
-		var sc := rng.randf_range(1.0, 2.0)
-		shrubs.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(sc, sc, sc)), p + Vector3(rng.randf_range(-4, 4), 0.8, rng.randf_range(-4, 4))))
-	var shrub_node := MultiMeshInstance3D.new()
-	shrub_node.multimesh = shrubs
-	var shrub_mat := StandardMaterial3D.new()
-	shrub_mat.albedo_color = Color(0.16, 0.23, 0.12)
-	shrub_mat.roughness = 1.0
-	shrub_node.material_override = shrub_mat
-	add_child(shrub_node)
-	# Ground cover: irregular grass clumps with muted, natural color variation.
-	var grass_mesh := SphereMesh.new()
-	grass_mesh.radius = 0.42
-	grass_mesh.height = 0.5
-	var grass_mm := MultiMesh.new()
-	grass_mm.transform_format = MultiMesh.TRANSFORM_3D
-	grass_mm.mesh = grass_mesh
-	grass_mm.instance_count = 460
-	for i in range(grass_mm.instance_count):
+		var p := FARM + Vector3(px, 0.0, pz)
+		var key := Vector2i(floori(p.x / chunk_size), floori(p.z / chunk_size))
+		if not chunks.has(key):
+			chunks[key] = {"trunks": [], "branches": [], "leaves": [], "far": [], "shrubs": [], "grass": []}
+		var data: Dictionary = chunks[key]
+		var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
+		var local_p := p - center
+		var scale := rng.randf_range(0.82, 1.34)
+		var rotation := Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0.0, TAU))
+		data["trunks"].append(Transform3D(rotation.scaled(Vector3(0.34 * scale, 5.8 * scale, 0.34 * scale)), local_p + Vector3(0, 2.9 * scale, 0)))
+		for side in [-1.0, 1.0]:
+			var direction := Vector3(side * 0.82, 0.42, side * 0.18).normalized()
+			var branch_basis := Basis(Quaternion(Vector3.UP, direction)).scaled(Vector3(0.15 * scale, 2.0 * scale, 0.15 * scale))
+			data["branches"].append(Transform3D(branch_basis, local_p + Vector3(side * 0.72 * scale, 4.1 * scale, side * 0.12 * scale)))
+		for clump in [
+			[Vector3(-1.0, 7.1, 0.2), Vector3(1.65, 1.9, 1.45)],
+			[Vector3(1.0, 7.4, -0.35), Vector3(1.75, 1.85, 1.55)],
+			[Vector3(-0.3, 8.2, -0.8), Vector3(1.5, 1.65, 1.4)],
+			[Vector3(0.35, 6.6, 0.85), Vector3(1.5, 1.55, 1.4)]
+		]:
+			var leaf_offset: Vector3 = clump[0] * scale
+			var leaf_scale: Vector3 = clump[1] * scale
+			data["leaves"].append(Transform3D(rotation.scaled(leaf_scale), local_p + leaf_offset))
+		data["far"].append(Transform3D(rotation.scaled(Vector3(2.15 * scale, 5.4 * scale, 2.1 * scale)), local_p + Vector3(0, 7.0 * scale, 0)))
+	# Shrubs and grass use the same chunk grid and shorter draw ranges.
+	for i in range(210):
+		var keys: Array = chunks.keys()
+		if keys.is_empty():
+			break
+		var key: Vector2i = keys[rng.randi_range(0, keys.size() - 1)]
+		var data: Dictionary = chunks[key]
+		var sc := rng.randf_range(0.8, 1.7)
+		data["shrubs"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(sc * 1.2, sc, sc)), Vector3(rng.randf_range(-15, 15), 0.7, rng.randf_range(-15, 15))))
+	for i in range(520):
 		var gx := rng.randf_range(-55, 55)
 		var gz := rng.randf_range(-53, 55)
-		var gs := rng.randf_range(0.45, 1.4)
-		grass_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(gs, gs * 0.6, gs)), FARM + Vector3(gx, 0.12, gz)))
-	var grass_node := MultiMeshInstance3D.new()
-	grass_node.multimesh = grass_mm
+		if Vector2(gx / 58.0, gz / 57.0).length() > 1.0:
+			continue
+		var p := FARM + Vector3(gx, 0.12, gz)
+		var key := Vector2i(floori(p.x / chunk_size), floori(p.z / chunk_size))
+		if not chunks.has(key):
+			continue
+		var data: Dictionary = chunks[key]
+		var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
+		var gs := rng.randf_range(0.45, 1.2)
+		data["grass"].append(Transform3D(Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3(gs, gs * 0.65, gs)), p - center))
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.12
+	trunk_mesh.bottom_radius = 0.30
+	trunk_mesh.height = 1.0
+	trunk_mesh.radial_segments = 9
+	var branch_mesh := CylinderMesh.new()
+	branch_mesh.top_radius = 0.045
+	branch_mesh.bottom_radius = 0.13
+	branch_mesh.height = 1.0
+	branch_mesh.radial_segments = 7
+	var leaf_mesh := SphereMesh.new()
+	leaf_mesh.radius = 1.0
+	leaf_mesh.height = 2.0
+	leaf_mesh.radial_segments = 10
+	leaf_mesh.rings = 7
+	var far_mesh := CylinderMesh.new()
+	far_mesh.top_radius = 0.04
+	far_mesh.bottom_radius = 0.52
+	far_mesh.height = 1.0
+	far_mesh.radial_segments = 7
+	var shrub_mesh := SphereMesh.new()
+	shrub_mesh.radius = 1.0
+	shrub_mesh.height = 1.8
+	shrub_mesh.radial_segments = 8
+	shrub_mesh.rings = 5
+	var grass_mesh := SphereMesh.new()
+	grass_mesh.radius = 0.42
+	grass_mesh.height = 0.65
+	grass_mesh.radial_segments = 6
+	grass_mesh.rings = 4
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.19, 0.14, 0.09)
+	bark.roughness = 1.0
+	var foliage := StandardMaterial3D.new()
+	foliage.albedo_color = Color(0.13, 0.22, 0.105)
+	foliage.roughness = 1.0
+	var distant_foliage := StandardMaterial3D.new()
+	distant_foliage.albedo_color = Color(0.12, 0.20, 0.10)
+	distant_foliage.roughness = 1.0
+	var shrub_mat := StandardMaterial3D.new()
+	shrub_mat.albedo_color = Color(0.15, 0.23, 0.11)
+	shrub_mat.roughness = 1.0
 	var grass_mat := StandardMaterial3D.new()
 	grass_mat.albedo_color = Color(0.24, 0.31, 0.15)
 	grass_mat.roughness = 1.0
-	grass_node.material_override = grass_mat
-	add_child(grass_node)
+	for key in chunks:
+		var data: Dictionary = chunks[key]
+		var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
+		_add_foliage_multimesh("TreeTrunks", trunk_mesh, data["trunks"], bark, center, 0.0, 165.0)
+		_add_foliage_multimesh("TreeBranches", branch_mesh, data["branches"], bark, center, 0.0, 165.0)
+		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 165.0)
+		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 165.0, 430.0)
+		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 135.0)
+		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 78.0)
+
+
+func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, material: Material, chunk_center: Vector3, range_begin: float, range_end: float) -> void:
+	if transforms.is_empty():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		multimesh.set_instance_transform(i, transforms[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.position = chunk_center
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.visibility_range_begin = range_begin
+	instance.visibility_range_end = range_end
+	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	add_child(instance)
