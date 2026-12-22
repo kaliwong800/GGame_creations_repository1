@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('Build 46 editor environment includes sky, ground texture and distant scenery', () => {
+ const viewport = read('../src/viewport.js');
+ for (const marker of ['this.createEditorEnvironment(device)', 'skyCanvas', 'skyGradient', 'groundCanvas', 'Distant Island Ridge', 'Distant Tree']) {
+  assert.ok(viewport.includes(marker), `missing environment feature: ${marker}`);
+ }
+});
+
+test('GoreCreations is the creator identity while Islandfall remains the world label', () => {
+ const html = read('../index.html');
+ const manifest = read('../public/manifest.webmanifest');
+ assert.match(html, /<title>GoreCreations Studio<\/title>/);
+ assert.match(html, /<strong>GORECREATIONS<\/strong>/);
+ assert.match(html, /ISLANDFALL \/ WORLD 01/);
+ assert.match(manifest, /GoreCreations Studio/);
+});
+
+test('mascot script classes match animated SVG and CSS hooks', () => {
+ const main = read('../src/main.js');
+ const css = read('../src/style.css');
+ for (const name of ['is-it', 'is-running', 'is-resting', 'tag-flash']) assert.ok(main.includes(name));
+ assert.ok(css.includes('.aero-mascot .aero-arm'));
+ assert.ok(css.includes('.aero-mascot .aero-leg'));
+ assert.ok(css.includes('var(--facing'));
+ assert.ok(css.includes('@keyframes tag-pop'));
+});
