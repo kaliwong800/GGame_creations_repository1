@@ -40,3 +40,12 @@ Actual PlayCanvas viewport, scene entity model, primitive/light/camera creation,
 - Target is dark emerald/forest-green glossy polymer, clean translucent aqua glass, bright mint/cyan highlights, rounded organic controls, smooth specular reflections and a polished early-2000s consumer-tech finish.
 - Avoid yellow/acid-lime dominant surfaces, exposed-steel/industrial textures, harsh black-metal gradients and grungy collage as the primary UI material language.
 - Keep the central scene viewport visually neutral and unobstructed; apply the plastic/aqua treatment to chrome, side panels, controls, dividers and borders.
+
+
+## 2026-12-22 Build 46 recovery audit
+- Found the Build 46 Pages workflow checked out a pinned historical SHA instead of the protected Build 46 branch. Changes to the branch therefore could not reliably reach its live preview. The corrected workflow must build from `preview/build46-isolated`.
+- Found Build 46's map-close control returned to First-Person instead of Creator; corrected without removing the existing views.
+- Found the editor viewport explicitly cleared to a single dark-green color and had no authored sky, horizon, or environmental backdrop. Added a procedural sky with cloud/sun gradients, distant island ridges, a textured ground grid and low-poly tree silhouettes. These are editor-only and are not inserted into the user's project hierarchy or exports.
+- Found Build 41 and Build 46 shared the same IndexedDB database/key on the same GitHub Pages origin. Added separate Build 46 storage with one-time migration from the legacy shared slot so existing local project data is retained.
+- Fixed mascot tag-flash timeout to target the actor that was tagged, not whichever actor happens to be tagger later.
+- Required verification: syntax checks, model tests, Vite build and a live preview inspection before merging Build 46 app changes into main.
