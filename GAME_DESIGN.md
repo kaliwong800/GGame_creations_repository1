@@ -1,4 +1,4 @@
-# Islandfall: Undead Shores — Game Direction
+# gore_island — Game Direction
 
 ## Premise and campaign
 The player is a local from a quiet suburban/farm town. Reports of strange tech-zombie attacks begin reaching the town. A plane has crashed in the swamp region; the wreck is tied to the infection. The swamp becomes the overloaded zombie spawn zone, and the outbreak spreads outward toward the central futuristic city. The campaign starts in the player's hometown, follows clues and missing locals to the crash site, then pushes back against the infected areas as the city comes under threat. Reveal the mystery gradually rather than explaining everything immediately.
@@ -38,3 +38,10 @@ The intended game is an online persistent-world survival MMO with server-authori
 - City facades now receive a shared MultiMesh batch of tinted glass window panes, adding vertical rhythm and reflective detail without creating a separate scene node for every window; ambient/reflection lighting was tuned to support the glass treatment.
 - The existing editor overlay is intentionally unchanged by this game-world pass.
 - This is still procedural placeholder geometry, not a replacement for final licensed AAA environment and character assets. The Godot headless import/startup workflow must pass before this pass is considered validated.
+
+
+## gore_island implementation audit
+- The main scene loads `scripts/archipelago.gd`, so the five-island archipelago is the active world; `scripts/world.gd` is a legacy single-island scaffold and is not the main scene.
+- The island terrain and land bridges have concave collision generated from their meshes. Farm buildings and crash-site box props now also receive matching box collision through the shared `box()` helper.
+- Jump input is edge-triggered so holding Space no longer causes automatic repeated jumps after landing.
+- Still requiring in-game verification: bridge-to-shore transitions, terrain walkability, camera feel, mobile touch/controller input, and actual Android frame time. Headless validation alone cannot confirm these.
