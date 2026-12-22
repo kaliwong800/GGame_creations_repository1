@@ -63,6 +63,34 @@ func archipelago() -> void:
 	blob("FutureCityIsland", FUTURE, 64.5, 54.0, 3)
 	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 64.5, 54.0, 4)
 	blob("CrashMarshIsland", MARSH, 64.5, 54.0, 5)
+	# Broad natural land bridges connect every outer island to the central island.
+	land_bridge(FARM, 62.0, 20.0)
+	land_bridge(FUTURE, 62.0, 20.0)
+	land_bridge(DRAGON, 62.0, 20.0)
+	land_bridge(MARSH, 62.0, 20.0)
+
+
+func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float) -> void:
+	var delta := destination - Vector3.ZERO
+	var angle := atan2(delta.x, delta.z)
+	var midpoint := delta * 0.5
+	var body := StaticBody3D.new()
+	body.name = "OrganicLandBridge"
+	body.position = midpoint + Vector3(0, -0.05, 0)
+	body.rotation.y = angle
+	add_child(body)
+	var deck := MeshInstance3D.new()
+	deck.mesh = rounded_box_mesh(Vector3(bridge_width, 1.1, bridge_length), 0.42)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.25, 0.31, 0.19)
+	material.roughness = 0.98
+	deck.material_override = material
+	body.add_child(deck)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(bridge_width, 1.1, bridge_length)
+	collision.shape = shape
+	body.add_child(collision)
 
 func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int) -> void:
 	# Polar terrain mesh with a continuous sloped shoreline and broad, irregular lobes.
