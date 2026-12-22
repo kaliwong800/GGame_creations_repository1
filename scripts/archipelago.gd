@@ -887,7 +887,6 @@ func dense_farm_forest() -> void:
 	branch_mesh.radial_segments = 7
 	var leaf_mesh := _make_organic_canopy_mesh(31, 12, 16)
 	var far_mesh := _make_organic_canopy_mesh(101, 7, 10)
-	far_mesh.radial_segments = 7
 	var shrub_mesh := _make_organic_canopy_mesh(73, 8, 12)
 	var grass_mesh := _make_grass_clump_mesh()
 	var bark := _foliage_material(Color(0.19, 0.14, 0.09), 0.06)
