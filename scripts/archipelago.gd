@@ -135,7 +135,7 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 
 func farm_town() -> void:
 	box(FARM + Vector3(0, 0.15, 0), Vector3(68, 0.3, 7), Color(0.24, 0.23, 0.18))
-	house(FARM + Vector3(-17, 2, -13), Color(0.66, 0.55, 0.37))
+	farmhouse(FARM + Vector3(-17, 0, -13))
 	house(FARM + Vector3(18, 2, -18), Color(0.55, 0.48, 0.34))
 	house(FARM + Vector3(28, 2, 15), Color(0.65, 0.61, 0.48))
 	house(FARM + Vector3(-25, 2, 19), Color(0.48, 0.42, 0.30))
@@ -212,6 +212,60 @@ func barn_piece(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> Sta
 	collision.shape = shape
 	body.add_child(collision)
 	return body
+
+func farmhouse(pos: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "White Farmhouse"
+	root.position = pos
+	add_child(root)
+	var white := Color(0.78, 0.77, 0.68)
+	var trim := Color(0.91, 0.88, 0.76)
+	barn_piece(root, Vector3(0, 0.45, 0), Vector3(18.8, 0.9, 14.8), Color(0.39, 0.38, 0.32))
+	barn_piece(root, Vector3(0, 0.98, 0), Vector3(17.4, 0.22, 13.4), Color(0.39, 0.31, 0.22))
+	barn_piece(root, Vector3(0, 4.5, -6.85), Vector3(18, 7.2, 0.35), white)
+	barn_piece(root, Vector3(-8.85, 4.5, 0), Vector3(0.35, 7.2, 14), white)
+	barn_piece(root, Vector3(8.85, 4.5, 0), Vector3(0.35, 7.2, 14), white)
+	barn_piece(root, Vector3(-6.1, 4.5, 6.85), Vector3(5.8, 7.2, 0.35), white)
+	barn_piece(root, Vector3(6.1, 4.5, 6.85), Vector3(5.8, 7.2, 0.35), white)
+	var roof_left := barn_piece(root, Vector3(-4.35, 8.7, 0), Vector3(9.8, 0.7, 15.5), Color(0.17, 0.19, 0.18))
+	roof_left.rotation.z = -0.48
+	var roof_right := barn_piece(root, Vector3(4.35, 8.7, 0), Vector3(9.8, 0.7, 15.5), Color(0.17, 0.19, 0.18))
+	roof_right.rotation.z = 0.48
+	barn_piece(root, Vector3(0, 1.1, 8.1), Vector3(12, 0.35, 4.5), Color(0.35, 0.28, 0.19))
+	for x in [-5.1, -1.7, 1.7, 5.1]:
+		barn_piece(root, Vector3(x, 2.7, 9.8), Vector3(0.22, 3.2, 0.22), trim)
+	barn_piece(root, Vector3(0, 3.05, 7.12), Vector3(2.1, 4.1, 0.22), Color(0.20, 0.13, 0.08))
+	barn_piece(root, Vector3(6.1, 10.2, -3.8), Vector3(1.8, 4, 1.8), Color(0.47, 0.45, 0.39))
+	# Antique wall-mounted rifle: decorative, non-functional farmhouse dressing.
+	barn_piece(root, Vector3(-8.48, 3.2, -1.5), Vector3(0.13, 0.16, 2.2), Color(0.27, 0.17, 0.09))
+	barn_piece(root, Vector3(-8.40, 3.25, -1.5), Vector3(0.08, 0.07, 2.35), Color(0.34, 0.37, 0.35))
+	# Triangular flag mounted inside the open-front cutaway room.
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.04
+	pole_mesh.bottom_radius = 0.04
+	pole_mesh.height = 2.6
+	var pole := MeshInstance3D.new()
+	pole.mesh = pole_mesh
+	pole.position = Vector3(4.5, 4.9, -6.52)
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.55, 0.43, 0.27)
+	pole.material_override = pole_mat
+	root.add_child(pole)
+	var flag_mesh := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, 0), Vector3(1.35, 0.55, 0), Vector3(0, 1.1, 0)])
+	flag_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var flag := MeshInstance3D.new()
+	flag.mesh = flag_mesh
+	flag.position = Vector3(4.55, 4.25, -6.38)
+	var flag_mat := StandardMaterial3D.new()
+	flag_mat.albedo_color = Color(0.63, 0.12, 0.12)
+	flag_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	flag.material_override = flag_mat
+	root.add_child(flag)
+	barn_piece(root, Vector3(4.2, 1.75, -1.7), Vector3(2.2, 0.18, 1.4), Color(0.28, 0.18, 0.1))
+	barn_piece(root, Vector3(4.2, 2.25, -1.7), Vector3(0.85, 0.75, 0.65), Color(0.16, 0.13, 0.1))
 
 func future_city() -> void:
 	city(FUTURE, 2, 13.0, 45, 2026)
