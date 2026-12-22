@@ -113,3 +113,17 @@ test('Build 46 exports the playable Godot world into the Creator Studio game tab
  assert.match(workflow,/--export-release "Web" build\/site\/game\/index.html/);
  assert.match(workflow,/test -s build\/site\/game\/index\.wasm/);
 });
+
+test('Godot farm barns slide open with controller X or the mobile USE button',()=>{
+ const arch=read('../scripts/archipelago.gd'),player=read('../scripts/player.gd');
+ assert.match(arch,/func barn\(pos: Vector3\)/);
+ assert.match(arch,/func _toggle_nearest_barn/);
+ assert.match(arch,/left\.position\.x = move_toward/);
+ assert.match(player,/interact_button\.button_index = JOY_BUTTON_X/);
+ assert.match(player,/USE \/ DOOR/);
+});
+test('project export and import preserve the gore_island project format',()=>{
+ const main=read('../src/main.js');
+ assert.match(main,/a\.download='gore_island-project\.json'/);
+ assert.match(main,/GoreIslandCreatorProject/);
+});
