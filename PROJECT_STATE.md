@@ -6,3 +6,5 @@
 - The Pages workflow builds/tests AppBuilder One and publishes three isolated routes: `/review-archipelago/`, `/review-farm-island/`, and `/review-creator-shell/`.
 - Each review route uses a separate local project namespace. The source branch is not merged into `main`.
 - Review gate: successful syntax checks, automated tests, production bundle and Pages deployment; visual and FPS verification on Android remains outstanding.
+
+- Deployment workflow cache configuration corrected: this app has no committed package-lock.json, so CI now installs without a nonexistent cache key.
