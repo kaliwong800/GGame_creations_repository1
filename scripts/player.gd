@@ -1,5 +1,28 @@
 extends CharacterBody3D
 
+class TouchHud extends Control:
+	var move_vector := Vector2.ZERO
+	var sprint_active := false
+	var jump_active := false
+
+	func _draw() -> void:
+		var size := get_viewport_rect().size
+		var move_center := Vector2(size.x * 0.17, size.y * 0.78)
+		draw_circle(move_center, 66.0, Color(0.025, 0.075, 0.065, 0.52))
+		draw_arc(move_center, 66.0, 0.0, TAU, 48, Color(0.45, 0.78, 0.64, 0.7), 3.0)
+		draw_circle(move_center + move_vector * 39.0, 26.0, Color(0.35, 0.78, 0.62, 0.78))
+		var sprint_center := Vector2(size.x * 0.77, size.y * 0.82)
+		var jump_center := Vector2(size.x * 0.91, size.y * 0.82)
+		draw_circle(sprint_center, 40.0, Color(0.08, 0.16, 0.14, 0.68 if sprint_active else 0.48))
+		draw_arc(sprint_center, 40.0, 0.0, TAU, 40, Color(0.45, 0.78, 0.64, 0.8), 2.5)
+		draw_circle(jump_center, 40.0, Color(0.08, 0.16, 0.14, 0.78 if jump_active else 0.48))
+		draw_arc(jump_center, 40.0, 0.0, TAU, 40, Color(0.45, 0.78, 0.64, 0.8), 2.5)
+		var font := ThemeDB.fallback_font
+		if font:
+			draw_string(font, sprint_center + Vector2(-25, 5), "RUN", HORIZONTAL_ALIGNMENT_CENTER, 50, 15, Color.WHITE)
+			draw_string(font, jump_center + Vector2(-28, 5), "JUMP", HORIZONTAL_ALIGNMENT_CENTER, 56, 15, Color.WHITE)
+			draw_string(font, Vector2(size.x * 0.58, size.y * 0.58), "DRAG TO LOOK", HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.34, 13, Color(1, 1, 1, 0.55))
+
 @export var move_speed := 6.0
 @export var sprint_speed := 9.0
 @export var look_sensitivity := 0.0022
@@ -8,6 +31,15 @@ var gravity := 18.0
 var camera_pivot: Node3D
 var camera: Camera3D
 var jump_was_down := false
+var touch_move := Vector2.ZERO
+var touch_sprint := false
+var touch_jump_requested := false
+var joystick_touch_id := -1
+var look_touch_id := -1
+var sprint_touch_id := -1
+var jump_touch_id := -1
+var last_look_pos := Vector2.ZERO
+var touch_hud: TouchHud
 
 func _ready() -> void:
 	add_to_group("player")
@@ -38,6 +70,72 @@ func _ready() -> void:
 	camera.near = 0.05
 	camera_pivot.add_child(camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if OS.has_feature("web") or OS.has_feature("mobile"):
+		var touch_layer := CanvasLayer.new()
+		touch_layer.name = "MobileTouchControls"
+		add_child(touch_layer)
+		touch_hud = TouchHud.new()
+		touch_hud.name = "TouchHud"
+		touch_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		touch_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		touch_layer.add_child(touch_hud)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var screen_size := get_viewport().get_visible_rect().size
+		if event.pressed:
+			if event.position.x < screen_size.x * 0.45 and event.position.y > screen_size.y * 0.52 and joystick_touch_id == -1:
+				joystick_touch_id = event.index
+				_update_touch_move(event.position, screen_size)
+			elif event.position.x > screen_size.x * 0.86 and event.position.y > screen_size.y * 0.70 and jump_touch_id == -1:
+				jump_touch_id = event.index
+				touch_jump_requested = true
+				if touch_hud:
+					touch_hud.jump_active = true
+					touch_hud.queue_redraw()
+			elif event.position.x > screen_size.x * 0.68 and event.position.y > screen_size.y * 0.70 and sprint_touch_id == -1:
+				sprint_touch_id = event.index
+				touch_sprint = true
+				if touch_hud:
+					touch_hud.sprint_active = true
+					touch_hud.queue_redraw()
+			elif event.position.x > screen_size.x * 0.48 and look_touch_id == -1:
+				look_touch_id = event.index
+				last_look_pos = event.position
+		else:
+			if event.index == joystick_touch_id:
+				joystick_touch_id = -1
+				touch_move = Vector2.ZERO
+				if touch_hud:
+					touch_hud.move_vector = Vector2.ZERO
+					touch_hud.queue_redraw()
+			elif event.index == look_touch_id:
+				look_touch_id = -1
+			elif event.index == sprint_touch_id:
+				sprint_touch_id = -1
+				touch_sprint = false
+				if touch_hud:
+					touch_hud.sprint_active = false
+					touch_hud.queue_redraw()
+			elif event.index == jump_touch_id:
+				jump_touch_id = -1
+				if touch_hud:
+					touch_hud.jump_active = false
+					touch_hud.queue_redraw()
+	elif event is InputEventScreenDrag:
+		var screen_size := get_viewport().get_visible_rect().size
+		if event.index == joystick_touch_id:
+			_update_touch_move(event.position, screen_size)
+		elif event.index == look_touch_id:
+			rotate_y(-event.relative.x * look_sensitivity)
+			camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - event.relative.y * look_sensitivity, deg_to_rad(-82.0), deg_to_rad(82.0))
+
+func _update_touch_move(position: Vector2, screen_size: Vector2) -> void:
+	var center := Vector2(screen_size.x * 0.17, screen_size.y * 0.78)
+	touch_move = ((position - center) / 66.0).limit_length(1.0)
+	if touch_hud:
+		touch_hud.move_vector = touch_move
+		touch_hud.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -49,11 +147,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _physics_process(delta: float) -> void:
-	var x_input := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	var z_input := float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+	var x_input := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)) + touch_move.x
+	var z_input := float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) + touch_move.y
 	var input_dir := Vector2(x_input, z_input).normalized()
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var current_speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) else move_speed
+	var current_speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) or touch_sprint else move_speed
 	velocity.x = direction.x * current_speed
 	velocity.z = direction.z * current_speed
 	if not is_on_floor():
@@ -64,4 +162,7 @@ func _physics_process(delta: float) -> void:
 	if jump_down and not jump_was_down and is_on_floor():
 		velocity.y = jump_velocity
 	jump_was_down = jump_down
+	if touch_jump_requested and is_on_floor():
+		velocity.y = jump_velocity
+	touch_jump_requested = false
 	move_and_slide()
