@@ -76,6 +76,15 @@ func _ensure_input_actions() -> void:
  var jump_button := InputEventJoypadButton.new()
  jump_button.button_index = JOY_BUTTON_A
  InputMap.action_add_event("jump", jump_button)
+ var sprint_button := InputEventJoypadButton.new()
+ sprint_button.button_index = JOY_BUTTON_LEFT_STICK
+ InputMap.action_add_event("sprint", sprint_button)
+ var knife_button := InputEventJoypadButton.new()
+ knife_button.button_index = JOY_BUTTON_LEFT_SHOULDER
+ InputMap.action_add_event("weapon_knife", knife_button)
+ var pistol_button := InputEventJoypadButton.new()
+ pistol_button.button_index = JOY_BUTTON_RIGHT_SHOULDER
+ InputMap.action_add_event("weapon_pistol", pistol_button)
  var attack_button := InputEventJoypadButton.new()
  attack_button.button_index = JOY_BUTTON_X
  InputMap.action_add_event("attack", attack_button)
@@ -175,25 +184,24 @@ func _build_hud() -> void:
  hud_label.add_theme_color_override("font_color", Color(0.84, 1.0, 0.91))
  hud_label.text = "HEALTH 100  ·  KNIFE"
  root.add_child(hud_label)
- if not DisplayServer.is_touchscreen_available():
-  return
- var pad := GridContainer.new()
- pad.columns = 3
- pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
- pad.position = Vector2(14, -166)
- pad.size = Vector2(194, 154)
- root.add_child(pad)
- for label in ["", "W", "", "A", "S", "D"]:
-  if label == "":
-   var spacer := Control.new()
-   spacer.custom_minimum_size = Vector2(58, 48)
-   pad.add_child(spacer)
-  else:
-   _make_hold_button(pad, label, {"W":"move_forward", "A":"move_left", "S":"move_back", "D":"move_right"}[label])
+ if DisplayServer.is_touchscreen_available():
+  var pad := GridContainer.new()
+  pad.columns = 3
+  pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+  pad.position = Vector2(14, -166)
+  pad.size = Vector2(194, 154)
+  root.add_child(pad)
+  for label in ["", "W", "", "A", "S", "D"]:
+   if label == "":
+    var spacer := Control.new()
+    spacer.custom_minimum_size = Vector2(58, 48)
+    pad.add_child(spacer)
+   else:
+    _make_hold_button(pad, label, {"W":"move_forward", "A":"move_left", "S":"move_back", "D":"move_right"}[label])
  var actions := VBoxContainer.new()
  actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
- actions.position = Vector2(-196, -174)
- actions.size = Vector2(180, 160)
+ actions.position = Vector2(-196, -220)
+ actions.size = Vector2(180, 208)
  actions.add_theme_constant_override("separation", 7)
  root.add_child(actions)
  var weapons := HBoxContainer.new()
@@ -216,6 +224,7 @@ func _build_hud() -> void:
  attack_button.pressed.connect(attack)
  actions.add_child(attack_button)
  _make_hold_button(actions, "JUMP", "jump")
+ _make_hold_button(actions, "SPRINT", "sprint")
 
 func set_weapon(mode: String) -> void:
  weapon_mode = mode
