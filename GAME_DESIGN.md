@@ -22,7 +22,7 @@ One large central island is surrounded by four outer islands placed in the diago
 Use realistic PBR materials and atmospheric depth with mobile-friendly rasterized rendering. Hardware ray tracing is not the mobile baseline. Prefer baked/static lighting, selective shadows, reflection probes, mesh LOD/HLOD, occlusion culling, instancing, texture atlases and streamed sectors. Target 60 FPS baseline; 90–100 FPS depends on device and requires real-device profiling.
 
 ## MMO architecture and status
-The intended game is an online persistent-world survival MMO with server-authoritative combat, inventory, loot, persistence, anti-cheat, proximity replication, zone servers and island handoff. Online infrastructure is not implemented yet. The current repository remains an early Godot prototype and has not been verified as a playable build.
+The intended game is an online persistent-world survival MMO with server-authoritative combat, inventory, loot, persistence, anti-cheat, proximity replication, zone servers and island handoff. Online infrastructure is not implemented yet. The current repository remains an early Godot prototype with a published Godot Web preview; online MMO infrastructure is not implemented.
 
 ## Performance rules
 - Frame budgets: 16.67 ms at 60 FPS, 11.11 ms at 90 FPS, 10 ms at 100 FPS.
@@ -41,7 +41,10 @@ The intended game is an online persistent-world survival MMO with server-authori
 
 
 ## gore_island implementation audit
-- The main scene loads `scripts/archipelago.gd`, so the five-island archipelago is the active world; `scripts/world.gd` is a legacy single-island scaffold and is not the main scene.
-- The island terrain and land bridges have concave collision generated from their meshes. Farm buildings and crash-site box props now also receive matching box collision through the shared `box()` helper.
-- Jump input is edge-triggered so holding Space no longer causes automatic repeated jumps after landing.
-- Still requiring in-game verification: bridge-to-shore transitions, terrain walkability, camera feel, mobile touch/controller input, and actual Android frame time. Headless validation alone cannot confirm these.
+- The main scene loads `scripts/archipelago.gd`; the five-island archipelago is the active world. The unused single-island scaffold was removed.
+- Island terrain and land bridges have concave mesh collision. Buildings, farmhouse roof sections, silo and solid box props have matching collision.
+- First-person input supports desktop mouse/keyboard and mobile virtual joystick, drag-look, sprint and jump. Holding Space no longer causes automatic repeated jumps after landing.
+- The invalid pine mesh class was replaced with a valid cylinder-based tree mesh. Strict CI checks now fail on GDScript parse/load errors.
+- Latest deployed web build source: `1cd46ee7fae3b3119d5016ccd2ae58bcda409c48`; build/deploy run #6 passed, and Godot validation run #16 passed.
+- Live preview: https://kaliwong800.github.io/GGame_creations_repository1/
+- Still requiring physical-device verification: actual Android touch feel, bridge-to-shore traversal, terrain walkability and frame time. Bluetooth controller input, first-person weapon arms, combat and online MMO services remain future work.
