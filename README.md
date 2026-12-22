@@ -16,7 +16,7 @@ A mobile-first 3D zombie-survival island prototype built with Godot 4.
 This remains a procedural prototype, not a finished MMO or AAA-quality world. The live browser build is available below. Physical Android visual/performance testing is still outstanding; first-person weapon arms/models, combat and online multiplayer remain unimplemented. Headless validation cannot prove on-device frame rate or final visual quality.
 
 ## Live browser build
-[Open the current gore_island island](https://kaliwong800.github.io/GGame_creations_repository1/). The deployed Godot Web export includes the five-island world and mobile touch controls. Current deployed source commit: `9ff2bbd1`; successful build/deploy run: [#10](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51066670596). Godot validation run [#19](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51066577168) passed.
+[Open the current gore_island island](https://kaliwong800.github.io/GGame_creations_repository1/). The deployed Godot Web export includes the five-island world and mobile touch controls. Current deployed source commit: `3cc9cec8`; successful build/deploy run: [#11](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51067074775). Godot validation run [#20](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51067074840) passed.
 
 ## Controls
 Desktop: WASD/arrow keys move, mouse looks, Shift sprints, Space jumps, Escape releases the mouse, and clicking recaptures it. Mobile: left virtual joystick moves, drag on the right side looks, and on-screen RUN/JUMP controls are provided. Bluetooth/gamepad: left stick moves, right stick looks, A/Cross jumps, and left shoulder or left-stick click sprints.
