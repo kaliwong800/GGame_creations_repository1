@@ -1,7 +1,7 @@
 {
-  "name": "GoreCreations Studio",
-  "short_name": "GoreCreations",
-  "description": "Local-first mobile 3D game creation studio",
+  "name": "gore_island Creator Studio",
+  "short_name": "gore_island",
+  "description": "Mobile-first 3D game creation studio for gore_island.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b1b14",
