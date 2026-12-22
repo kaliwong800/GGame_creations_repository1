@@ -1,6 +1,43 @@
-# GoreCreations deployment audit
+# gore_island — Build #26 Full Audit
 
-- Legacy Build 41/Build 46 dual publication has been replaced by AppBuilder One review publication.
-- The deployment workflow checks out `preview/gorecreations-appbuilder-one`, runs syntax checks, automated tests and Vite production build, then publishes three separate review paths.
-- Build 46 source remains on its own branch and is not overwritten or merged.
-- Product source integration is blocked pending user review of the three live previews.
+**Audit baseline:** Build #26, commit `a1bde5abaae433509aa097be63e96b0424fc8c95`.
+**Baseline evidence:** web build run [#51069720416](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720416) and Godot validation run [#51069720793](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720793), both successful.
+**Audit scope:** repository tree, root Creator Studio, Godot runtime, export workflow, design specification and prior project-state notes.
+
+## Baseline findings
+
+### Creator Studio
+- Root `index.html` loads the PlayCanvas creator shell.
+- `src/main.js`, `src/document.js`, `src/store.js`, `src/viewport.js` and `src/map.js` implement scene entities, local save/load, hierarchy, parent validation, transform editing, undo/redo, GLB import, map view and first-person inspection.
+- The editor's local PlayCanvas scene is not connected to the Godot runtime scene. This is a major integration gap.
+- The baseline had no functioning mascot tag simulation. The requested mascots are being added as two bounded characters behind the footer label, with explicit chase/flee state and tag handoffs.
+
+### Godot playable world
+- The active Godot scene creates a five-island archipelago: central city, NW farm starter area, NE future city, SW reserved island, and SE crash marsh.
+- Organic landforms, broad land bridges, terrain collision, city structures, farmhouse, crops, silo, crash wreck, water and atmospheric fog are procedural.
+- Farm forest already uses spatial chunks and MultiMesh LOD tiers; the improvement pass increases density and canopy variation while retaining chunked visibility ranges.
+- First-person keyboard/mouse, touch joystick/look, sprint and jump exist. Basic zombie AI and visual placeholders exist.
+- The current prototype does not yet contain complete combat, starter pistol/knife selection, interactive sliding barn doors, full survivor systems or online MMO services.
+
+### Build and deployment
+- Build #26's web export and Godot headless validation passed in their recorded Actions runs.
+- The improvement branch is based directly on Build #26, not the later repository `main` head.
+- The combined preview workflow is being updated to run Node syntax checks, automated tests, Vite production build, Godot import/startup and Godot web export, then publish Creator Studio at the Pages root and the playable game under `/game/`.
+
+## Improvement implementation status
+
+| Feature | Status |
+|---|---|
+| Canonical Build #26 lineage | Branch created directly from the exact commit |
+| Two mascots in Creator Studio | Added to footer markup and styling |
+| Mascots playing tag | Added deterministic chase/flee and role-swap simulation |
+| Mascot boundary protection | Hard-clamped positions plus clipped arena |
+| Mascot automated tests | Added; CI result pending |
+| More natural/dense farm trees | Source updated with more trees, radial branches and layered canopy |
+| More shrubs and ground cover | Source counts increased |
+| Combined Creator + Godot live preview | Workflow updated; deployment verification pending |
+| MMO, combat, inventory, doors, weapon selection | Not implemented |
+| Android FPS and touch validation | Not verified on physical device |
+
+## Verification gate
+No improvement is considered complete until the branch CI passes, both published URLs resolve to the new deployment, and the actual preview is visually checked. CI success alone does not establish mobile FPS or final AAA visual quality.
