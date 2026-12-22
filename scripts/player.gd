@@ -31,6 +31,7 @@ var gravity := 18.0
 var camera_pivot: Node3D
 var camera: Camera3D
 var jump_was_down := false
+var gamepad_jump_was_down := false
 var touch_move := Vector2.ZERO
 var touch_sprint := false
 var touch_jump_requested := false
@@ -147,12 +148,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func _apply_stick_deadzone(value: Vector2, deadzone: float = 0.18) -> Vector2:
+	var strength := value.length()
+	if strength <= deadzone:
+		return Vector2.ZERO
+	return value.normalized() * minf(1.0, (strength - deadzone) / (1.0 - deadzone))
+
 func _physics_process(delta: float) -> void:
-	var x_input := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)) + touch_move.x
-	var z_input := float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) + touch_move.y
+	var gamepad_move := Vector2.ZERO
+	var gamepad_look := Vector2.ZERO
+	var gamepad_sprint := false
+	var gamepad_jump_down := false
+	var connected_pads := Input.get_connected_joypads()
+	if not connected_pads.is_empty():
+		var pad_id: int = connected_pads[0]
+		gamepad_move = _apply_stick_deadzone(Vector2(Input.get_joy_axis(pad_id, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad_id, JOY_AXIS_LEFT_Y)))
+		gamepad_look = _apply_stick_deadzone(Vector2(Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_Y)))
+		gamepad_sprint = Input.is_joy_button_pressed(pad_id, JOY_BUTTON_LEFT_SHOULDER) or Input.is_joy_button_pressed(pad_id, JOY_BUTTON_LEFT_STICK)
+		gamepad_jump_down = Input.is_joy_button_pressed(pad_id, JOY_BUTTON_A)
+		if gamepad_look != Vector2.ZERO:
+			rotate_y(-gamepad_look.x * 2.4 * delta)
+			camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - gamepad_look.y * 2.0 * delta, deg_to_rad(-82.0), deg_to_rad(82.0))
+	var x_input := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)) + touch_move.x + gamepad_move.x
+	var z_input := float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) + touch_move.y + gamepad_move.y
 	var input_dir := Vector2(x_input, z_input).normalized()
 	var direction := (global_transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	var current_speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) or touch_sprint else move_speed
+	var current_speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) or touch_sprint or gamepad_sprint else move_speed
 	velocity.x = direction.x * current_speed
 	velocity.z = direction.z * current_speed
 	if not is_on_floor():
@@ -163,6 +184,9 @@ func _physics_process(delta: float) -> void:
 	if jump_down and not jump_was_down and is_on_floor():
 		velocity.y = jump_velocity
 	jump_was_down = jump_down
+	if gamepad_jump_down and not gamepad_jump_was_down and is_on_floor():
+		velocity.y = jump_velocity
+	gamepad_jump_was_down = gamepad_jump_down
 	if touch_jump_requested and is_on_floor():
 		velocity.y = jump_velocity
 	touch_jump_requested = false
