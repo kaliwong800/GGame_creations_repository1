@@ -1,4 +1,4 @@
-name: Validate Islandfall Godot build
+name: Validate gore_island Godot build
 
 on:
   push:
