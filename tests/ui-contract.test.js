@@ -123,3 +123,25 @@ test('project import/export and the integrated Godot web build remain wired',()=
  assert.match(workflow,/npm run build/);
  assert.match(workflow,/--export-release "Web" build\/site\/game\/index\.html/);
 });
+
+test('four top tabs have distinct creator, map, first-person and immersive game modes',()=>{
+ const html=read('../index.html'),main=read('../src/main.js'),css=read('../src/style.css');
+ for(const view of ['creator','map','inspect','game'])assert.match(html,new RegExp('data-view="'+view+'"'));
+ assert.match(main,/dataset\.mode=view==='game'\?'play':'first-person'/);
+ assert.match(main,/mapReturnView=activeView/);
+ assert.match(main,/gameMiniMapButton/);
+ assert.match(css,/\.game-view\[data-mode="play"\] \.game-head\{display:none\}/);
+});
+test('tag players stay in the unused header gap and hide when the gap is too narrow',()=>{
+ const main=read('../src/main.js');
+ assert.match(main,/brand\.right\+14/);
+ assert.match(main,/actions\.left-14/);
+ assert.match(main,/R-L<54/);
+});
+test('playable screen keeps a clickable live minimap above the embedded game',()=>{
+ const html=read('../index.html'),main=read('../src/main.js');
+ assert.match(html,/id="gameMiniMap"/);
+ assert.match(html,/id="gameMiniMapButton"/);
+ assert.match(html,/id="gameFrame"/);
+ assert.match(main,/map\?\.setPlayerPosition\(d\.x,d\.z,d\.yaw\)/);
+});

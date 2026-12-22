@@ -18,7 +18,31 @@ bindVector('pos','position');bindVector('rot','rotation');bindVector('scale','sc
 $('#exportProject').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(model.serialize(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gore_island-project.json';a.click();URL.revokeObjectURL(url);});$('#importProject').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const p=JSON.parse(await f.text());if(!(['GoreIslandCreatorProject','GoreCreationsAppBuilderOneProject','IslandfallCreatorProject'].includes(p.format))||![1,2].includes(p.version))throw new Error('Unsupported project format.');model.replace(p.entities);status('PROJECT IMPORTED');}catch(err){alert('Import failed: '+err.message);}e.target.value='';});
 $('#gameReload').addEventListener('click',()=>{const frame=$('#gameFrame');frame.src=frame.dataset.gameSrc+'?refresh='+Date.now();});
 let activeView='creator',mapReturnView='creator';
-function switchView(view){if(view==='map'&&activeView!=='map')mapReturnView=activeView;const gameScreen=view==='inspect'||view==='game';$('#creatorView').hidden=view!=='creator';$('#mapView').hidden=view!=='map';$('#inspectView').hidden=true;$('#gameView').hidden=!gameScreen;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));viewport.exitFirstPerson();$('.left-panel').classList.remove('mobile-open');$('.inspector').classList.remove('mobile-open');if(view==='creator')viewport.resize();if(view==='map')map?.update();if(gameScreen){$('#gameEyebrow').textContent=view==='inspect'?'GORE_ISLAND / FIRST-PERSON':'GORE_ISLAND / PLAYABLE BUILD';$('#gameTitle').textContent=view==='inspect'?'First-person exploration':'Playable world';const frame=$('#gameFrame');if(frame.getAttribute('src')==='about:blank')frame.src=frame.dataset.gameSrc;}activeView=view;}
+function switchView(view){
+ if(!['creator','map','inspect','game'].includes(view))return;
+ if(view==='map'&&activeView!=='map')mapReturnView=activeView;
+ const gameScreen=view==='inspect'||view==='game';
+ $('#creatorView').hidden=view!=='creator';
+ $('#mapView').hidden=view!=='map';
+ $('#inspectView').hidden=true;
+ $('#gameView').hidden=!gameScreen;
+ $('#gameView').dataset.mode=view==='game'?'play':'first-person';
+ document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+ viewport.exitFirstPerson();
+ $('.left-panel').classList.remove('mobile-open');
+ $('.inspector').classList.remove('mobile-open');
+ if(view==='creator')viewport.resize();
+ if(view==='map')map?.update();
+ if(gameScreen){
+  const immersive=view==='game';
+  $('#gameEyebrow').textContent=immersive?'GORE_ISLAND / PLAYABLE BUILD':'GORE_ISLAND / FIRST-PERSON';
+  $('#gameTitle').textContent=immersive?'Explore the full island':'First-person exploration';
+  $('#gameDescription').textContent=immersive?'WASD / touch controls / Bluetooth controller · tap the minimap to open the live world map.':'Walk the full island world · movement pad bottom-left · drag or mouse to look · X / USE opens nearby barns.';
+  const frame=$('#gameFrame');
+  if(frame.getAttribute('src')==='about:blank')frame.src=frame.dataset.gameSrc;
+ }
+ activeView=view;
+}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));$('#mapQuick').addEventListener('click',()=>switchView('map'));$('#miniMapButton').addEventListener('click',()=>switchView('map'));$('#gameMiniMapButton').addEventListener('click',()=>switchView('map'));$('#mapClose').addEventListener('click',()=>switchView(mapReturnView));$('#inspectBack').addEventListener('click',()=>switchView('creator'));$('#toggleOutliner').addEventListener('click',()=>{$('.left-panel').classList.toggle('mobile-open');$('.inspector').classList.remove('mobile-open');});$('#toggleInspector').addEventListener('click',()=>{$('.inspector').classList.toggle('mobile-open');$('.left-panel').classList.remove('mobile-open');});
 document.querySelectorAll('[data-move]').forEach(b=>{const move=b.dataset.move,start=e=>{e.preventDefault();viewport.setMoveInput(move,true);},stop=()=>viewport.setMoveInput(move,false);b.addEventListener('pointerdown',start);b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('pointerleave',stop);});
 window.addEventListener('message',event=>{const frame=$('#gameFrame');if(event.source!==frame.contentWindow||event.origin!==location.origin)return;const d=event.data;if(d?.type!=='gore_island_player'||![d.x,d.z,d.yaw].every(Number.isFinite))return;map?.setPlayerPosition(d.x,d.z,d.yaw);});
@@ -33,7 +57,7 @@ function startAeroMascots(){
  const actors=palette.map((p,i)=>{const el=document.createElement('div');el.className='aero-mascot '+p.name;el.innerHTML=svg(p,i);layer.append(el);return{el,s:0,initialized:false};});
  const wave=document.createElement('div');wave.className='aero-wave-mascot';wave.innerHTML=svg(palette[0],3);document.body.append(wave);
  let track=null,tagger=0,runner=1,direction=1,cooldown=0,last=performance.now(),lastMeasure=0,raf=0;
- const measure=()=>{const a=top.getBoundingClientRect(),w=innerWidth,padX=Math.min(24,Math.max(18,w*.03)),midY=a.top+a.height*.5,halfTrack=Math.min(4,a.height*.08);const L=padX,R=Math.max(L+80,w-padX),T=midY-halfTrack,B=midY+halfTrack,radius=Math.min(5,(R-L)*.012);track=[{x:L+radius,y:T},{x:R-radius,y:T},{x:R,y:T+radius},{x:R,y:B-radius},{x:R-radius,y:B},{x:L+radius,y:B},{x:L,y:B-radius},{x:L,y:T+radius}];let total=0;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];p.start=total;p.len=Math.hypot(q.x-p.x,q.y-p.y);total+=p.len;}track.total=total;actors.forEach((actor,i)=>{if(!actor.initialized){actor.s=total*(.12+i*.29);actor.initialized=true;}else actor.s=((actor.s%total)+total)%total;});};
+ const measure=()=>{const a=top.getBoundingClientRect(),brand=$('.brand').getBoundingClientRect(),actions=$('.top-actions').getBoundingClientRect(),midY=a.top+a.height*.5,L=brand.right+14,R=actions.left-14;track=[];if(R-L<54){actors.forEach(actor=>actor.el.style.display='none');return;}actors.forEach(actor=>actor.el.style.display='block');track=[{x:L,y:midY},{x:R,y:midY}];let total=0;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];p.start=total;p.len=Math.hypot(q.x-p.x,q.y-p.y);total+=p.len;}track.total=total;actors.forEach((actor,i)=>{if(!actor.initialized){actor.s=total*(.12+i*.29);actor.initialized=true;}else actor.s=((actor.s%total)+total)%total;});};
  const point=s=>{const d=((s%track.total)+track.total)%track.total;for(let i=0;i<track.length;i++){const p=track[i],q=track[(i+1)%track.length];if(d<=p.start+p.len){const t=p.len?(d-p.start)/p.len:0;return{x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,dx:q.x-p.x,dy:q.y-p.y};}}return{x:track[0].x,y:track[0].y,dx:1,dy:0};};
  const forwardGap=()=>((actors[runner].s-actors[tagger].s)*direction%track.total+track.total)%track.total;
  const render=now=>{if(document.hidden){raf=0;return;}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!track||now-lastMeasure>500){measure();lastMeasure=now;}if(now>cooldown&&forwardGap()<27){const oldTagger=tagger;tagger=runner;runner=oldTagger;direction*=-1;cooldown=now+1250;const tagged=actors[tagger].el;tagged.classList.remove('tag-flash');void tagged.offsetWidth;tagged.classList.add('tag-flash');setTimeout(()=>tagged.classList.remove('tag-flash'),720);}actors.forEach((actor,i)=>{const pace=i===tagger?43+3*Math.sin(now/520):i===runner?27+2*Math.sin(now/410):(Math.sin(now/1500+i*2)>.35?6:0);actor.s+=pace*direction*dt;const p=point(actor.s),bob=Math.sin(now/300+i*2.1)*(i===2?1:1.8);actor.el.style.left=p.x+'px';actor.el.style.top=(p.y+bob)+'px';const facing=(Math.abs(p.dx)>Math.abs(p.dy)?p.dx:p.dy)*direction;actor.el.style.setProperty('--facing',facing<0?'scaleX(-1)':'scaleX(1)');actor.el.classList.toggle('is-it',i===tagger);actor.el.classList.toggle('is-chasing',i===tagger);actor.el.classList.toggle('is-fleeing',i===runner);actor.el.classList.toggle('is-running',i===tagger||i===runner);actor.el.classList.toggle('is-resting',i!==tagger&&i!==runner);});raf=requestAnimationFrame(render);};

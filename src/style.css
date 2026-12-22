@@ -436,3 +436,22 @@ button:not(.danger):not(.menu-tab):not(.mini-map-button):hover{
 .aero-mascot .aero-leg{stroke-width:7}
 .aero-mascot.is-chasing{filter:drop-shadow(0 2px 3px #00140d99) drop-shadow(0 0 7px currentColor)}
 .aero-mascot.is-it::after{font-size:6px;top:-6px}
+
+/* Four-view navigation: first-person is the live framed world; Play Game is immersive. */
+.game-view[data-mode="play"]{height:calc(100% - 145px);padding:5px;gap:0}
+.game-view[data-mode="play"] .game-head{display:none}
+.game-view[data-mode="play"] .game-stage{flex:1;min-height:0;border-radius:12px}
+.game-view[data-mode="first-person"] .game-stage{flex:1;min-height:0}
+.game-view[data-mode="first-person"] .game-head{flex:none}
+@media(max-width:700px){
+ .game-view[data-mode="play"]{height:calc(100% - 119px);padding:4px}
+ .game-view[data-mode="play"] .game-stage{border-radius:9px}
+ .game-view[data-mode="first-person"]{height:calc(100% - 119px)}
+}
+/* Tag actors use only the empty gap between brand and action controls.
+   Their vector-glass bodies never cross borders, tabs, labels or buttons. */
+.aero-mascot-layer{z-index:2;overflow:hidden}
+.aero-mascot{width:clamp(17px,2.2vw,27px);height:clamp(21px,2.8vw,33px);opacity:.92;filter:drop-shadow(0 2px 3px #00140d88) drop-shadow(0 0 7px currentColor);image-rendering:auto}
+.aero-mascot svg{shape-rendering:geometricPrecision;overflow:visible}
+.aero-mascot.is-chasing{filter:drop-shadow(0 2px 3px #00140d88) drop-shadow(0 0 10px #a6ff69)}
+.aero-mascot.is-fleeing{filter:drop-shadow(0 2px 3px #00140d88) drop-shadow(0 0 9px #73dcff)}
