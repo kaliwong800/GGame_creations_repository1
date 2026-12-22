@@ -36,16 +36,16 @@ func _spawn_progression_zombies() -> void:
 		var tech := CharacterBody3D.new()
 		tech.name = "TechZombie_Level15_%02d" % i
 		tech.set_script(TECH_ZOMBIE_SCRIPT)
-		var angle := TAU * float(i) / 12.0
+		var tech_angle := TAU * float(i) / 12.0
 		var radius := rng.randf_range(25.0, 54.0)
-		tech.position = Vector3(cos(angle) * radius, 1, sin(angle) * radius)
+		tech.position = Vector3(cos(tech_angle) * radius, 1, sin(tech_angle) * radius)
 		add_child(tech)
 	for i in range(8):
 		var tech := CharacterBody3D.new()
 		tech.name = "FutureTechZombie_Level15_%02d" % i
 		tech.set_script(TECH_ZOMBIE_SCRIPT)
-		var angle := TAU * float(i) / 8.0
-		tech.position = FUTURE + Vector3(cos(angle) * 34.0, 1, sin(angle) * 29.0)
+		var future_angle := TAU * float(i) / 8.0
+		tech.position = FUTURE + Vector3(cos(future_angle) * 34.0, 1, sin(future_angle) * 29.0)
 		add_child(tech)
 
 func environment_setup() -> void:
