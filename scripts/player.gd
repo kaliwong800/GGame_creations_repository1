@@ -52,14 +52,14 @@ func _ready() -> void:
  Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _ensure_input_actions() -> void:
- var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "jump": KEY_SPACE, "sprint": KEY_SHIFT, "weapon_knife": KEY_1, "weapon_pistol": KEY_2}
+ var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "jump": KEY_SPACE, "sprint": KEY_SHIFT, "weapon_knife": KEY_1, "weapon_pistol": KEY_2, "interact": KEY_E}
  for action in keys:
   if not InputMap.has_action(action):
    InputMap.add_action(action, 0.2)
   var key_event := InputEventKey.new()
   key_event.physical_keycode = keys[action]
   InputMap.action_add_event(action, key_event)
- for action in ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "attack"]:
+ for action in ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "attack", "interact"]:
   if not InputMap.has_action(action):
    InputMap.add_action(action, 0.2)
  var axes := [
@@ -86,8 +86,11 @@ func _ensure_input_actions() -> void:
  pistol_button.button_index = JOY_BUTTON_RIGHT_SHOULDER
  InputMap.action_add_event("weapon_pistol", pistol_button)
  var attack_button := InputEventJoypadButton.new()
- attack_button.button_index = JOY_BUTTON_X
+ attack_button.button_index = JOY_BUTTON_B
  InputMap.action_add_event("attack", attack_button)
+ var interact_button := InputEventJoypadButton.new()
+ interact_button.button_index = JOY_BUTTON_X
+ InputMap.action_add_event("interact", interact_button)
  var fire_mouse := InputEventMouseButton.new()
  fire_mouse.button_index = MOUSE_BUTTON_LEFT
  InputMap.action_add_event("attack", fire_mouse)
@@ -225,6 +228,7 @@ func _build_hud() -> void:
  actions.add_child(attack_button)
  _make_hold_button(actions, "JUMP", "jump")
  _make_hold_button(actions, "SPRINT", "sprint")
+ _make_hold_button(actions, "USE / DOOR", "interact")
 
 func set_weapon(mode: String) -> void:
  weapon_mode = mode
