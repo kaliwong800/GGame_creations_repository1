@@ -60,3 +60,5 @@ test('preview routes use separate local project namespaces',()=>{const store=rea
 
 test('three review builds have distinct camera starts and relative asset paths',()=>{const main=read('../src/main.js');const html=read('../index.html');const pkg=JSON.parse(read('../package.json'));assert.match(main,/reviewMode==='archipelago'\?\[0,0,0\]:reviewMode==='farm-island'\?\[-145,0,-125\]/);assert.match(main,/reviewMode==='creator-shell'\?150/);assert.match(html,/src="\.\/src\/main\.js"/);assert.match(pkg.scripts.build,/--base=\.\//);});
 test('new review build invalidates old offline editor shell',()=>{const sw=read('../public/sw.js');assert.match(sw,/gorecreations-appbuilder-one-v4/);});
+
+test('GitHub Pages repository prefix does not break review-mode detection or storage isolation',()=>{const main=read('../src/main.js');const store=read('../src/store.js');assert.match(main,/location\.pathname\.split\('\/'\)\.filter\(Boolean\)\.at\(-1\)/);assert.match(store,/pathname\.split\('\/'\)\.filter\(Boolean\)\.at\(-1\)/);});
