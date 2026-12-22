@@ -86,7 +86,7 @@ func archipelago() -> void:
 	water.material_override = wm
 	add_child(water)
 	blob("CentralCityIsland", Vector3.ZERO, 86, 72, 1)
-	blob("FarmTownIsland", FARM, 61, 47, 2)
+	blob("FarmTownIsland", FARM, 122, 94, 2)
 	blob("FutureCityIsland", FUTURE, 58, 46, 3)
 	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 55, 48, 4)
 	blob("CrashMarshIsland", MARSH, 67, 52, 5)
