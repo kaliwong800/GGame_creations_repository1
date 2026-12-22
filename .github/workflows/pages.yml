@@ -1,7 +1,6 @@
 name: Rebuild Build 46 beside preserved Build 41
 on:
-  push:
-    branches: [preview/build46-isolated]
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write
