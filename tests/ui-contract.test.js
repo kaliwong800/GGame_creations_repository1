@@ -9,7 +9,7 @@ test('Build 46 presents one four-tab Creator, Map, First-Person and Play Game wo
  for(const view of ['creator','map','inspect','game'])assert.ok(html.includes('data-view="'+view+'"'));
  for(const id of ['creatorView','mapView','inspectView','gameView','worldMap','gameFrame'])assert.ok(html.includes('id="'+id+'"'));
  assert.match(main,/function switchView\(view\)/);
- assert.match(main,/activeView='creator',mapReturnView='creator'/);
+ assert.match(main,/activeView='creator',mapReturnView='creator'/);\n assert.match(main,/const gameScreen=view==='inspect'\\|\\|view==='game'/);
  assert.match(main,/switchView\(mapReturnView\)/);
 });
 
@@ -31,7 +31,7 @@ test('the live map reflects the actual five-island world and player location',()
  assert.match(map,/setPlayerPosition\(x,z,yaw\)/);
  assert.match(map,/drawPlayer/);
  assert.match(main,/d\?\.type!=='gore_island_player'/);
- assert.match(world,/land_bridge\(Vector3\.ZERO, FARM/);
+ assert.match(world,/land_bridge\(Vector3\.ZERO, FARM/);\n assert.match(world,/blob\\(\"FarmTownIsland\", FARM, 122, 94/);
  assert.equal((world.match(/land_bridge\(Vector3\.ZERO,/g)||[]).length,4);
 });
 
