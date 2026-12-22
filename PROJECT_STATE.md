@@ -42,3 +42,10 @@
 - Created protected rollback branch `backup/build46-pre-game-integration` at the pre-game-integration Build 46 source commit.
 - Added two functional sliding barn structures; controller X or the on-screen USE / DOOR control opens the nearest doors.
 - Expanded the creator's farm island to 264×224 units (four times the previous footprint area) while retaining the mobile renderable-actor budget test.
+
+## World and gameplay polish
+- The farm starter is four times the previous footprint area, with two red barns, a cutaway white farmhouse, antique rifle/flag details, silo, windmill, corn rows and dense perimeter forest.
+- Barn doors slide open when the player uses controller X, keyboard E or the on-screen USE / DOOR control near a barn.
+- The first-person starter now has knife/pistol selection, attacks, player health and respawn, touch movement/look, and Bluetooth gamepad movement/jump/sprint/weapon bindings.
+- Enemy tiers now include farm walkers, bridge mutants, marsh horde spawns and emissive level-15 tech zombies around the city.
+- These are foundational playable systems, not a completed MMO: server-authoritative multiplayer, inventory, quests, crafting, progression save data and final AAA art remain future work.
