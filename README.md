@@ -1,36 +1,35 @@
-# Islandfall: Undead Shores
+# GoreCreations AppBuilder One
 
-A mobile-first 3D zombie-survival island MMO prototype built with Godot 4.
+GoreCreations AppBuilder One is a mobile-first, local-first 3D world-authoring workbench. It is the creator application; **Islandfall: Undead Shores** is the game world being authored inside it.
 
-## Current status
-The repository now contains the first Godot project and a basic offline vertical-slice scaffold:
-- Mobile renderer configuration.
-- Procedurally generated starter island and ocean.
-- Futuristic skyline with varied-height towers.
-- Third-person keyboard/mouse movement and camera.
-- Basic pursuing infected.
-- Performance and multiplayer direction in [GAME_DESIGN.md](GAME_DESIGN.md).
+## Current creator capabilities
+- PlayCanvas WebGPU/WebGL2 3D viewport with touch orbit, pinch zoom, selection, transform gizmos and first-person scene inspection.
+- Hierarchy, nested groups, transform editing, visibility, duplicate/delete, undo/redo and local project save/import/export.
+- GLB model import and reusable procedural prefab library.
+- Five organic island heightfields and four broad land connections in the Islandfall starter scene.
+- Terrain raise/lower sculpting and foliage painting with persistent project data and undoable strokes.
+- Editable base color, roughness and metalness.
+- Distinct review routes with isolated local project storage.
 
-This is an early prototype scaffold, not a finished game or an online MMO. It has not yet been run or profiled on a physical Android device. The 60 FPS baseline and 90–100 FPS high-refresh goal must be measured on named target phones before they can be promised.
+## Review routes
+- `/review/creator-shell/` — full studio shell and creator tools.
+- `/review/farm-island/` — farm starter area and asset placement.
+- `/review/archipelago/` — five-island world overview.
 
-## Open the project
-Open this repository in Godot 4.4 or newer and import the folder containing `project.godot`. The main scene is `scenes/world.tscn`.
+The root deployment remains the previously released baseline while these candidate routes are reviewed. Product changes are not merged into the deployment baseline until the user approves the preview.
 
-Desktop prototype controls: WASD/arrow keys to move, mouse to look, Space to jump, Escape to release the mouse.
+## Game prototype scope
+The separate Godot project in `project.godot` is an early offline prototype scaffold, not a finished playable MMO. It still needs mobile input, gameplay systems, collision/streaming validation, licensed art assets, and device profiling. Do not describe the current creator or prototype as a finished MMO.
 
-## Visual and performance approach
-The mobile renderer is selected by default. The project is designed around PBR materials, selective shadows, LOD/HLOD, sector streaming, instancing and limited active AI. Hardware ray tracing is not enabled as a default mobile feature; use rasterized lighting and reflection probes for a more reliable frame budget.
+## Development
+Requires Node.js 22 or newer.
 
-## Free reference assets
-- [Poly Haven](https://polyhaven.com/) — CC0 HDRIs, PBR textures and models.
-- [Quaternius](https://quaternius.com/) — free game-ready packs; check each pack's included license.
-- [Godot 3D performance guide](https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html).
-- [Android Game Development Kit](https://developer.android.com/games/agdk/get-agdk) — profiling and frame-pacing tools.
+```sh
+npm install
+npm run check
+npm test
+npm run build
+```
 
-## Important next milestones
-1. Validate/import the project in Godot and fix any engine-version issues.
-2. Add mobile touch controls and a proper HUD.
-3. Replace placeholder geometry with optimized, licensed environment/character assets.
-4. Add combat, loot, crafting, survival needs and persistence.
-5. Build island streaming and a server-authoritative multiplayer backend.
-6. Profile on real Android devices and tune per-device graphics tiers.
+## Performance and licensing
+The editor uses PlayCanvas and targets mobile-compatible rasterized rendering. 60 FPS is a profiling goal, not a verified promise. The game direction favors PBR materials, selective shadows, instancing, LOD/HLOD and sector streaming; test on actual Android devices before claiming frame-rate targets.
