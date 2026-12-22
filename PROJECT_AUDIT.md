@@ -36,3 +36,9 @@
 - First-Person remains a scene-inspection mode; full combat/survival gameplay, authoritative MMO networking, server persistence and full collision runtime are not implemented.
 - The editor's procedural prefabs are functional authoring assets, not final photorealistic licensed art.
 - Sustained 60+ FPS on the target Android phone still requires device profiling.
+
+## Playable game integration
+- Added a Play Game top tab with a lazy-loaded, same-origin Godot Web export inside Creator Studio.
+- Added a Godot Web export preset and a unified Pages workflow that validates the editor, imports/starts Godot headlessly, exports the playable game and deploys both at one site root.
+- Replaced the unsupported ConeMesh pine generator with CylinderMesh configured as a tapered cone.
+- Added first-person player camera, touch look, mobile directional controls, gamepad movement, sprint/jump, knife/pistol selection, hitscan attacks, player health/respawn and zombie health/attacks.
