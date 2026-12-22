@@ -418,3 +418,21 @@ button:not(.danger):not(.menu-tab):not(.mini-map-button):hover{
 .game-view{height:calc(100% - 145px);padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;min-height:0;background:radial-gradient(ellipse at 50% 0%,#11634f,#062e27 58%,#031713)}
 .game-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px}.game-head h1{font-size:20px;margin:4px 0;color:#effff8}.game-head p{font-size:10px;color:#a9d7c4;margin:0;line-height:1.45}.game-actions{display:flex;align-items:center;gap:10px}.game-stage{position:relative;flex:1;min-height:0;border:2px solid #51d8b4;border-radius:15px;overflow:hidden;background:#061c17;box-shadow:inset 0 2px 0 #dfffff33,0 0 0 1px #003b31,0 12px 30px #001b16aa}.game-stage iframe{width:100%;height:100%;display:block;border:0;background:#071d19}
 @media(max-width:700px){.game-view{height:calc(100% - 145px);padding:8px;gap:7px}.game-head{align-items:flex-start}.game-head h1{font-size:15px}.game-head p{max-width:240px;line-height:1.4}.game-actions{flex-direction:column;align-items:flex-end;gap:5px}.game-actions .inspect-live{font-size:7px}.game-stage{border-radius:10px}.main-menu{gap:4px}.menu-tab{padding:8px 10px;font-size:9px}}
+
+/* Integrated game HUD: live glass minimap, while the in-game D-pad stays bottom-left. */
+.game-mini-map{position:absolute;z-index:6;top:12px;right:12px;width:112px;height:132px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid rgba(188,255,236,.76);border-radius:15px;background:linear-gradient(145deg,rgba(190,255,238,.34),rgba(24,133,115,.25) 42%,rgba(3,35,34,.82));box-shadow:inset 0 1px 2px #fff9,inset 0 -8px 18px #3ee7c41a,0 8px 22px #001b1acc,0 0 18px #69f0c34a;backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);}
+.game-mini-map::after{content:"";position:absolute;inset:4px;border:1px solid #eaffff30;border-radius:11px;pointer-events:none}
+.game-mini-map canvas{width:98px;height:98px;border-radius:50%;box-shadow:inset 0 0 10px #aaffed44,0 0 18px #65efc044}
+.game-mini-map span{font-size:8px;font-weight:900;letter-spacing:.12em;color:#edfff8;text-shadow:0 1px 5px #001b16}
+.game-mini-map b{color:#baffea}
+.game-mini-map:focus-visible{outline:2px solid #eafff8;outline-offset:3px}
+@media(max-width:700px){.game-mini-map{top:7px;right:7px;width:82px;height:99px;padding:4px;border-radius:11px;gap:2px}.game-mini-map canvas{width:68px;height:68px}.game-mini-map span{font-size:6px}.game-head p{max-width:calc(100vw - 145px)}}
+/* Tag players are small, smooth vector-glass characters on a safe inset track.
+   They sit above the glass background but below every header label and control. */
+.aero-mascot-layer{z-index:2}
+.aero-mascot{width:clamp(22px,2.55vw,31px);height:clamp(26px,3.2vw,38px);opacity:.9;filter:drop-shadow(0 2px 3px #00140d99) drop-shadow(0 0 5px currentColor);image-rendering:auto}
+.aero-mascot svg{shape-rendering:geometricPrecision;overflow:visible}
+.aero-mascot .aero-arm{stroke-width:7}
+.aero-mascot .aero-leg{stroke-width:7}
+.aero-mascot.is-chasing{filter:drop-shadow(0 2px 3px #00140d99) drop-shadow(0 0 7px currentColor)}
+.aero-mascot.is-it::after{font-size:6px;top:-6px}
