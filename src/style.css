@@ -455,3 +455,7 @@ button:not(.danger):not(.menu-tab):not(.mini-map-button):hover{
 .aero-mascot svg{shape-rendering:geometricPrecision;overflow:visible}
 .aero-mascot.is-chasing{filter:drop-shadow(0 2px 3px #00140d88) drop-shadow(0 0 10px #a6ff69)}
 .aero-mascot.is-fleeing{filter:drop-shadow(0 2px 3px #00140d88) drop-shadow(0 0 9px #73dcff)}
+
+/* The fallback mascot lane sits above the footer glass, below its controls and labels. */
+.bottom-bar{position:relative;z-index:auto}
+.bottom-bar>*{position:relative;z-index:4}

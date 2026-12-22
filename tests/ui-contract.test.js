@@ -152,3 +152,9 @@ test('tag mascots fall back to the empty footer lane on narrow mobile headers',(
  assert.match(main,/status\.left-10/);
  assert.match(main,/resize\.observe\(bottom\)/);
 });
+
+test('footer fallback keeps the tag-player lane behind footer controls and labels',()=>{
+ const css=read('../src/style.css');
+ assert.match(css,/\.bottom-bar\{position:relative;z-index:auto\}/);
+ assert.match(css,/\.bottom-bar>\*\{position:relative;z-index:4\}/);
+});
