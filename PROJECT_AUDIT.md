@@ -39,3 +39,6 @@ Every update must pass syntax checks, automated tests and production build. Depl
 ## Mobile editing audit
 - Undo and redo were hidden by the narrow-screen inspector layout. Moved both controls into the always-visible bottom toolbar and added a regression test.
 - Terrain brush controls now span the inspector grid at tablet widths.
+
+## Release cache audit
+- The previous service-worker cache version could continue serving old JavaScript modules after the terrain and UI updates. Bumped the cache namespace to v3 and added a regression test so installed mobile clients refresh the current editor assets.
