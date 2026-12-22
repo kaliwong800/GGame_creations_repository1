@@ -10,3 +10,5 @@
 - Deployment workflow cache configuration corrected: this app has no committed package-lock.json, so CI now installs without a nonexistent cache key.
 
 - Review CI rerun after correcting the two regression assertions found in the first test pass.
+
+- Review routing now detects the final path segment so GitHub Pages repository prefixes do not disable the three distinct camera previews or their separate local storage.
