@@ -12,7 +12,7 @@ test('Build 46 editor environment includes sky, ground texture and distant scene
  assert.match(viewport, /Distant Island Ridge[\s\S]*?setLocalPosition\(Math\.cos\(angle\)\*radius,-7\+/);
 });
 
-test('GoreCreations is the creator identity while Islandfall remains the world label', () => {
+test('gore_island Creator Studio uses one consistent product identity', () => {
  const html = read('../index.html');
  const manifest = read('../public/manifest.webmanifest');
  assert.match(html, /<title>gore_island Creator Studio<\/title>/);
