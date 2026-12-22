@@ -151,67 +151,67 @@ func farm_town() -> void:
 	dense_farm_forest()
 
 func _process(delta: float) -> void:
- var player := get_tree().get_first_node_in_group("player")
- if player != null and InputMap.has_action("interact") and Input.is_action_just_pressed("interact"):
-  _toggle_nearest_barn(player)
- for doors in barn_doors:
-  var offset := 5.5 if doors["open"] else 1.85
-  var left: StaticBody3D = doors["left"]
-  var right: StaticBody3D = doors["right"]
-  left.position.x = move_toward(left.position.x, -offset, delta * 6.0)
-  right.position.x = move_toward(right.position.x, offset, delta * 6.0)
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null and InputMap.has_action("interact") and Input.is_action_just_pressed("interact"):
+		_toggle_nearest_barn(player)
+	for doors in barn_doors:
+		var offset := 5.5 if doors["open"] else 1.85
+		var left: StaticBody3D = doors["left"]
+		var right: StaticBody3D = doors["right"]
+		left.position.x = move_toward(left.position.x, -offset, delta * 6.0)
+		right.position.x = move_toward(right.position.x, offset, delta * 6.0)
 
 func _toggle_nearest_barn(player: Node3D) -> void:
- var best_index := -1
- var best_distance := 7.0
- for i in range(barn_doors.size()):
-  var root: Node3D = barn_doors[i]["root"]
-  var distance := player.global_position.distance_to(root.global_position)
-  if distance < best_distance:
-   best_distance = distance
-   best_index = i
- if best_index >= 0:
-  barn_doors[best_index]["open"] = not bool(barn_doors[best_index]["open"])
+	var best_index := -1
+	var best_distance := 7.0
+	for i in range(barn_doors.size()):
+		var root: Node3D = barn_doors[i]["root"]
+		var distance := player.global_position.distance_to(root.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best_index = i
+	if best_index >= 0:
+		barn_doors[best_index]["open"] = not bool(barn_doors[best_index]["open"])
 
 func barn(pos: Vector3) -> void:
- var root := Node3D.new()
- root.name = "Sliding Barn"
- root.position = pos
- add_child(root)
- var red := Color(0.39, 0.105, 0.075)
- var dark_red := Color(0.22, 0.055, 0.045)
- barn_piece(root, Vector3(0, 0.15, 0), Vector3(16, 0.3, 13), Color(0.25, 0.23, 0.18))
- barn_piece(root, Vector3(-8, 4, 0), Vector3(0.5, 8, 13), red)
- barn_piece(root, Vector3(8, 4, 0), Vector3(0.5, 8, 13), red)
- barn_piece(root, Vector3(0, 4, -6.5), Vector3(16, 8, 0.5), red)
- barn_piece(root, Vector3(0, 7.2, 6.5), Vector3(16, 1.6, 0.5), red)
- var roof_left := barn_piece(root, Vector3(-4, 8, 0), Vector3(8.5, 0.45, 14), dark_red)
- roof_left.rotation.z = 0.48
- var roof_right := barn_piece(root, Vector3(4, 8, 0), Vector3(8.5, 0.45, 14), dark_red)
- roof_right.rotation.z = -0.48
- var left_door := barn_piece(root, Vector3(-1.85, 2.8, 6.55), Vector3(3.7, 5.6, 0.32), dark_red)
- var right_door := barn_piece(root, Vector3(1.85, 2.8, 6.55), Vector3(3.7, 5.6, 0.32), dark_red)
- barn_doors.append({"root": root, "left": left_door, "right": right_door, "open": false})
+	var root := Node3D.new()
+	root.name = "Sliding Barn"
+	root.position = pos
+	add_child(root)
+	var red := Color(0.39, 0.105, 0.075)
+	var dark_red := Color(0.22, 0.055, 0.045)
+	barn_piece(root, Vector3(0, 0.15, 0), Vector3(16, 0.3, 13), Color(0.25, 0.23, 0.18))
+	barn_piece(root, Vector3(-8, 4, 0), Vector3(0.5, 8, 13), red)
+	barn_piece(root, Vector3(8, 4, 0), Vector3(0.5, 8, 13), red)
+	barn_piece(root, Vector3(0, 4, -6.5), Vector3(16, 8, 0.5), red)
+	barn_piece(root, Vector3(0, 7.2, 6.5), Vector3(16, 1.6, 0.5), red)
+	var roof_left := barn_piece(root, Vector3(-4, 8, 0), Vector3(8.5, 0.45, 14), dark_red)
+	roof_left.rotation.z = 0.48
+	var roof_right := barn_piece(root, Vector3(4, 8, 0), Vector3(8.5, 0.45, 14), dark_red)
+	roof_right.rotation.z = -0.48
+	var left_door := barn_piece(root, Vector3(-1.85, 2.8, 6.55), Vector3(3.7, 5.6, 0.32), dark_red)
+	var right_door := barn_piece(root, Vector3(1.85, 2.8, 6.55), Vector3(3.7, 5.6, 0.32), dark_red)
+	barn_doors.append({"root": root, "left": left_door, "right": right_door, "open": false})
 
 func barn_piece(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> StaticBody3D:
- var body := StaticBody3D.new()
- body.position = at
- parent.add_child(body)
- var mesh := BoxMesh.new()
- mesh.size = size
- var visual := MeshInstance3D.new()
- visual.mesh = mesh
- var material := StandardMaterial3D.new()
- material.albedo_color = color
- material.roughness = 0.88
- visual.material_override = material
- body.add_child(visual)
- var collision := CollisionShape3D.new()
- var shape := BoxShape3D.new()
- shape.size = size
- collision.shape = shape
- body.add_child(collision)
- return body
+	var body := StaticBody3D.new()
+	body.position = at
+	parent.add_child(body)
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var visual := MeshInstance3D.new()
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.88
+	visual.material_override = material
+	body.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	return body
 
 func future_city() -> void:
 	city(FUTURE, 2, 13.0, 45, 2026)
