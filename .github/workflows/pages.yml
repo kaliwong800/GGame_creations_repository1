@@ -1,10 +1,10 @@
-name: Build, test and publish GoreCreations previews
+name: Build, test and publish preserved Build 41 + Build 46
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -25,109 +25,53 @@ jobs:
       - name: Checkout protected Build 46 source
         uses: actions/checkout@v4
         with:
-          ref: fd83d570a752b07ecb7646f81f63266400d50dde
+          ref: preview/build46-isolated
           path: build46
-      - name: Checkout independent Build 47 source
-        uses: actions/checkout@v4
-        with:
-          ref: preview/build47
-          path: build47
-      - name: Checkout independent Build 48 source
-        uses: actions/checkout@v4
-        with:
-          ref: preview/build48
-          path: build48
-      - name: Checkout Build 49 source
-        uses: actions/checkout@v4
-        with:
-          ref: preview/build49
-          path: build49
-      - name: Checkout Build 50 source
-        uses: actions/checkout@v4
-        with:
-          ref: preview/build50
-          path: build50
-      - name: Checkout Build 51 source
-        uses: actions/checkout@v4
-        with:
-          ref: preview/build51
-          path: build51
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify and build Build 41
+      - name: Verify and build preserved Build 41
         working-directory: build41
         run: |
           npm install --no-audit --no-fund
           npm run check
           npm test
           npm run build
-      - name: Verify and build Build 46
+      - name: Verify and build protected Build 46
         working-directory: build46
         run: |
           npm install --no-audit --no-fund
           npm run check
           npm test
           npm run build
-      - name: Verify and build Build 47
-        working-directory: build47
+      - name: Publish only preserved Build 41 and protected Build 46
         run: |
-          npm install --no-audit --no-fund
-          npm run check
-          npm test
-          npm run build
-      - name: Verify and build Build 48
-        working-directory: build48
-        run: |
-          npm install --no-audit --no-fund
-          npm run check
-          npm test
-          npm run build
-      - name: Verify and build Build 49
-        working-directory: build49
-        run: |
-          npm install --no-audit --no-fund
-          npm run check
-          npm test
-          npm run build
-      - name: Verify and build Build 50
-        working-directory: build50
-        run: |
-          npm install --no-audit --no-fund
-          npm run check
-          npm test
-          npm run build
-      - name: Verify and build Build 51
-        working-directory: build51
-        run: |
-          npm install --no-audit --no-fund
-          npm run check
-          npm test
-          npm run build
-      - name: Assemble seven isolated live previews
-        run: |
-          mkdir -p site/build46 site/build47 site/build48 site/build49 site/build50 site/build51
+          mkdir -p site/build46
           cp -a build41/dist/. site/
           cp -a build46/dist/. site/build46/
-          cp -a build47/dist/. site/build47/
-          cp -a build48/dist/. site/build48/
-          cp -a build49/dist/. site/build49/
-          cp -a build50/dist/. site/build50/
-          cp -a build51/dist/. site/build51/
           test -s site/index.html
           test -s site/build46/index.html
-          test -s site/build47/index.html
-          test -s site/build48/index.html
-          test -s site/build49/index.html
-          test -s site/build50/index.html
-          test -s site/build51/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload all previews
+      - name: Upload preserved previews
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - name: Deploy all previews
+      - name: Deploy preserved previews
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Retire duplicate and superseded preview branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const retired = ['preview/build47','preview/build48','preview/build49','preview/build50','preview/build51'];
+            for (const branch of retired) {
+              try {
+                await github.rest.git.deleteRef({owner: context.repo.owner, repo: context.repo.repo, ref: `heads/${branch}`});
+                core.info(`Deleted ${branch}`);
+              } catch (error) {
+                if (error.status === 404) core.info(`${branch} already absent`);
+                else throw error;
+              }
+            }
