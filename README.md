@@ -3,7 +3,7 @@
 A mobile-first 3D zombie-survival island prototype built with Godot 4.
 
 ## Current verified project state
-- Five procedural islands: central city, farm starter island, future city, reserved/locked south-west island, and crash marsh.
+- Five procedural islands: a larger central city, expanded farm starter island, expanded future city, reserved/locked south-west island, and crash marsh. The full island world uses a 3× spatial scale with the outer islands repositioned to preserve distinct shorelines and broad natural land bridges.
 - Three-times-expanded five-island world, with higher-resolution organic shorelines, sand shelves, rolling terrain, tapered cliff skirts and instanced shoreline rocks.
 - Four broad, organic land bridges with generated collision connecting the outer islands to the central island.
 - Farm starter area includes homes, crop rows, a silo, chunked instanced woodland, branches, layered canopy, distant tree silhouettes, shrubs and ground cover.
