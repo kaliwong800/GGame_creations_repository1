@@ -1,4 +1,4 @@
-export class IslandfallMap{
+export class GoreIslandMap{
  constructor(canvas,mini,viewport,gameMini=null){this.canvas=canvas;this.mini=mini;this.gameMini=gameMini;this.viewport=viewport;this.player=null;this.update();}
  setPlayerPosition(x,z,yaw){this.player={x,z,yaw};this.update();}
  blob(c,x,y,sx,sy,color,seed){c.save();c.translate(x,y);c.scale(sx,sy);c.beginPath();for(let i=0;i<=120;i++){const a=i/120*Math.PI*2,r=1+.12*Math.sin(a*3+seed)+.075*Math.cos(a*5+seed*2)+.035*Math.sin(a*9+seed);const px=Math.cos(a)*r,py=Math.sin(a)*r;i?c.lineTo(px,py):c.moveTo(px,py);}c.closePath();c.fillStyle=color;c.fill();c.strokeStyle='rgba(207,255,239,.62)';c.lineWidth=1.5/Math.max(.2,sx/100);c.stroke();c.restore();}
