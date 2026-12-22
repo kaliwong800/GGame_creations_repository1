@@ -88,3 +88,28 @@ test('gore_island tag players chase, flee and reverse direction on handoff',()=>
 });
 
 test('gore_island includes the small waving emerald mascot in the lower-right corner',()=>{const main=read('../src/main.js'),css=read('../src/style.css');assert.match(main,/aero-wave-mascot/);assert.match(css,/\.aero-wave-mascot\{position:fixed;right:10px;bottom:43px/);assert.match(css,/@keyframes mascot-wave/);});
+
+test('Build 46 keeps the Creator, World Map, First-Person and Play Game top tabs',()=>{
+ const html=read('../index.html'),main=read('../src/main.js');
+ for(const view of ['creator','map','inspect','game'])assert.ok(html.includes('data-view="'+view+'"'));
+ assert.ok(html.includes('id="worldMap"'));
+ assert.ok(html.includes('id="gameFrame"'));
+ assert.match(main,/\$\('#gameReload'\)/);
+ assert.match(main,/\$\('#gameView'\)\.hidden=view!=='game'/);
+});
+test('Build 46 keeps first-person knife and pistol controls and controller bindings',()=>{
+ const player=read('../scripts/player.gd'),zombie=read('../scripts/zombie.gd'),world=read('../scripts/archipelago.gd');
+ assert.match(player,/camera\.current = true/);
+ assert.match(player,/set_weapon\("knife"\)/);
+ assert.match(player,/set_weapon\("pistol"\)/);
+ assert.match(player,/InputEventJoypadMotion/);
+ assert.match(player,/InputEventScreenDrag/);
+ assert.match(zombie,/func take_damage/);
+ assert.ok(!world.includes('ConeMesh.new()'));
+});
+test('Build 46 exports the playable Godot world into the Creator Studio game tab',()=>{
+ const preset=read('../export_presets.cfg'),workflow=read('../.github/workflows/pages.yml');
+ assert.match(preset,/name="Web"/);
+ assert.match(workflow,/--export-release "Web" build\/site\/game\/index.html/);
+ assert.match(workflow,/test -s build\/site\/game\/index\.wasm/);
+});
