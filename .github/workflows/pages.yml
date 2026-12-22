@@ -37,6 +37,21 @@ jobs:
         with:
           ref: preview/build48
           path: build48
+      - name: Checkout Build 49 source
+        uses: actions/checkout@v4
+        with:
+          ref: preview/build49
+          path: build49
+      - name: Checkout Build 50 source
+        uses: actions/checkout@v4
+        with:
+          ref: preview/build50
+          path: build50
+      - name: Checkout Build 51 source
+        uses: actions/checkout@v4
+        with:
+          ref: preview/build51
+          path: build51
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -69,17 +84,44 @@ jobs:
           npm run check
           npm test
           npm run build
-      - name: Assemble four isolated live previews
+      - name: Verify and build Build 49
+        working-directory: build49
         run: |
-          mkdir -p site/build46 site/build47 site/build48
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+      - name: Verify and build Build 50
+        working-directory: build50
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+      - name: Verify and build Build 51
+        working-directory: build51
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          npm test
+          npm run build
+      - name: Assemble seven isolated live previews
+        run: |
+          mkdir -p site/build46 site/build47 site/build48 site/build49 site/build50 site/build51
           cp -a build41/dist/. site/
           cp -a build46/dist/. site/build46/
           cp -a build47/dist/. site/build47/
           cp -a build48/dist/. site/build48/
+          cp -a build49/dist/. site/build49/
+          cp -a build50/dist/. site/build50/
+          cp -a build51/dist/. site/build51/
           test -s site/index.html
           test -s site/build46/index.html
           test -s site/build47/index.html
           test -s site/build48/index.html
+          test -s site/build49/index.html
+          test -s site/build50/index.html
+          test -s site/build51/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload all previews
