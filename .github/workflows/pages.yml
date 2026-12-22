@@ -12,11 +12,8 @@ concurrency:
   group: gore-island-creator-live
   cancel-in-progress: false
 jobs:
-  build-test-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout Build 46 Creator Studio
         uses: actions/checkout@v4
@@ -95,6 +92,13 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy Build 46 Creator Studio and game
         id: deployment
         uses: actions/deploy-pages@v4
