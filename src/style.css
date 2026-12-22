@@ -223,4 +223,4 @@ button:disabled{filter:saturate(.45);box-shadow:none}
 @keyframes mascot-hop{from{transform:translateY(1px) rotate(-5deg)}to{transform:translateY(-5px) rotate(5deg)}}
 @keyframes mascot-arm{from{transform:rotate(-32deg)}to{transform:rotate(35deg)}}
 @keyframes mascot-leg{from{transform:rotate(-28deg)}to{transform:rotate(30deg)}}
-@media(prefers-reduced-motion:reduce){.aero-mascot svg,.aero-mascot .mascot-arm,.aero-mascot .mascot-leg{animation:none}}
+@media(prefers-reduced-motion:reduce){.aero-mascot svg,.aero-mascot .aero-arm,.aero-mascot .aero-leg{animation:none}}
