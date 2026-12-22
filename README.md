@@ -13,7 +13,7 @@ A mobile-first 3D zombie-survival island prototype built with Godot 4.
 - Mobile renderer is selected; performance has not yet been profiled on a physical Android device.
 
 ## Current limitations
-This remains a procedural prototype, not a finished MMO or AAA-quality world. There is no verified playable web export/live browser preview yet. Touch controls, Bluetooth controller mapping, weapon arms/models, combat and online multiplayer remain unimplemented. Headless validation does not prove visual quality, collision feel or frame rate on-device.
+This remains a procedural prototype, not a finished MMO or AAA-quality world. There is no verified playable web export/live browser preview yet. Touch joystick, drag-to-look, jump and sprint controls are implemented for web/mobile input. Bluetooth controller mapping, weapon arms/models, combat and online multiplayer remain unimplemented. Headless validation does not prove visual quality, collision feel or frame rate on-device.
 
 ## Desktop prototype controls
 WASD/arrow keys move, mouse looks, Shift sprints, Space jumps, Escape releases the mouse, and clicking recaptures it.
