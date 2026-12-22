@@ -329,6 +329,42 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	roof_rail.material_override = accent
 	roof_rail.visibility_range_end = 190.0
 	body.add_child(roof_rail)
+	# Horizontal floor reveals, balconies and roof plant break the single-block silhouette.
+	var floor_band_mesh := BoxMesh.new()
+	floor_band_mesh.size = Vector3(size.x * 1.025, 0.11, size.z * 1.025)
+	for floor_index in range(1, maxi(1, int(size.y / 3.8))):
+		var floor_band := MeshInstance3D.new()
+		floor_band.mesh = floor_band_mesh
+		floor_band.position.y = -size.y * 0.5 + float(floor_index) * 3.8
+		floor_band.material_override = trim
+		floor_band.visibility_range_end = 180.0
+		body.add_child(floor_band)
+	if variation > 0.42 and size.y > 12.0:
+		var balcony_mesh := BoxMesh.new()
+		balcony_mesh.size = Vector3(size.x * 0.58, 0.16, 1.0)
+		for floor_index in range(1, maxi(2, int(size.y / 7.6))):
+			var balcony := MeshInstance3D.new()
+			balcony.mesh = balcony_mesh
+			balcony.position = Vector3(0.0, -size.y * 0.5 + float(floor_index) * 7.6, size.z * 0.5 + 0.46)
+			balcony.material_override = trim
+			balcony.visibility_range_end = 150.0
+			body.add_child(balcony)
+	var rooftop_mesh := BoxMesh.new()
+	rooftop_mesh.size = Vector3(size.x * 0.22, maxf(0.55, size.y * 0.045), size.z * 0.20)
+	var rooftop_mm := MultiMesh.new()
+	rooftop_mm.transform_format = MultiMesh.TRANSFORM_3D
+	rooftop_mm.mesh = rooftop_mesh
+	rooftop_mm.instance_count = 3
+	for unit in range(3):
+		var unit_scale := 0.72 + float(unit) * 0.12
+		var unit_pos := Vector3((float(unit) - 1.0) * size.x * 0.25, size.y * 0.5 + maxf(0.5, size.y * 0.10), float(unit - 1) * size.z * 0.12)
+		rooftop_mm.set_instance_transform(unit, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * unit_scale), unit_pos))
+	var rooftop := MultiMeshInstance3D.new()
+	rooftop.name = "RooftopMechanicalPlant"
+	rooftop.multimesh = rooftop_mm
+	rooftop.material_override = trim
+	rooftop.visibility_range_end = 145.0
+	body.add_child(rooftop)
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var collision := CollisionShape3D.new()
@@ -461,10 +497,35 @@ func future_city() -> void:
 	box(FUTURE + Vector3(0, 0.2, 0), Vector3(58, 0.4, 4), Color(0.10, 0.49, 0.55))
 
 func crash_marsh() -> void:
+	var pond_mesh := _make_organic_canopy_mesh(901, 8, 16)
+	var pond_mat := ShaderMaterial.new()
+	pond_mat.shader = WATER_SHADER
+	pond_mat.set_shader_parameter("deep_color", Color(0.012, 0.045, 0.04))
+	pond_mat.set_shader_parameter("shallow_color", Color(0.045, 0.13, 0.085))
 	for i in range(7):
-		cylinder(MARSH + Vector3(-34 + i * 10.5, -0.1, 12 + sin(float(i)) * 15), 8, 0.25, Color(0.035, 0.10, 0.085))
-	for i in range(18):
-		cylinder(MARSH + Vector3(sin(i * 2.1) * 37, 2.2, cos(i * 1.7) * 34), 0.18, 4.4, Color(0.34, 0.39, 0.20))
+		var pond := MeshInstance3D.new()
+		pond.mesh = pond_mesh
+		pond.scale = Vector3(8.0 + float(i % 3), 0.025, 4.5 + float(i % 2))
+		pond.position = MARSH + Vector3(-34 + i * 10.5, 0.08, 12 + sin(float(i)) * 15)
+		pond.material_override = pond_mat
+		add_child(pond)
+	var reed_mesh := _make_grass_clump_mesh()
+	var reed_mm := MultiMesh.new()
+	reed_mm.transform_format = MultiMesh.TRANSFORM_3D
+	reed_mm.mesh = reed_mesh
+	reed_mm.instance_count = 54
+	var reed_rng := RandomNumberGenerator.new()
+	reed_rng.seed = 7721
+	for i in range(reed_mm.instance_count):
+		var reed_pos := Vector3(reed_rng.randf_range(-38, 38), 0.0, reed_rng.randf_range(-35, 35))
+		var reed_scale := reed_rng.randf_range(1.4, 2.8)
+		reed_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.rotated(Vector3.UP, reed_rng.randf_range(0, TAU)).scaled(Vector3.ONE * reed_scale), reed_pos))
+	var reeds := MultiMeshInstance3D.new()
+	reeds.multimesh = reed_mm
+	reeds.material_override = _foliage_material(Color(0.34, 0.39, 0.20), 0.24)
+	reeds.position = MARSH
+	reeds.visibility_range_end = 130.0
+	add_child(reeds)
 	# Stylized broken fuselage and separated wings at the infection source.
 	aircraft_wreck(MARSH + Vector3(5, 1.4, -8))
 	var rng := RandomNumberGenerator.new()
@@ -477,16 +538,32 @@ func crash_marsh() -> void:
 		add_child(zombie)
 
 func house(pos: Vector3, color: Color) -> void:
-	# More grounded farmhouse proportions, layered roof, trim, windows and a visible entrance.
+	# Rural house with a deep foundation, gabled roof, porch, framed glazing and timber details.
 	box(pos, Vector3(10, 4.4, 9), color)
-	box(pos + Vector3(0, -2.0, 0), Vector3(10.5, 0.35, 9.5), Color(0.24, 0.22, 0.18))
-	box_rotated(pos + Vector3(-2.35, 2.45, 0), Vector3(5.9, 0.55, 10.2), Color(0.20, 0.19, 0.16), Vector3(0, 0, -0.48))
-	box_rotated(pos + Vector3(2.35, 2.45, 0), Vector3(5.9, 0.55, 10.2), Color(0.20, 0.19, 0.16), Vector3(0, 0, 0.48))
-	box(pos + Vector3(0, -0.55, 4.57), Vector3(1.45, 2.9, 0.16), Color(0.19, 0.14, 0.10))
-	box(pos + Vector3(-3.1, 0.25, 4.58), Vector3(1.55, 1.45, 0.13), Color(0.16, 0.23, 0.24))
-	box(pos + Vector3(3.1, 0.25, 4.58), Vector3(1.55, 1.45, 0.13), Color(0.16, 0.23, 0.24))
-	box(pos + Vector3(0, -2.1, 5.8), Vector3(3.8, 0.22, 2.5), Color(0.34, 0.29, 0.21))
-	box(pos + Vector3(0, -0.1, -4.58), Vector3(2.2, 2.0, 0.14), Color(0.16, 0.23, 0.24))
+	box(pos + Vector3(0, -2.0, 0), Vector3(10.7, 0.42, 9.7), Color(0.20, 0.19, 0.16))
+	box_rotated(pos + Vector3(-2.35, 2.45, 0), Vector3(6.15, 0.62, 10.6), Color(0.14, 0.13, 0.11), Vector3(0, 0, -0.48))
+	box_rotated(pos + Vector3(2.35, 2.45, 0), Vector3(6.15, 0.62, 10.6), Color(0.14, 0.13, 0.11), Vector3(0, 0, 0.48))
+	box(pos + Vector3(0, 1.25, 5.45), Vector3(5.4, 0.22, 2.1), Color(0.22, 0.19, 0.15))
+	for x in [-2.35, 2.35]:
+		box(pos + Vector3(x, -0.1, 5.95), Vector3(0.18, 2.6, 0.18), Color(0.22, 0.18, 0.13))
+	box(pos + Vector3(0, -0.55, 4.62), Vector3(1.45, 2.9, 0.16), Color(0.16, 0.11, 0.075))
+	box(pos + Vector3(0, -0.48, 4.72), Vector3(0.9, 2.2, 0.035), Color(0.24, 0.18, 0.12))
+	for x in [-3.1, 3.1]:
+		box(pos + Vector3(x, 0.25, 4.61), Vector3(1.85, 1.75, 0.16), Color(0.12, 0.105, 0.08))
+		box(pos + Vector3(x, 0.25, 4.72), Vector3(1.48, 1.38, 0.035), Color(0.12, 0.29, 0.32))
+		box(pos + Vector3(x, 0.25, 4.75), Vector3(0.07, 1.45, 0.04), Color(0.66, 0.58, 0.43))
+		box(pos + Vector3(x, 0.25, 4.75), Vector3(1.52, 0.07, 0.04), Color(0.66, 0.58, 0.43))
+	for x in [-4.65, 4.65]:
+		box(pos + Vector3(x, 0.0, 4.58), Vector3(0.22, 4.15, 0.18), Color(0.29, 0.22, 0.15))
+		box(pos + Vector3(x, 0.0, -4.58), Vector3(0.22, 4.15, 0.18), Color(0.29, 0.22, 0.15))
+	for y in [-1.35, 1.45]:
+		box(pos + Vector3(0, y, 4.59), Vector3(9.5, 0.13, 0.12), Color(0.38, 0.29, 0.20))
+	box(pos + Vector3(0, -0.1, -4.62), Vector3(2.3, 2.0, 0.16), Color(0.12, 0.26, 0.28))
+	box(pos + Vector3(3.0, 3.35, -2.7), Vector3(0.9, 2.5, 0.9), Color(0.27, 0.24, 0.20))
+	box(pos + Vector3(3.0, 4.65, -2.7), Vector3(1.2, 0.22, 1.2), Color(0.18, 0.17, 0.15))
+	box(pos + Vector3(0, -1.55, 5.85), Vector3(2.2, 0.22, 0.65), Color(0.31, 0.25, 0.18))
+	for x in [-1.6, 1.6]:
+		box(pos + Vector3(x, 0.1, 5.8), Vector3(0.08, 0.8, 0.08), Color(0.28, 0.22, 0.16))
 
 func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh:
 	# Chamfered 8-sided profile with softened top and bottom edges.
