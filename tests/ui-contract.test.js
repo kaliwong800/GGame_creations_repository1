@@ -62,3 +62,14 @@ test('three review builds have distinct camera starts and relative asset paths',
 test('new review build invalidates old offline editor shell',()=>{const sw=read('../public/sw.js');assert.match(sw,/gorecreations-appbuilder-one-v4/);});
 
 test('GitHub Pages repository prefix does not break review-mode detection or storage isolation',()=>{const main=read('../src/main.js');const store=read('../src/store.js');assert.match(main,/location\.pathname\.split\('\/'\)\.filter\(Boolean\)\.at\(-1\)/);assert.match(store,/pathname\.split\('\/'\)\.filter\(Boolean\)\.at\(-1\)/);});
+
+
+test('visual-only Aero overlay keeps mascots visible on mobile and restores layered water/Y2K glass styling',()=>{
+ const css=read('../src/style.css');
+ assert.match(css,/VISUAL-ONLY RESTORE/);
+ assert.match(css,/\.aero-mascot-layer\{display:block!important;z-index:3\}/);
+ assert.match(css,/@media\(max-width:850px\)\{\s*\.aero-mascot-layer\{display:block!important\}/);
+ assert.match(css,/radial-gradient\(ellipse 2px 12px at 8% 19%/);
+ assert.match(css,/linear-gradient\(132deg,transparent 0 23%/);
+ assert.match(css,/border-radius:999px/);
+});
