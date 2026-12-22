@@ -1,6 +1,9 @@
 extends Node3D
 
 const ZOMBIE_SCRIPT = preload("res://scripts/zombie.gd")
+const WORLD_SURFACE_SHADER = preload("res://shaders/world_surface.gdshader")
+const FOLIAGE_SHADER = preload("res://shaders/foliage_detail.gdshader")
+const WATER_SHADER = preload("res://shaders/water_surface.gdshader")
 const FARM := Vector3(-145, 0, -125)
 const FUTURE := Vector3(145, 0, -125)
 const DRAGON := Vector3(-145, 0, 135)
@@ -32,10 +35,9 @@ func environment_setup() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.58, 0.59, 0.43)
-	e.fog_density = 0.0018
-	e.ssao_enabled = true
-	e.ssao_radius = 2.1
-	e.ssao_intensity = 1.15
+	e.fog_density = 0.0024
+	# Keep the Compatibility renderer lean; rely on authored geometry and material detail.
+	e.ssao_enabled = false
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	add_child(env)
@@ -43,6 +45,9 @@ func environment_setup() -> void:
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_energy = 1.05
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 105.0
+	sun.shadow_bias = 0.035
+	sun.shadow_blur = 1.1
 	add_child(sun)
 
 func archipelago() -> void:
@@ -51,10 +56,10 @@ func archipelago() -> void:
 	plane.size = Vector2(650, 650)
 	water.mesh = plane
 	water.position.y = -5.5
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.025, 0.16, 0.22)
-	wm.roughness = 0.24
-	wm.metallic = 0.12
+	var wm := ShaderMaterial.new()
+	wm.shader = WATER_SHADER
+	wm.set_shader_parameter("deep_color", Color(0.012, 0.075, 0.095))
+	wm.set_shader_parameter("shallow_color", Color(0.035, 0.22, 0.23))
 	water.material_override = wm
 	add_child(water)
 	# Corner landmasses are scaled to roughly 75% of the central island footprint.
@@ -114,9 +119,7 @@ func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float
 	surface.generate_normals()
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = surface.commit()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.25, 0.31, 0.19)
-	material.roughness = 0.98
+	var material := _world_material(Color(0.25, 0.31, 0.19), 0.98, 0.10, 0.0)
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	terrain.material_override = material
 	body.add_child(terrain)
@@ -188,9 +191,8 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 	add_child(body)
 	var land := MeshInstance3D.new()
 	land.mesh = land_mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.28, 0.34, 0.20) if label != "CrashMarshIsland" else Color(0.16, 0.22, 0.15)
-	mat.roughness = 0.96
+	var land_color := Color(0.28, 0.34, 0.20) if label != "CrashMarshIsland" else Color(0.16, 0.22, 0.15)
+	var mat := _world_material(land_color, 0.96, 0.075, 0.0)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	land.material_override = mat
 	body.add_child(land)
@@ -216,9 +218,8 @@ func blob(label: String, center: Vector3, rx: float, rz: float, seed_value: int)
 		rocks.set_instance_transform(i, Transform3D(rock_basis, rock_pos))
 	var rock_node := MultiMeshInstance3D.new()
 	rock_node.multimesh = rocks
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color(0.18, 0.23, 0.19) if label != "CrashMarshIsland" else Color(0.11, 0.16, 0.13)
-	rock_mat.roughness = 0.98
+	var rock_color := Color(0.18, 0.23, 0.19) if label != "CrashMarshIsland" else Color(0.11, 0.16, 0.13)
+	var rock_mat := _world_material(rock_color, 0.98, 0.18, 0.0)
 	rock_node.material_override = rock_mat
 	body.add_child(rock_node)
 
@@ -244,21 +245,18 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 					continue
 				for side in [-1.0, 1.0]:
 					for column in [-1.0, 1.0]:
-						var window_pos := origin + Vector3(px + column * dimensions.x * 0.23, window_y, pz + side * (dimensions.z * 0.5 + 0.045))
-						var key := Vector2i(floori(window_pos.x / chunk_size), floori(window_pos.z / chunk_size))
-						if not window_chunks.has(key):
-							window_chunks[key] = []
-						var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
-						window_chunks[key].append(Transform3D(Basis.IDENTITY, window_pos - center))
+						var front_pos := origin + Vector3(px + column * dimensions.x * 0.23, window_y, pz + side * (dimensions.z * 0.5 + 0.055))
+						_add_window_transform(window_chunks, front_pos, Basis.IDENTITY, chunk_size)
+						var side_pos := origin + Vector3(px + side * (dimensions.x * 0.5 + 0.055), window_y, pz + column * dimensions.z * 0.23)
+						_add_window_transform(window_chunks, side_pos, Basis.IDENTITY.rotated(Vector3.UP, PI * 0.5), chunk_size)
 	var pane_mesh := BoxMesh.new()
 	pane_mesh.size = Vector3(1.15, 1.65, 0.075)
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.12, 0.48, 0.56, 0.88)
-	glass.metallic = 0.48
-	glass.roughness = 0.19
+	glass.albedo_color = Color(0.055, 0.22, 0.26)
+	glass.metallic = 0.62
+	glass.roughness = 0.16
 	glass.emission_enabled = true
-	glass.emission = Color(0.015, 0.09, 0.12)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.emission = Color(0.006, 0.025, 0.032)
 	for key in window_chunks:
 		var transforms: Array = window_chunks[key]
 		var multimesh := MultiMesh.new()
@@ -272,7 +270,7 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 		pane_node.position = Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
 		pane_node.multimesh = multimesh
 		pane_node.material_override = glass
-		pane_node.visibility_range_end = 320.0
+		pane_node.visibility_range_end = 235.0
 		pane_node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		add_child(pane_node)
 
@@ -297,8 +295,8 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	var visual := MeshInstance3D.new()
 	visual.name = "PrimaryBuildingMass"
 	visual.mesh = rounded_box_mesh(size, 0.9)
-	visual.material_override = shell
-	visual.visibility_range_end = 650.0
+	visual.material_override = _world_material(shell.albedo_color, 0.36, 0.34, shell.metallic)
+	visual.visibility_range_end = 320.0
 	body.add_child(visual)
 	# Layered podium, setback roof and facade piers break up the monolithic silhouette.
 	var podium := MeshInstance3D.new()
@@ -337,6 +335,112 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 
+func _add_window_transform(chunks: Dictionary, world_pos: Vector3, rotation: Basis, chunk_size: float) -> void:
+	var key := Vector2i(floori(world_pos.x / chunk_size), floori(world_pos.z / chunk_size))
+	if not chunks.has(key):
+		chunks[key] = []
+	var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
+	chunks[key].append(Transform3D(rotation, world_pos - center))
+
+func _world_material(color: Color, roughness: float, detail_scale: float, metallic: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = WORLD_SURFACE_SHADER
+	material.set_shader_parameter("base_color", color)
+	material.set_shader_parameter("surface_roughness", roughness)
+	material.set_shader_parameter("detail_scale", detail_scale)
+	material.set_shader_parameter("surface_metallic", metallic)
+	return material
+
+func _foliage_material(color: Color, wind_strength: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = FOLIAGE_SHADER
+	material.set_shader_parameter("leaf_color", color)
+	material.set_shader_parameter("wind_strength", wind_strength)
+	return material
+
+func _make_organic_canopy_mesh(seed_value: int, rings: int, segments: int) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring in range(rings):
+		var lat0 := PI * (float(ring) / float(rings) - 0.5)
+		var lat1 := PI * (float(ring + 1) / float(rings) - 0.5)
+		for segment in range(segments):
+			var lon0 := TAU * float(segment) / float(segments)
+			var lon1 := TAU * float(segment + 1) / float(segments)
+			var p00 := _canopy_vertex(lat0, lon0, seed_value)
+			var p01 := _canopy_vertex(lat0, lon1, seed_value)
+			var p10 := _canopy_vertex(lat1, lon0, seed_value)
+			var p11 := _canopy_vertex(lat1, lon1, seed_value)
+			surface.add_vertex(p00)
+			surface.add_vertex(p10)
+			surface.add_vertex(p11)
+			surface.add_vertex(p00)
+			surface.add_vertex(p11)
+			surface.add_vertex(p01)
+	surface.generate_normals()
+	return surface.commit()
+
+func _canopy_vertex(latitude: float, longitude: float, seed_value: int) -> Vector3:
+	var direction := Vector3(cos(latitude) * cos(longitude), sin(latitude), cos(latitude) * sin(longitude))
+	var lobes := sin(direction.x * 8.0 + float(seed_value)) * 0.055 + cos(direction.z * 9.0 - float(seed_value) * 0.7) * 0.045 + sin((direction.x + direction.y) * 13.0 + float(seed_value) * 0.3) * 0.035
+	return direction * (1.0 + lobes)
+
+func _make_grass_clump_mesh() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for blade in range(5):
+		var angle := TAU * float(blade) / 5.0
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var side := Vector3(-direction.z, 0.0, direction.x) * 0.075
+		var lean := direction * (0.12 + 0.035 * float(blade))
+		var base := Vector3.ZERO
+		var tip := direction * 0.12 + Vector3(0, 1.0 + 0.12 * float(blade % 2), 0) + lean
+		var mid := direction * 0.10 + Vector3(0, 0.56, 0)
+		surface.add_vertex(base - side)
+		surface.add_vertex(mid - side * 0.55)
+		surface.add_vertex(tip)
+		surface.add_vertex(base - side)
+		surface.add_vertex(tip)
+		surface.add_vertex(mid + side * 0.55)
+	surface.generate_normals()
+	return surface.commit()
+
+func aircraft_wreck(origin: Vector3) -> void:
+	var fuselage := CylinderMesh.new()
+	fuselage.top_radius = 1.55
+	fuselage.bottom_radius = 1.8
+	fuselage.height = 20.0
+	fuselage.radial_segments = 16
+	var body := StaticBody3D.new()
+	body.name = "CrashedAircraftFuselage"
+	body.position = origin
+	body.rotation_degrees = Vector3(84.0, 8.0, -7.0)
+	add_child(body)
+	var shell := MeshInstance3D.new()
+	shell.mesh = fuselage
+	shell.material_override = _world_material(Color(0.34, 0.37, 0.33), 0.78, 0.22, 0.42)
+	body.add_child(shell)
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 1.55
+	capsule.height = 20.0
+	collision.shape = capsule
+	body.add_child(collision)
+	box_rotated(origin + Vector3(-8.0, 0.5, -5.0), Vector3(17.0, 0.42, 5.4), Color(0.27, 0.30, 0.27), Vector3(0.08, 0.0, -0.16))
+	box_rotated(origin + Vector3(12.0, 0.35, 3.0), Vector3(12.0, 0.34, 4.0), Color(0.25, 0.28, 0.25), Vector3(-0.06, 0.0, 0.32))
+	for side in [-1.0, 1.0]:
+		var engine := CylinderMesh.new()
+		engine.top_radius = 0.55
+		engine.bottom_radius = 0.72
+		engine.height = 4.0
+		engine.radial_segments = 12
+		var engine_node := MeshInstance3D.new()
+		engine_node.mesh = engine
+		engine_node.position = origin + Vector3(side * 6.2, 0.35, -5.0)
+		engine_node.rotation_degrees.x = 90.0
+		engine_node.material_override = _world_material(Color(0.13, 0.15, 0.14), 0.84, 0.3, 0.32)
+		add_child(engine_node)
+
 func farm_town() -> void:
 	box(FARM + Vector3(0, 0.15, 0), Vector3(68, 0.3, 7), Color(0.24, 0.23, 0.18))
 	house(FARM + Vector3(-17, 2, -13), Color(0.66, 0.55, 0.37))
@@ -362,9 +466,7 @@ func crash_marsh() -> void:
 	for i in range(18):
 		cylinder(MARSH + Vector3(sin(i * 2.1) * 37, 2.2, cos(i * 1.7) * 34), 0.18, 4.4, Color(0.34, 0.39, 0.20))
 	# Stylized broken fuselage and separated wings at the infection source.
-	box(MARSH + Vector3(5, 1.5, -8), Vector3(4.2, 2.2, 22), Color(0.38, 0.40, 0.34))
-	box(MARSH + Vector3(5, 1.7, -9), Vector3(27, 0.55, 5), Color(0.32, 0.35, 0.30))
-	box(MARSH + Vector3(5, 1.7, 1), Vector3(10, 0.4, 3), Color(0.29, 0.31, 0.27))
+	aircraft_wreck(MARSH + Vector3(5, 1.4, -8))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 88221
 	for i in range(42):
@@ -440,10 +542,7 @@ func box(pos: Vector3, size: Vector3, color: Color) -> void:
 	add_child(body)
 	var visual := MeshInstance3D.new()
 	visual.mesh = rounded_box_mesh(size, 0.18)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.9
-	visual.material_override = mat
+	visual.material_override = _world_material(color, 0.9, 0.42, 0.0)
 	body.add_child(visual)
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -458,9 +557,7 @@ func cylinder(pos: Vector3, radius: float, height: float, color: Color, solid: b
 	mesh.height = height
 	var visual := MeshInstance3D.new()
 	visual.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	visual.material_override = mat
+	visual.material_override = _world_material(color, 0.88, 0.28, 0.0)
 	if solid:
 		var body := StaticBody3D.new()
 		body.position = pos
@@ -484,10 +581,7 @@ func box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -
 	add_child(body)
 	var visual := MeshInstance3D.new()
 	visual.mesh = rounded_box_mesh(size, 0.18)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.94
-	visual.material_override = mat
+	visual.material_override = _world_material(color, 0.94, 0.38, 0.0)
 	body.add_child(visual)
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -589,7 +683,7 @@ func dense_farm_forest() -> void:
 			var leaf_offset: Vector3 = clump[0] * scale
 			var leaf_scale: Vector3 = clump[1] * scale
 			data["leaves"].append(Transform3D(rotation.scaled(leaf_scale), local_p + leaf_offset))
-		data["far"].append(Transform3D(rotation.scaled(Vector3(2.15 * scale, 5.4 * scale, 2.1 * scale)), local_p + Vector3(0, 7.0 * scale, 0)))
+		data["far"].append(Transform3D(rotation.scaled(Vector3(2.25 * scale, 2.65 * scale, 2.2 * scale)), local_p + Vector3(0, 7.1 * scale, 0)))
 	# Shrubs and grass use the same chunk grid and shorter draw ranges.
 	for i in range(210):
 		var keys: Array = chunks.keys()
@@ -622,50 +716,25 @@ func dense_farm_forest() -> void:
 	branch_mesh.bottom_radius = 0.13
 	branch_mesh.height = 1.0
 	branch_mesh.radial_segments = 7
-	var leaf_mesh := SphereMesh.new()
-	leaf_mesh.radius = 1.0
-	leaf_mesh.height = 2.0
-	leaf_mesh.radial_segments = 10
-	leaf_mesh.rings = 7
-	var far_mesh := CylinderMesh.new()
-	far_mesh.top_radius = 0.04
-	far_mesh.bottom_radius = 0.52
-	far_mesh.height = 1.0
+	var leaf_mesh := _make_organic_canopy_mesh(31, 12, 16)
+	var far_mesh := _make_organic_canopy_mesh(101, 7, 10)
 	far_mesh.radial_segments = 7
-	var shrub_mesh := SphereMesh.new()
-	shrub_mesh.radius = 1.0
-	shrub_mesh.height = 1.8
-	shrub_mesh.radial_segments = 8
-	shrub_mesh.rings = 5
-	var grass_mesh := SphereMesh.new()
-	grass_mesh.radius = 0.42
-	grass_mesh.height = 0.65
-	grass_mesh.radial_segments = 6
-	grass_mesh.rings = 4
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.19, 0.14, 0.09)
-	bark.roughness = 1.0
-	var foliage := StandardMaterial3D.new()
-	foliage.albedo_color = Color(0.13, 0.22, 0.105)
-	foliage.roughness = 1.0
-	var distant_foliage := StandardMaterial3D.new()
-	distant_foliage.albedo_color = Color(0.12, 0.20, 0.10)
-	distant_foliage.roughness = 1.0
-	var shrub_mat := StandardMaterial3D.new()
-	shrub_mat.albedo_color = Color(0.15, 0.23, 0.11)
-	shrub_mat.roughness = 1.0
-	var grass_mat := StandardMaterial3D.new()
-	grass_mat.albedo_color = Color(0.24, 0.31, 0.15)
-	grass_mat.roughness = 1.0
+	var shrub_mesh := _make_organic_canopy_mesh(73, 8, 12)
+	var grass_mesh := _make_grass_clump_mesh()
+	var bark := _foliage_material(Color(0.19, 0.14, 0.09), 0.06)
+	var foliage := _foliage_material(Color(0.13, 0.22, 0.105), 0.18)
+	var distant_foliage := _foliage_material(Color(0.12, 0.20, 0.10), 0.08)
+	var shrub_mat := _foliage_material(Color(0.15, 0.23, 0.11), 0.12)
+	var grass_mat := _foliage_material(Color(0.24, 0.31, 0.15), 0.10)
 	for key in chunks:
 		var data: Dictionary = chunks[key]
 		var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
 		_add_foliage_multimesh("TreeTrunks", trunk_mesh, data["trunks"], bark, center, 0.0, 165.0)
 		_add_foliage_multimesh("TreeBranches", branch_mesh, data["branches"], bark, center, 0.0, 165.0)
-		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 165.0)
-		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 165.0, 430.0)
-		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 135.0)
-		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 78.0)
+		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 115.0)
+		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 115.0, 260.0)
+		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 95.0)
+		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 42.0)
 
 
 func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, material: Material, chunk_center: Vector3, range_begin: float, range_end: float) -> void:
