@@ -1,6 +1,7 @@
 extends Node3D
 
 # Build #26 lineage: preserve the canonical world while refining instanced farm foliage.
+# Keep all world-generation changes on the Build #26 improvement branch.
 
 const ZOMBIE_SCRIPT = preload("res://scripts/zombie.gd")
 const WORLD_SURFACE_SHADER = preload("res://shaders/world_surface.gdshader")
