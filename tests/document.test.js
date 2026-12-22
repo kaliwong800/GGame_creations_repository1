@@ -25,3 +25,5 @@ test('starter terrain has organic coast profiles and no flat single-color placeh
 test('project exports use the AppBuilder One format while preserving world label data',()=>{const d=new SceneDocument();assert.equal(d.serialize().format,'GoreCreationsAppBuilderOneProject');assert.equal(d.serialize().version,2);});
 
 test('failed prefab batch insertion rolls back without partial scene changes',()=>{const d=new SceneDocument();const before=d.serialize().entities;assert.throws(()=>d.addMany([{kind:'box',id:'batch-one'},{kind:'not-a-kind',id:'batch-two'}]));assert.deepEqual(d.entities,before);assert.equal(d.history.length,1);});
+
+test('starter world is performance-budgeted for mobile authoring',()=>{const world=createStarterWorld();const renderable=world.filter(x=>['box','sphere','cylinder','cone','plane','terrain'].includes(x.kind));assert.ok(renderable.length<240,'starter world should stay below 240 renderable actors');assert.equal(world.filter(x=>x.name==='Aero Tower').length,11);assert.equal(world.filter(x=>x.name==='Pine Tree').length,16);});
