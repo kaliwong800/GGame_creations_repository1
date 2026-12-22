@@ -12,3 +12,6 @@
 - Review CI rerun after correcting the two regression assertions found in the first test pass.
 
 - Review routing now detects the final path segment so GitHub Pages repository prefixes do not disable the three distinct camera previews or their separate local storage.
+
+
+- Visual-only Aero restoration queued: deep emerald refractive water-glass background, black Y2K stars/streaks, glossy bubble controls, and mobile-visible mascot tag animation. No editor, scene, storage, terrain, or game-builder logic changed. Regression test added for the visual layer.
