@@ -29,3 +29,11 @@
 - Rebranded the creator shell and installable app as GoreCreations; Islandfall remains the game/world label.
 - Fixed mascot CSS/runtime mismatches: limb selectors now target the SVG classes, direction uses the actual facing variable, running/resting states differ, and tag handoffs flash visibly.
 - Added source-contract tests for the procedural environment, GoreCreations identity and mascot behavior hooks.
+
+## Terrain authoring milestone — Build 46
+- Added a persistent heightfield terrain entity with a 33×33 editable grid.
+- Terrain is rendered as a real PlayCanvas mesh with generated normals and UVs, not a flat editor backdrop.
+- Added touch/mouse RAISE and LOWER brush modes with adjustable radius and strength.
+- Brush hits use local-space ray/triangle intersection, so sculpting follows the actual terrain surface; screen coordinates are scaled to the drawing buffer for high-DPI mobile accuracy.
+- Height edits are stored in project data, auto-saved, and grouped into one undo step per brush stroke.
+- Automated tests cover sculpt behavior, undo/redo, project round-trip, brush controls and mesh generation.
