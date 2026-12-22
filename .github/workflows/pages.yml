@@ -1,4 +1,4 @@
-name: Build, test and publish Build 46 live preview
+name: Build, test and publish Build 46 Creator Studio
 on:
   push:
     branches:
@@ -9,7 +9,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: gorecreations-build46-pages
+  group: gorecreations-build46-live
   cancel-in-progress: false
 jobs:
   build-test-deploy:
@@ -18,7 +18,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout Build 46
+      - name: Checkout Build 46 Creator Studio
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -30,20 +30,22 @@ jobs:
         run: npm run check
       - name: Run regression tests
         run: npm test
-      - name: Build production editor
+      - name: Build production creator
         run: npm run build
-      - name: Prepare Build 46 site root
+      - name: Prepare single Build 46 site root
         run: |
           mkdir -p site
           cp -a dist/. site/
           test -s site/index.html
-          test -s site/src/main.js || true
+          test -s site/manifest.webmanifest
+          test -n "$(find site/assets -maxdepth 1 -type f -print -quit)"
+          grep -q 'GoreCreations Studio' site/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload Build 46 preview
+      - name: Upload Build 46 Creator Studio
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - name: Deploy Build 46 preview
+      - name: Deploy Build 46 Creator Studio
         id: deployment
         uses: actions/deploy-pages@v4
