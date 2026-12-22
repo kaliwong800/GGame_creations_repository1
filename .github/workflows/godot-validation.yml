@@ -27,6 +27,14 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
       - name: Import project and parse GDScript
-        run: /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --editor --quit
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/import.log
+          ! grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/import.log
       - name: Start world scene headlessly
-        run: /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --quit-after 3 2>&1 | tee /tmp/start.log
+          ! grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/start.log
