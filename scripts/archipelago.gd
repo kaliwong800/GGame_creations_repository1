@@ -1,6 +1,8 @@
 extends Node3D
 
 const ZOMBIE_SCRIPT = preload("res://scripts/zombie.gd")
+const MUTATED_ZOMBIE_SCRIPT = preload("res://scripts/mutated_zombie.gd")
+const TECH_ZOMBIE_SCRIPT = preload("res://scripts/tech_zombie.gd")
 const FARM := Vector3(-145, 0, -125)
 const FUTURE := Vector3(145, 0, -125)
 const DRAGON := Vector3(-145, 0, 135)
@@ -19,6 +21,32 @@ func _ready() -> void:
 	player.set_script(load("res://scripts/player.gd"))
 	player.position = FARM + Vector3(0, 2, 0)
 	add_child(player)
+	_spawn_progression_zombies()
+
+func _spawn_progression_zombies() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261222
+	for i in range(8):
+		var mutant := CharacterBody3D.new()
+		mutant.name = "BridgeMutant_%02d" % i
+		mutant.set_script(MUTATED_ZOMBIE_SCRIPT)
+		mutant.position = Vector3(-92.0 + rng.randf_range(-13.0, 13.0), 1, -78.0 + rng.randf_range(-11.0, 11.0))
+		add_child(mutant)
+	for i in range(12):
+		var tech := CharacterBody3D.new()
+		tech.name = "TechZombie_Level15_%02d" % i
+		tech.set_script(TECH_ZOMBIE_SCRIPT)
+		var angle := TAU * float(i) / 12.0
+		var radius := rng.randf_range(25.0, 54.0)
+		tech.position = Vector3(cos(angle) * radius, 1, sin(angle) * radius)
+		add_child(tech)
+	for i in range(8):
+		var tech := CharacterBody3D.new()
+		tech.name = "FutureTechZombie_Level15_%02d" % i
+		tech.set_script(TECH_ZOMBIE_SCRIPT)
+		var angle := TAU * float(i) / 8.0
+		tech.position = FUTURE + Vector3(cos(angle) * 34.0, 1, sin(angle) * 29.0)
+		add_child(tech)
 
 func environment_setup() -> void:
 	var env := WorldEnvironment.new()
@@ -149,6 +177,13 @@ func farm_town() -> void:
 	cornfield(FARM + Vector3(-25, 0, 18), 5, 29, -1)
 	cornfield(FARM + Vector3(-9, 0, 18), 5, 29, 1)
 	dense_farm_forest()
+	for i in range(10):
+		var angle := TAU * float(i) / 10.0
+		var zombie := CharacterBody3D.new()
+		zombie.name = "FarmWalker_%02d" % i
+		zombie.set_script(ZOMBIE_SCRIPT)
+		zombie.position = FARM + Vector3(cos(angle) * 46.0, 1, sin(angle) * 36.0)
+		add_child(zombie)
 
 func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
