@@ -127,3 +127,13 @@ test('project export and import preserve the gore_island project format',()=>{
  assert.match(main,/a\.download='gore_island-project\.json'/);
  assert.match(main,/GoreIslandCreatorProject/);
 });
+
+test('farm starter scene includes the white farmhouse, antique props and interactive barns',()=>{
+ const prefab=read('../src/prefabs.js'),world=read('../scripts/archipelago.gd');
+ assert.match(prefab,/Antique rifle wooden stock/);
+ assert.match(prefab,/Triangular American flag/);
+ assert.match(world,/func farmhouse\(pos: Vector3\)/);
+ assert.match(world,/Antique wall-mounted rifle/);
+ assert.match(world,/func barn\(pos: Vector3\)/);
+ assert.equal((world.match(/barn\(FARM \+ Vector3/g)||[]).length,2);
+});
