@@ -123,7 +123,6 @@ export function createStarterWorld(){
  items.push(...createPrefab('windmill',[34,0,23],farm.id));
  items.push(...createPrefab('cornfield',[-9,0,28],farm.id));
  items.push(...createPrefab('cornfield',[-27,0,28],farm.id));
- items.push(...createPrefab('cornfield',[8,0,50],farm.id));
  const forestPositions=[];
  for(let i=0;i<18;i++){
   const a=i/18*Math.PI*2,r=43+(i%4)*5;
