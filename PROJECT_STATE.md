@@ -31,3 +31,10 @@
 1. Complete syntax, regression and production-build verification; restore a successful root deployment.
 2. Inspect the live builder on Android and correct any visual/interaction defects.
 3. Continue toward a real playable zombie-survival runtime, including collision, combat, survival systems and networking.
+
+## Embedded playable game
+- Build 46 now includes a Play Game top tab alongside Creator, World Map and First-Person.
+- The iframe points to the Godot Web export at `./game/index.html`; the unified Pages workflow builds and publishes that export beside the editor.
+- First-person player, mobile touch controls, Bluetooth gamepad bindings, sprint/jump, knife/pistol selection, basic attacks, health/respawn and zombie damage are integrated.
+- Godot's unsupported `ConeMesh` usage was replaced by a tapered `CylinderMesh`.
+- Deployment remains unverified until the unified Pages workflow completes and the public site is opened successfully.
