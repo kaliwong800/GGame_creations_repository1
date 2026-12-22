@@ -1,12 +1,16 @@
-export function projectStorageConfig(){
+export function projectStorageConfig(pathname=globalThis.location?.pathname||'/'){
+ const route=pathname.split('/').filter(Boolean).at(-1)||'';
+ const preview=route.startsWith('review-')?route.replace(/[^a-z0-9-]/gi,'-'):null;
+ const databaseName=preview?'gorecreations-'+preview:'gore-island-creator';
+ const storageKey=preview?'project-'+preview:'project-v1';
  return {
-  databaseName:'gorecreations-build46',
-  storageKey:'current-build46',
-  legacyDatabases:[
+  databaseName,storageKey,
+  legacyDatabases:preview?[]:[
+   {databaseName:'gorecreations-build46',storageKey:'current-build46'},
    {databaseName:'islandfall-creator-local-build46',storageKey:'current'},
    {databaseName:'islandfall-creator-local',storageKey:'current'},
   ],
-  legacyStorageKeys:['current-build46','current'],
+  legacyStorageKeys:preview?[]:['project-v1','current-build46','current'],
  };
 }
 export class ProjectStore {
