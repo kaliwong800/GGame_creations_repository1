@@ -31,7 +31,9 @@ test('the live map reflects the actual five-island world and player location',()
  assert.ok(main.includes("d?.type!=='gore_island_player'"));
  assert.ok(world.includes('land_bridge(Vector3.ZERO, FARM'));
  assert.equal((world.match(/land_bridge\(Vector3\.ZERO,/g)||[]).length,4);
- assert.ok(world.includes('blob("FarmTownIsland", FARM, 122, 94'));\n assert.match(world,/land_bridge\(Vector3\.ZERO, FARM, 68\.0\)/);\n assert.match(world,/segment_count := 6/);
+ assert.ok(world.includes('blob("FarmTownIsland", FARM, 122, 94'));
+ assert.match(world,/land_bridge\(Vector3\.ZERO, FARM, 68\.0\)/);
+ assert.match(world,/segment_count := 6/);
 });
 
 test('the embedded game reports its position to the parent minimap',()=>{
