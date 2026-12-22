@@ -1,5 +1,8 @@
 name: Build, test and publish Build 46 Creator Studio
 on:
+  push:
+    branches:
+      - preview/build46-isolated
   workflow_dispatch:
 permissions:
   contents: read
