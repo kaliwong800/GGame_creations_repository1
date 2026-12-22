@@ -66,7 +66,7 @@ export function createPrefab(kind,position=[0,0,0],parentId=null){
   child(items,root,'Upper pine crown','cone',[0,9.3,0],[4.2,6.4,4.2],'#236443');
  }
  if(kind==='cornfield'){
-  for(let row=0;row<3;row++)for(let i=0;i<8;i++){
+  for(let row=0;row<3;row++)for(let i=0;i<6;i++){
    const x=(row-1)*2.5,z=(i-3.5)*2.5;
    child(items,root,'Corn stalk','cylinder',[x,1.1,z],[.16,2.2,.16],i%3?'#657c2e':'#7e8b39');
    if(i%2===0)child(items,root,'Corn leaf','box',[x+.45,1.2,z],[1.1,.09,.18],'#829647',[0,.25,.3]);
@@ -130,16 +130,16 @@ export function createStarterWorld(){
   forestPositions.push([x,0,z]);
  }
  for(const p of forestPositions)items.push(...createPrefab('pine',p,farm.id));
- for(let i=0;i<13;i++){
+ for(let i=0;i<7;i++){
   const a=i*2.399,r=20+(i%4)*11;
   items.push(...createPrefab('tower',[Math.cos(a)*r,0,Math.sin(a)*r],city.id));
  }
- for(let i=0;i<8;i++){
+ for(let i=0;i<4;i++){
   const a=i*2.4,r=18+(i%3)*9;
   items.push(...createPrefab('tower',[Math.cos(a)*r,0,Math.sin(a)*r],future.id));
  }
  items.push(...createPrefab('wreck',[8,0,-8],marsh.id));
- for(let i=0;i<12;i++){
+ for(let i=0;i<8;i++){
   const a=i*2.4,r=24+(i%4)*7;
   const reed=entity('Marsh reed','cylinder',marsh.id,[Math.cos(a)*r,1.4,Math.sin(a)*r],[.16,2.8,.16],'#6b7950');items.push(reed);
   const pool=entity('Dark marsh pool','cylinder',marsh.id,[Math.cos(a+1)*r*.75,-.9,Math.sin(a+1)*r*.75],[5,.12,3],'#173d36');items.push(pool);
