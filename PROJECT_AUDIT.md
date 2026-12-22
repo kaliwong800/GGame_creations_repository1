@@ -40,3 +40,11 @@ Actual PlayCanvas viewport, scene entity model, primitive/light/camera creation,
 - Target is dark emerald/forest-green glossy polymer, clean translucent aqua glass, bright mint/cyan highlights, rounded organic controls, smooth specular reflections and a polished early-2000s consumer-tech finish.
 - Avoid yellow/acid-lime dominant surfaces, exposed-steel/industrial textures, harsh black-metal gradients and grungy collage as the primary UI material language.
 - Keep the central scene viewport visually neutral and unobstructed; apply the plastic/aqua treatment to chrome, side panels, controls, dividers and borders.
+
+
+## Protected Build 46 baseline recovery — 2026-12-22
+- The active editor baseline is `preview/build46-isolated`; the root deployment remains the original Build 41.
+- Retired the published Build 47, 48, 49, 50 and 51 previews and removed their duplicate/superseded branches. The Pages deployment now contains only Build 41 and Build 46.
+- Build 46's previous workflow pinned a stale source commit, so branch edits were not reflected in its preview. The central Pages workflow now builds the protected Build 46 branch.
+- Build 46 audit fixes add a procedural 3D sky, soft cloud/sun gradients, distant island ridges, textured editor ground and tree silhouettes; fix Map Close navigation; isolate Build 46 browser storage from Build 41 with migration of the previous shared project slot; and correct mascot tag-flash targeting.
+- App changes remain on the protected Build 46 branch pending live preview review; no Build 46 application source was merged into main.
