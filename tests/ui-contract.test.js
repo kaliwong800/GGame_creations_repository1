@@ -145,3 +145,10 @@ test('playable screen keeps a clickable live minimap above the embedded game',()
  assert.match(html,/id="gameFrame"/);
  assert.match(main,/map\?\.setPlayerPosition\(d\.x,d\.z,d\.yaw\)/);
 });
+
+test('tag mascots fall back to the empty footer lane on narrow mobile headers',()=>{
+ const main=read('../src/main.js');
+ assert.match(main,/tools\.right\+10/);
+ assert.match(main,/status\.left-10/);
+ assert.match(main,/resize\.observe\(bottom\)/);
+});
