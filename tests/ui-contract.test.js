@@ -15,7 +15,7 @@ test('Build 46 editor environment includes sky, ground texture and distant scene
 test('GoreCreations is the creator identity while Islandfall remains the world label', () => {
  const html = read('../index.html');
  const manifest = read('../public/manifest.webmanifest');
- assert.match(html, /<title>GoreCreations Studio<\/title>/);
+ assert.match(html, /<title>GoreCreations AppBuilder One<\/title>/);
  assert.match(html, /<strong>GORECREATIONS<\/strong>/);
  assert.match(html, /ISLANDFALL \/ WORLD 01/);
  assert.match(manifest, /GoreCreations Studio/);
@@ -54,6 +54,6 @@ test('mobile undo and redo controls remain in the persistent bottom toolbar',()=
 test('service worker invalidates cached pre-terrain editor assets',()=>{const worker=read('../public/sw.js');assert.match(worker,/gorecreations-shell-v3/);});
 
 test('AppBuilder One ships a reusable farm prefab shelf and editable PBR controls',()=>{const html=read('../index.html');const main=read('../src/main.js');const prefabs=read('../src/prefabs.js');const doc=read('../src/document.js');for(const name of ['farmhouse','barn','silo','pine','cornfield','windmill','tower','wreck'])assert.match(html,new RegExp('data-prefab="'+name+'"'));assert.match(main,/createPrefab\(b\.dataset\.prefab/);assert.match(doc,/addMany\(items/);assert.match(doc,/roughness/);assert.match(prefabs,/createStarterWorld/);});
-test('foliage paint places reusable tree prefabs on ray-hit terrain and commits one stroke',()=>{const viewport=read('../src/viewport.js');assert.match(viewport,/paintFoliageAt\(x,y\)/);assert.match(viewport,/terrainHitAt\(x,y\)/);assert.match(viewport,/createPrefab\('pine'/);assert.match(viewport,/foliageChanged\)\{this\.model\.commit\(\)/);});
+test('foliage paint places reusable tree prefabs on ray-hit terrain and commits one stroke',()=>{const viewport=read('../src/viewport.js');assert.match(viewport,/paintFoliageAt\(x,y\)/);assert.match(viewport,/terrainHitAt\(x,y\)/);assert.match(viewport,/createPrefab\('pine'/);assert.match(viewport,/if\(foliage&&this\.foliageChanged\)\{this\.model\.commit\(\)/);});
 test('mobile layout uses full-width viewport and collapsible editing drawers',()=>{const html=read('../index.html');const css=read('../src/style.css');assert.match(html,/id="toggleOutliner"/);assert.match(html,/id="toggleInspector"/);assert.match(css,/\.left-panel\.mobile-open/);assert.match(css,/\.inspector\.mobile-open/);assert.match(css,/\.viewport-wrap\{position:absolute;inset:5px/);});
 test('preview routes use separate local project namespaces',()=>{const store=read('../src/store.js');assert.match(store,/gorecreations-review-farm-island/);assert.match(store,/gorecreations-review-creator-shell/);});
