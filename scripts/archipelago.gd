@@ -929,7 +929,7 @@ func dense_farm_forest() -> void:
 	rng.seed = 483920
 	var chunk_size := 36.0
 	var chunks: Dictionary = {}
-	for i in range(340):
+	for i in range(440):
 		var px := rng.randf_range(-57.0, 57.0)
 		var pz := rng.randf_range(-54.0, 57.0)
 		var normalized := Vector2(px / 58.0, pz / 57.0).length()
@@ -956,15 +956,19 @@ func dense_farm_forest() -> void:
 		var scale := rng.randf_range(0.82, 1.34)
 		var rotation := Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0.0, TAU))
 		data["trunks"].append(Transform3D(rotation.scaled(Vector3(0.34 * scale, 5.8 * scale, 0.34 * scale)), local_p + Vector3(0, 2.9 * scale, 0)))
-		for side in [-1.0, 1.0]:
-			var direction := Vector3(side * 0.82, 0.42, side * 0.18).normalized()
-			var branch_basis := Basis(Quaternion(Vector3.UP, direction)).scaled(Vector3(0.15 * scale, 2.0 * scale, 0.15 * scale))
-			data["branches"].append(Transform3D(branch_basis, local_p + Vector3(side * 0.72 * scale, 4.1 * scale, side * 0.12 * scale)))
+		for branch_index in range(4):
+			var angle := TAU * float(branch_index) / 4.0 + rng.randf_range(-0.16, 0.16)
+			var direction := Vector3(cos(angle) * 0.72, rng.randf_range(0.36, 0.58), sin(angle) * 0.72).normalized()
+			var branch_basis := Basis(Quaternion(Vector3.UP, direction)).scaled(Vector3(0.14 * scale, rng.randf_range(1.75, 2.35) * scale, 0.14 * scale))
+			var branch_offset := Vector3(cos(angle) * 0.82 * scale, rng.randf_range(3.8, 4.5) * scale, sin(angle) * 0.82 * scale)
+			data["branches"].append(Transform3D(branch_basis, local_p + branch_offset))
 		for clump in [
 			[Vector3(-1.0, 7.1, 0.2), Vector3(1.65, 1.9, 1.45)],
 			[Vector3(1.0, 7.4, -0.35), Vector3(1.75, 1.85, 1.55)],
 			[Vector3(-0.3, 8.2, -0.8), Vector3(1.5, 1.65, 1.4)],
-			[Vector3(0.35, 6.6, 0.85), Vector3(1.5, 1.55, 1.4)]
+			[Vector3(0.35, 6.6, 0.85), Vector3(1.5, 1.55, 1.4)],
+			[Vector3(-0.15, 7.75, 1.35), Vector3(1.55, 1.7, 1.35)],
+			[Vector3(0.12, 7.85, -1.4), Vector3(1.5, 1.65, 1.35)]
 		]:
 			var leaf_offset: Vector3 = clump[0] * scale
 			var leaf_scale: Vector3 = clump[1] * scale
@@ -972,7 +976,7 @@ func dense_farm_forest() -> void:
 		data["far"].append(Transform3D(rotation.scaled(Vector3(2.25 * scale, 2.65 * scale, 2.2 * scale)), local_p + Vector3(0, 7.1 * scale, 0)))
 		data["far_trunks"].append(Transform3D(rotation.scaled(Vector3(0.22 * scale, 5.8 * scale, 0.22 * scale)), local_p + Vector3(0, 2.9 * scale, 0)))
 	# Shrubs and grass use the same chunk grid and shorter draw ranges.
-	for i in range(210):
+	for i in range(300):
 		var keys: Array = chunks.keys()
 		if keys.is_empty():
 			break
@@ -980,7 +984,7 @@ func dense_farm_forest() -> void:
 		var data: Dictionary = chunks[key]
 		var sc := rng.randf_range(0.8, 1.7)
 		data["shrubs"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(sc * 1.2, sc, sc)), Vector3(rng.randf_range(-15, 15), 0.7, rng.randf_range(-15, 15))))
-	for i in range(520):
+	for i in range(760):
 		var gx := rng.randf_range(-55, 55)
 		var gz := rng.randf_range(-53, 55)
 		if Vector2(gx / 58.0, gz / 57.0).length() > 1.0:
@@ -1003,8 +1007,8 @@ func dense_farm_forest() -> void:
 	branch_mesh.bottom_radius = 0.13
 	branch_mesh.height = 1.0
 	branch_mesh.radial_segments = 7
-	var leaf_mesh := _make_organic_canopy_mesh(31, 12, 16)
-	var far_mesh := _make_organic_canopy_mesh(101, 7, 10)
+	var leaf_mesh := _make_organic_canopy_mesh(31, 16, 20)
+	var far_mesh := _make_organic_canopy_mesh(101, 9, 12)
 	var shrub_mesh := _make_organic_canopy_mesh(73, 8, 12)
 	var grass_mesh := _make_grass_clump_mesh()
 	var bark := _foliage_material(Color(0.19, 0.14, 0.09), 0.06)
