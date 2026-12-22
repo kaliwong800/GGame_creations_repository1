@@ -1,28 +1,12 @@
-# GoreCreations AppBuilder One — project state
+# GoreCreations AppBuilder One — review state
 
-## Product identity
-- Creator application: **GoreCreations AppBuilder One**.
-- Authored game/world: **Islandfall: Undead Shores**.
-- Review source branch: `preview/gorecreations-appbuilder-one`.
-- The current published root is retained as the comparison baseline. Review routes are separate and use isolated storage namespaces.
-
-## Working creator systems
-- PlayCanvas WebGPU/WebGL2 viewport, touch orbit, pinch zoom, selection, transform gizmos and first-person scene inspection.
-- Nested hierarchy, parenting validation, transform editing, visibility, duplicate/delete, undo/redo, JSON import/export and local persistence.
-- GLB import and reusable prefab library.
-- Five organic heightfield islands, four broad land connections, farm buildings, corn rows, silo, windmill, forest, central/future city towers and crash-marsh wreckage.
-- Terrain RAISE/LOWER sculpting and FOLIAGE brush placement with one undoable stroke per drag.
-- Editable material color, roughness and metalness.
-- Mobile full-width viewport with collapsible outliner and properties drawers.
-- Separate preview-route local storage to prevent one review from overwriting another.
-
-## Verified limits
-- The Godot project is an early offline prototype, not a finished playable MMO.
-- The browser First-Person tab is scene inspection, not collision-complete gameplay.
-- World Map is still a designed overview and is not yet generated from editable terrain.
-- Automated checks and a successful build do not prove Android rendering, touch ergonomics or FPS. Physical-device QA remains outstanding.
-
-## Next priorities
-1. Asset browser, reusable prefab editing and GLB/material workflows.
-2. Runtime play mode with collision, camera controls and mobile input.
-3. Connect the editable terrain data to the world map and Godot export pipeline.
+- Product source branch: `preview/gorecreations-appbuilder-one`.
+- Build 46 is preserved as the starting-point source branch; this review branch is a separate evolution and is not merged into the original.
+- Build 41 and other retired numbered builds are not published as review targets.
+- Three independent review routes are published: archipelago overview, farm-island close-up, and creator-shell overview. Each route has isolated local project storage.
+- Existing features retained: PlayCanvas editor, transform gizmos, hierarchy/reparenting, undo/redo, GLB import, project export/import, PBR roughness/metalness, sculptable terrain, foliage paint, reusable prefabs, world map, first-person inspection, and responsive mobile drawers.
+- Starter world includes five organic islands, four broad land connectors, farm/city/future-city/marsh districts, and a reserved lower-left island.
+- Starter-world prop density has been reduced to a mobile-conscious target under 240 renderable actors; this is a design budget, not a measured FPS guarantee.
+- Cache namespace is `gorecreations-appbuilder-one-v4`.
+- Review-only: do not merge product source into `main` until the user approves the live previews.
+- Known limitations: schematic map, no full collision/gameplay runtime, no MMO backend, no real-device Android visual/FPS validation.
