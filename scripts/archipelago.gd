@@ -63,11 +63,11 @@ func archipelago() -> void:
 	blob("FutureCityIsland", FUTURE, 64.5, 54.0, 3)
 	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 64.5, 54.0, 4)
 	blob("CrashMarshIsland", MARSH, 64.5, 54.0, 5)
-	# Broad natural land bridges connect every outer island to the central island.
-	land_bridge(FARM, 62.0, 20.0)
-	land_bridge(FUTURE, 62.0, 20.0)
-	land_bridge(DRAGON, 62.0, 20.0)
-	land_bridge(MARSH, 62.0, 20.0)
+	# Broad natural land bridges overlap both shorelines to avoid narrow gaps at island joins.
+	land_bridge(FARM, 72.0, 22.0)
+	land_bridge(FUTURE, 72.0, 22.0)
+	land_bridge(DRAGON, 72.0, 22.0)
+	land_bridge(MARSH, 72.0, 22.0)
 
 
 func land_bridge(destination: Vector3, bridge_length: float, bridge_width: float) -> void:
