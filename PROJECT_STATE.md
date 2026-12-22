@@ -39,3 +39,12 @@ Latest verified creator build before this update: b897ab24d98de9e1d844c77f3488ee
 
 ## Corrected visual target (2026-12-21)
 Dark emerald polished plastic with glossy mint/aqua highlights, translucent glass depth, rounded clean organic surfaces and bright-but-controlled reflections. No acid-yellow dominant surfaces or steel/industrial appearance. The uploaded three Frutiger Aero references are the visual guide.
+
+
+## Build 46 protected recovery state — 2026-12-22
+- Build 41 remains the root/original preview; Build 46 remains the only active creator baseline.
+- Build 46's source is maintained on `preview/build46-isolated`; Pages must check out that branch, not a pinned stale commit.
+- The editor-only environment adds a procedural sky, soft cloud and sun gradients, distant island ridges, a textured ground grid and tree silhouettes without polluting scene entities or project exports.
+- Build 41 and Build 46 now use separate IndexedDB/localStorage namespaces. Build 46 migrates the existing legacy project once before saving independently.
+- Map Close returns to Creator. Existing Creator, World Map, First-Person, outliner, inspector, transforms, undo/redo, GLB import and project import/export are retained.
+- No app changes are merged to main until the Build 46 live preview is reviewed.
