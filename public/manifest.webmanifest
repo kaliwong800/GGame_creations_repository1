@@ -1,7 +1,7 @@
 {
-  "name": "GoreCreations Studio",
+  "name": "GoreCreations AppBuilder One",
   "short_name": "GoreCreations",
-  "description": "Local-first mobile 3D game creation studio",
+  "description": "Mobile-first 3D game creation workbench",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0b1b14",
