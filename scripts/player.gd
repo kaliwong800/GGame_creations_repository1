@@ -4,6 +4,8 @@ class TouchHud extends Control:
 	var move_vector := Vector2.ZERO
 	var sprint_active := false
 	var jump_active := false
+	var map_position := Vector2.ZERO
+	var map_yaw := 0.0
 
 	func _draw() -> void:
 		var size := get_viewport_rect().size
@@ -22,6 +24,28 @@ class TouchHud extends Control:
 			draw_string(font, sprint_center + Vector2(-25, 5), "RUN", HORIZONTAL_ALIGNMENT_CENTER, 50, 15, Color.WHITE)
 			draw_string(font, jump_center + Vector2(-28, 5), "JUMP", HORIZONTAL_ALIGNMENT_CENTER, 56, 15, Color.WHITE)
 			draw_string(font, Vector2(size.x * 0.58, size.y * 0.58), "DRAG TO LOOK", HORIZONTAL_ALIGNMENT_CENTER, size.x * 0.34, 13, Color(1, 1, 1, 0.55))
+			# Persistent top-right archipelago minimap, with the player marker updated in world space.
+			var map_center := Vector2(size.x - 82.0, 86.0)
+			draw_circle(map_center, 66.0, Color(0.015, 0.075, 0.065, 0.82))
+			draw_circle(map_center, 62.0, Color(0.08, 0.24, 0.18, 0.92))
+			draw_circle(map_center, 62.0, Color(0.38, 0.78, 0.62, 0.75), false, 2.0)
+			var island_color := Color(0.43, 0.64, 0.40, 0.96)
+			draw_circle(map_center, 15.0, Color(0.30, 0.66, 0.56, 1.0))
+			draw_circle(map_center + Vector2(-40, -30), 12.0, island_color)
+			draw_circle(map_center + Vector2(40, -30), 12.0, Color(0.30, 0.63, 0.58, 1.0))
+			draw_circle(map_center + Vector2(-40, 30), 12.0, Color(0.36, 0.49, 0.34, 1.0))
+			draw_circle(map_center + Vector2(40, 30), 13.0, Color(0.38, 0.48, 0.31, 1.0))
+			var player_offset := Vector2(map_position.x, map_position.y) * 0.055
+			player_offset = player_offset.limit_length(54.0)
+			var marker := map_center + player_offset
+			var forward := Vector2(sin(map_yaw), -cos(map_yaw))
+			var side := Vector2(-forward.y, forward.x)
+			var arrow := PackedVector2Array([marker + forward * 8.0, marker - forward * 5.0 + side * 4.0, marker - forward * 5.0 - side * 4.0])
+			draw_colored_polygon(arrow, Color(1.0, 0.92, 0.62, 1.0))
+			draw_circle(marker, 3.0, Color(1.0, 1.0, 1.0, 1.0))
+			draw_string(font, map_center + Vector2(-13, 4), "CITY", HORIZONTAL_ALIGNMENT_CENTER, 26, 8, Color(0.03, 0.15, 0.11, 1.0))
+			draw_string(font, map_center + Vector2(-57, -59), "N", HORIZONTAL_ALIGNMENT_CENTER, 12, 10, Color(0.9, 1.0, 0.92, 1.0))
+			draw_string(font, Vector2(18, 28), "WASD MOVE  ·  MOUSE LOOK  ·  SHIFT RUN  ·  SPACE JUMP", HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.68, 11, Color(1, 1, 1, 0.72))
 
 @export var move_speed := 6.0
 @export var sprint_speed := 9.0
@@ -69,7 +93,7 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 82.0
 	camera.near = 0.08
-	camera.far = 360.0
+	camera.far = 1100.0
 	camera_pivot.add_child(camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if OS.has_feature("web") or OS.has_feature("mobile"):
@@ -155,6 +179,10 @@ func _apply_stick_deadzone(value: Vector2, deadzone: float = 0.18) -> Vector2:
 	return value.normalized() * minf(1.0, (strength - deadzone) / (1.0 - deadzone))
 
 func _physics_process(delta: float) -> void:
+	if touch_hud:
+		touch_hud.map_position = Vector2(global_position.x, global_position.z)
+		touch_hud.map_yaw = rotation.y
+		touch_hud.queue_redraw()
 	var gamepad_move := Vector2.ZERO
 	var gamepad_look := Vector2.ZERO
 	var gamepad_sprint := false
