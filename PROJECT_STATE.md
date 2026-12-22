@@ -24,3 +24,8 @@
 1. Implement real editable terrain and foliage placement; do not confuse the editor backdrop with world geometry.
 2. Add reusable prefabs, asset browsing and editable materials.
 3. Add Play mode with physics/collision and mobile controls.
+
+## Latest UI corrections — Build 46
+- Rebranded the creator shell and installable app as GoreCreations; Islandfall remains the game/world label.
+- Fixed mascot CSS/runtime mismatches: limb selectors now target the SVG classes, direction uses the actual facing variable, running/resting states differ, and tag handoffs flash visibly.
+- Added source-contract tests for the procedural environment, GoreCreations identity and mascot behavior hooks.
