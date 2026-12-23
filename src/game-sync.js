@@ -19,6 +19,7 @@ export function buildCreatorScenePayload(entities) {
       scale: entity.scale,
       color: entity.color,
       materialData: entity.materialData || {roughness:.72,metallic:0,emission:0},
+      physicsData: entity.physicsData || {bodyType:'static',mass:1,collision:true,layer:1,mask:1},
       visible: entity.visible !== false
     };
     if (PRIMITIVE_KINDS.has(kind)) {
