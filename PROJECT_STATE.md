@@ -60,3 +60,7 @@
 - Deployment output confirmed the Pages URL: https://kaliwong800.github.io/GGame_creations_repository1/ . Playable Godot build is published under /game/.
 - The preview was deployed successfully, but this session's browser viewer could not render the external GitHub Pages URLs; visual appearance on the live page is therefore not independently confirmed in-browser here.
 - Remaining known warning: PlayCanvas JS bundle is about 1.25 MB minified (333.78 kB gzip); physical Android performance and visual QA remain unverified.
+
+
+## First-person runtime integration — 2026-12-23
+The FIRST-PERSON tab is connected to the actual Godot 4.4.1 island web export at `./game/index.html`. The prior tab only moved the PlayCanvas editor canvas (default starter ground/cube) and was not the game runtime. The editor scene and playable game remain separate authoring/runtime systems, but the inspection tab now displays the playable runtime. Deployment assertions verify the iframe markup and target path in the generated Creator Studio HTML.
