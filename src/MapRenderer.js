@@ -44,7 +44,7 @@ export class MapRenderer{
   this.draw();
  }
  setActive(value){if(this.active===value)return;this.active=value;if(value)this.loop();else cancelAnimationFrame(this.frame);}
- loop(now=0){if(!this.active)return;if(Math.abs(this.zoomTarget-this.zoom)>.05){this.zoom+=(this.zoomTarget-this.zoom)*.22;this.viewport.setMapZoom(this.zoom);}if(!this.drag&&(Math.abs(this.panVelocity.x)+Math.abs(this.panVelocity.z)>.002)){const p=this.viewport.mapCamera.getPosition();const bounded=this.setMapCenter(p.x+this.panVelocity.x,p.z+this.panVelocity.z);if(Math.abs(bounded.x-(p.x+this.panVelocity.x))>.001)this.panVelocity.x=0;else this.panVelocity.x*=.88;if(Math.abs(bounded.z-(p.z+this.panVelocity.z))>.001)this.panVelocity.z=0;else this.panVelocity.z*=.88;}if(now-this.lastDraw>66){this.draw();this.lastDraw=now;}this.frame=requestAnimationFrame(t=>this.loop(t));}
+ loop(now=0){if(!this.active)return;if(Math.abs(this.zoomTarget-this.zoom)>.05){this.zoom+=(this.zoomTarget-this.zoom)*.22;this.viewport.setMapZoom(this.zoom);this.clampMapCenter();}if(!this.drag&&(Math.abs(this.panVelocity.x)+Math.abs(this.panVelocity.z)>.002)){const p=this.viewport.mapCamera.getPosition();const bounded=this.setMapCenter(p.x+this.panVelocity.x,p.z+this.panVelocity.z);if(Math.abs(bounded.x-(p.x+this.panVelocity.x))>.001)this.panVelocity.x=0;else this.panVelocity.x*=.88;if(Math.abs(bounded.z-(p.z+this.panVelocity.z))>.001)this.panVelocity.z=0;else this.panVelocity.z*=.88;}if(now-this.lastDraw>66){this.draw();this.lastDraw=now;}this.frame=requestAnimationFrame(t=>this.loop(t));}
  dpr(){return Math.min(devicePixelRatio||1,1.5);}
  worldAt(clientX,clientY){
   const r=this.canvas.getBoundingClientRect(),d=this.dpr(),camera=this.viewport.mapCamera;
