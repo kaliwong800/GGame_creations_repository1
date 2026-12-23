@@ -92,12 +92,61 @@ function renderAssetShelf(){
  if(!visible.length){const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='No matching assets.';body.append(empty);}
  const footer=document.createElement('div');footer.className='asset-shelf-footer';footer.textContent='LOCAL CONTENT LIBRARY · '+visible.length+' ITEMS · GLB IMPORT LIMIT 50 MB';body.append(footer);
 }
+let blueprintNodes=[];
+let blueprintLinks=[];
+try{const savedGraph=JSON.parse(localStorage.getItem('gore_island_blueprint_graph_v1')||'null');if(savedGraph?.version===1&&Array.isArray(savedGraph.nodes)&&Array.isArray(savedGraph.links)){blueprintNodes=savedGraph.nodes;blueprintLinks=savedGraph.links;}}catch{}
+let selectedBlueprintNode=null;
+const blueprintTypes=[['on_start','ON START','Entry event'],['spawn_box','SPAWN CUBE','Create a cube in the world'],['spawn_sphere','SPAWN SPHERE','Create a sphere in the world'],['print','PRINT MESSAGE','Write to the game output'],['wait','WAIT','Pause the execution chain']];
+function saveBlueprintGraph(){localStorage.setItem('gore_island_blueprint_graph_v1',JSON.stringify({version:1,nodes:blueprintNodes,links:blueprintLinks}));}
+function addBlueprintNode(type){
+ if(type==='on_start'&&blueprintNodes.some(node=>node.type==='on_start'))return;
+ const previous=blueprintNodes.at(-1);
+ const node={id:'bp-'+Date.now()+'-'+Math.random().toString(16).slice(2,7),type,label:blueprintTypes.find(item=>item[0]===type)?.[1]||type,data:type==='print'?{message:'Hello from gore_island'}:type==='wait'?{seconds:1}:{position:[0,1,0]}};
+ blueprintNodes.push(node);
+ if(previous)blueprintLinks.push({from:previous.id,to:node.id});
+ selectedBlueprintNode=node.id;saveBlueprintGraph();renderBlueprintShelf();
+}
+function compileBlueprintGraph(){
+ const entry=blueprintNodes.find(node=>node.type==='on_start');
+ if(!entry){status('BLUEPRINT ERROR · ADD AN ON START NODE','error');return false;}
+ const steps=[],visited=new Set();let current=entry;
+ while(current){
+  if(visited.has(current.id)){status('BLUEPRINT ERROR · LOOP DETECTED','error');return false;}
+  visited.add(current.id);
+  if(current.type!=='on_start')steps.push({type:current.type,data:current.data||{}});
+  const next=blueprintLinks.filter(link=>link.from===current.id);
+  if(next.length>1){status('BLUEPRINT ERROR · MULTIPLE FLOW OUTPUTS NOT SUPPORTED YET','error');return false;}
+  current=next.length?blueprintNodes.find(node=>node.id===next[0].to):null;
+  if(next.length&&!current){status('BLUEPRINT ERROR · BROKEN FLOW LINK','error');return false;}
+ }
+ if(visited.size!==blueprintNodes.length){status('BLUEPRINT ERROR · UNCONNECTED NODE','error');return false;}
+ const program={format:'GoreIslandBlueprintProgram',version:1,steps};
+ localStorage.setItem('gore_island_blueprint_program_v1',JSON.stringify(program));
+ status('BLUEPRINT COMPILED · '+steps.length+' RUNTIME STEPS');return true;
+}
 function renderBlueprintShelf(){
  const body=$('#mobileShelfBody');body.replaceChildren();
- const heading=document.createElement('div');heading.className='blueprint-heading';heading.textContent='MOBILE BLUEPRINTS · VISUAL SCRIPTING';body.append(heading);
- const note=document.createElement('p');note.className='blueprint-note';note.textContent='The visual graph and runtime execution are being connected as a separate engine feature. This panel will not claim a graph is compiled until the game runtime can execute it.';body.append(note);
- const link=document.createElement('button');link.type='button';link.className='asset-category active';link.textContent='OPEN GAME SYNC STATUS';link.addEventListener('click',()=>syncToGame(true));body.append(link);
- const statusLine=document.createElement('div');statusLine.className='world-tool-status';statusLine.textContent='NEXT ENGINE MODULE · EVENT NODES / FLOW LINKS / RUNTIME INTERPRETER';body.append(statusLine);
+ const heading=document.createElement('div');heading.className='blueprint-heading';heading.textContent='MOBILE BLUEPRINTS · EVENT-DRIVEN FLOW';body.append(heading);
+ const addRow=document.createElement('div');addRow.className='blueprint-add-row';
+ for(const [type,label] of blueprintTypes){const b=document.createElement('button');b.type='button';b.className='asset-category';b.textContent='+ '+label;b.addEventListener('click',()=>addBlueprintNode(type));addRow.append(b);}body.append(addRow);
+ const graph=document.createElement('div');graph.className='blueprint-graph';
+ if(!blueprintNodes.length){const empty=document.createElement('p');empty.className='blueprint-note';empty.textContent='Start with ON START, then add actions. New nodes link to the previous node automatically.';graph.append(empty);}
+ for(const node of blueprintNodes){
+  const card=document.createElement('div');card.className='blueprint-node'+(selectedBlueprintNode===node.id?' selected':'');card.addEventListener('click',()=>{selectedBlueprintNode=node.id;renderBlueprintShelf();});
+  const head=document.createElement('div');head.className='blueprint-node-head';head.textContent=node.label;card.append(head);
+  const desc=document.createElement('small');desc.textContent=blueprintTypes.find(item=>item[0]===node.type)?.[2]||node.type;card.append(desc);
+  if(node.type==='print'){const input=document.createElement('input');input.className='blueprint-value';input.value=node.data?.message||'';input.maxLength=160;input.placeholder='Message to print';input.addEventListener('click',event=>event.stopPropagation());input.addEventListener('change',()=>{node.data.message=input.value;saveBlueprintGraph();});card.append(input);}
+  if(node.type==='wait'){const input=document.createElement('input');input.className='blueprint-value';input.type='number';input.min='0';input.max='30';input.step='.25';input.value=node.data?.seconds??1;input.setAttribute('aria-label','Wait seconds');input.addEventListener('click',event=>event.stopPropagation());input.addEventListener('change',()=>{node.data.seconds=Math.max(0,Math.min(30,Number(input.value)||0));saveBlueprintGraph();});card.append(input);}
+  if(node.type==='spawn_box'||node.type==='spawn_sphere'){const input=document.createElement('input');input.className='blueprint-value';input.value=(node.data?.position||[0,1,0]).join(', ');input.placeholder='X, Y, Z';input.setAttribute('aria-label','Spawn position');input.addEventListener('click',event=>event.stopPropagation());input.addEventListener('change',()=>{const v=input.value.split(',').map(Number);if(v.length===3&&v.every(Number.isFinite)){node.data.position=v;saveBlueprintGraph();}else{input.value=(node.data?.position||[0,1,0]).join(', ');}});card.append(input);}
+  const remove=document.createElement('button');remove.type='button';remove.className='blueprint-remove';remove.textContent='REMOVE';remove.addEventListener('click',event=>{event.stopPropagation();blueprintNodes=blueprintNodes.filter(item=>item.id!==node.id);blueprintLinks=blueprintLinks.filter(link=>link.from!==node.id&&link.to!==node.id);if(selectedBlueprintNode===node.id)selectedBlueprintNode=null;saveBlueprintGraph();renderBlueprintShelf();});card.append(remove);
+  graph.append(card);
+ }
+ body.append(graph);
+ const actions=document.createElement('div');actions.className='blueprint-actions';
+ const compile=document.createElement('button');compile.type='button';compile.className='asset-category active';compile.textContent='COMPILE & SYNC TO GAME';compile.addEventListener('click',()=>{if(compileBlueprintGraph())syncToGame(true);});
+ const clear=document.createElement('button');clear.type='button';clear.className='asset-category';clear.textContent='CLEAR GRAPH';clear.addEventListener('click',()=>{blueprintNodes=[];blueprintLinks=[];selectedBlueprintNode=null;localStorage.removeItem('gore_island_blueprint_program_v1');saveBlueprintGraph();renderBlueprintShelf();});
+ actions.append(compile,clear);body.append(actions);
+ const footer=document.createElement('div');footer.className='blueprint-note';footer.textContent='Runtime nodes: spawn cube, spawn sphere, print message, wait. Execution begins when the playable game loads.';body.append(footer);
 }
 document.querySelectorAll('[data-shelf]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-shelf]').forEach(item=>item.classList.toggle('active',item===button));if(button.dataset.shelf==='assets')renderAssetShelf();else renderBlueprintShelf();}));
 renderAssetShelf();
