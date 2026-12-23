@@ -10,19 +10,19 @@ const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 export class MapRenderer{
  constructor(canvas,viewport,model,callbacks={}){
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
-  this.active=false;this.lastDraw=0;this.zoom=2000;this.zoomTarget=2000;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.active=false;this.lastDraw=0;this.zoom=2000;this.zoomTarget=2000;this.hasInitialFit=false;this.worldLimit=1080;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
   this.zones=read(ZONES_KEY,[]).map(s=>({...s,color:COLORS[s.type]||COLORS.custom}));this.biomes=read(BIOMES_KEY,[]).map(s=>({...s,color:({temperate:'#394b2d',swamp:'#303c2a',urban:'#4a5142',farm:'#5a4a29',coastal:'#343e2f'}[s.type]||'#394b2d')}));this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
   this.ctx=canvas.getContext('2d');this.viewport.setMapZoom(this.zoom);
-  this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));const aspect=r.width/Math.max(1,r.height),fit=clamp(1900/Math.max(.42,aspect),1800,4200);this.zoom=this.zoomTarget=fit;this.viewport.setMapZoom(fit);this.draw();};
+  this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));const aspect=r.width/Math.max(1,r.height),fit=clamp(1900/Math.max(.42,aspect),1800,4200);if(!this.hasInitialFit){this.zoom=this.zoomTarget=fit;this.hasInitialFit=true;}this.viewport.setMapZoom(this.zoom);this.clampMapCenter();this.draw();};
   this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
   canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',()=>this.drag=null);
-  canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoomTarget=clamp(this.zoomTarget*Math.exp(e.deltaY*.001),1100,4200);},{passive:false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();this.setZoomTarget(this.zoomTarget*Math.exp(e.deltaY*.001));},{passive:false});
   this.unsubscribe=model.subscribe(()=>this.draw());this.onMutated=()=>this.draw();window.addEventListener('scene:mutated',this.onMutated);
-  this.bindTools();this.bindEntityCard();this.applyLayerState();this.setTool('waypoint');
+  this.bindTools();this.bindEntityCard();this.applyLayerState();this.bindZoomControls();this.setTool('waypoint');
  }
- bindTools(){
+ bindZoomControls(){\n  document.querySelector('#mapZoomIn')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget/1.25));\n  document.querySelector('#mapZoomOut')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget*1.25));\n }\n setZoomTarget(value){this.zoomTarget=clamp(value,650,4200);}\n clampCenter(x,z){const aspect=this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight),halfZ=Math.max(0,this.worldLimit-this.zoom),halfX=Math.max(0,this.worldLimit-this.zoom*aspect);return{x:clamp(x,-halfX,halfX),z:clamp(z,-halfZ,halfZ)};}\n clampMapCenter(){const p=this.viewport.mapCamera?.getPosition();if(!p)return;const bounded=this.clampCenter(p.x,p.z);this.viewport.setMapCenter(bounded.x,bounded.z);}\n setMapCenter(x,z){const bounded=this.clampCenter(x,z);this.viewport.setMapCenter(bounded.x,bounded.z);return bounded;}\n bindTools(){
   document.querySelectorAll('[data-map-layer]').forEach(input=>{input.checked=this.layerState[input.dataset.mapLayer]!==false;input.addEventListener('change',()=>{this.layerState[input.dataset.mapLayer]=input.checked;this.draw();});});
   document.querySelectorAll('[data-map-tool]').forEach(button=>button.addEventListener('click',()=>this.setTool(button.dataset.mapTool)));
   document.querySelector('#mapRegionType')?.addEventListener('change',e=>{this.regionType=e.target.value;});
@@ -44,7 +44,7 @@ export class MapRenderer{
   this.draw();
  }
  setActive(value){if(this.active===value)return;this.active=value;if(value)this.loop();else cancelAnimationFrame(this.frame);}
- loop(now=0){if(!this.active)return;if(Math.abs(this.zoomTarget-this.zoom)>.05){this.zoom+=(this.zoomTarget-this.zoom)*.22;this.viewport.setMapZoom(this.zoom);}if(!this.drag&&(Math.abs(this.panVelocity.x)+Math.abs(this.panVelocity.z)>.002)){const p=this.viewport.mapCamera.getPosition();this.viewport.setMapCenter(p.x+this.panVelocity.x,p.z+this.panVelocity.z);this.panVelocity.x*=.88;this.panVelocity.z*=.88;}if(now-this.lastDraw>66){this.draw();this.lastDraw=now;}this.frame=requestAnimationFrame(t=>this.loop(t));}
+ loop(now=0){if(!this.active)return;if(Math.abs(this.zoomTarget-this.zoom)>.05){this.zoom+=(this.zoomTarget-this.zoom)*.22;this.viewport.setMapZoom(this.zoom);}if(!this.drag&&(Math.abs(this.panVelocity.x)+Math.abs(this.panVelocity.z)>.002)){const p=this.viewport.mapCamera.getPosition();const bounded=this.setMapCenter(p.x+this.panVelocity.x,p.z+this.panVelocity.z);if(Math.abs(bounded.x-(p.x+this.panVelocity.x))>.001)this.panVelocity.x=0;else this.panVelocity.x*=.88;if(Math.abs(bounded.z-(p.z+this.panVelocity.z))>.001)this.panVelocity.z=0;else this.panVelocity.z*=.88;}if(now-this.lastDraw>66){this.draw();this.lastDraw=now;}this.frame=requestAnimationFrame(t=>this.loop(t));}
  dpr(){return Math.min(devicePixelRatio||1,1.5);}
  worldAt(clientX,clientY){
   const r=this.canvas.getBoundingClientRect(),d=this.dpr(),camera=this.viewport.mapCamera;
@@ -70,7 +70,7 @@ export class MapRenderer{
   if(this.drag){
    const dx=e.clientX-this.drag.lx,dy=e.clientY-this.drag.ly;
    if(Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)>4)this.drag.moved=true;
-   if(this.drag.moved){const p=this.viewport.mapCamera.getPosition(),s=this.zoom/Math.max(1,this.canvas.clientHeight);this.viewport.setMapCenter(p.x-dx*s,p.z-dy*s);this.panVelocity={x:-dx*s*.8,z:-dy*s*.8};this.draw();}
+   if(this.drag.moved){const p=this.viewport.mapCamera.getPosition(),s=this.zoom/Math.max(1,this.canvas.clientHeight);const bounded=this.setMapCenter(p.x-dx*s,p.z-dy*s);this.panVelocity={x:Math.abs(bounded.x-(p.x-dx*s))>.001?0:-dx*s*.8,z:Math.abs(bounded.z-(p.z-dy*s))>.001?0:-dy*s*.8};this.draw();}
    this.drag.lx=e.clientX;this.drag.ly=e.clientY;return;
   }
   const r=this.canvas.getBoundingClientRect(),entity=this.hitEntity(e.clientX-r.left,e.clientY-r.top);
@@ -88,7 +88,7 @@ export class MapRenderer{
  addWaypoint(point){
   const y=this.groundHeight(point.x,point.z);const pin={x:point.x,y,z:point.z,id:'wp-'+Date.now()};
   this.pins.push(pin);this.pins=this.pins.slice(-100);write(WAYPOINT_KEY,this.pins);write(LAST_KEY,pin);
-  this.viewport.setMapCenter(point.x,point.z);window.dispatchEvent(new CustomEvent('map:waypoint',{detail:pin}));this.draw();
+  this.setMapCenter(point.x,point.z);window.dispatchEvent(new CustomEvent('map:waypoint',{detail:pin}));this.draw();
  }
  groundHeight(x,z){
   const terrain=this.model.entities.find(e=>e.kind==='terrain'&&e.visible&&e.terrainData);
