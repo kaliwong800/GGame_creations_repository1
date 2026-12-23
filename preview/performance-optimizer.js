@@ -141,10 +141,8 @@ export class PerformanceOptimizer {
         e.medium.quaternion.identity(); e.low.quaternion.identity();
       }
       const d=this.cameraPosition.distanceTo(e.position),level=d<e.thresholds[0]?0:d<e.thresholds[1]?1:2;
-      if(level===e.level)continue;
-      e.high.visible=level===0; e.medium.visible=level===1; e.low.visible=level===2;
+      if(level!==e.level){e.high.visible=level===0;e.medium.visible=level===1;e.low.visible=level===2;e.level=level;}
       if(level===2)e.low.lookAt(this.cameraPosition);
-      e.level=level;
     }
   }
   mergeStaticGeometry(objects) {
