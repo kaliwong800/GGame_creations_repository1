@@ -1,4 +1,5 @@
-const SUPPORTED_GAME_KINDS = new Set(['box','sphere','cylinder','capsule','cone','plane','group','light']);
+const PRIMITIVE_KINDS = new Set(['box','sphere','cylinder','capsule','cone','plane','group','light']);
+const MAX_MODEL_DATA_CHARS = 2_500_000;
 
 export function buildCreatorScenePayload(entities) {
   if (!Array.isArray(entities)) throw new TypeError('Creator scene entities must be an array.');
@@ -6,26 +7,42 @@ export function buildCreatorScenePayload(entities) {
   const unsupported = new Set();
   for (const entity of entities) {
     if (!entity || typeof entity !== 'object') continue;
-    if (!SUPPORTED_GAME_KINDS.has(entity.kind)) {
-      unsupported.add(String(entity.kind || 'unknown'));
-      continue;
-    }
-    synced.push({
+    const kind = String(entity.kind || 'unknown');
+    const common = {
       id: entity.id,
       name: entity.name,
-      kind: entity.kind,
+      kind,
       parentId: entity.parentId || null,
       position: entity.position,
       rotation: entity.rotation,
       scale: entity.scale,
       color: entity.color,
       visible: entity.visible !== false
-    });
+    };
+    if (PRIMITIVE_KINDS.has(kind)) {
+      synced.push(common);
+      continue;
+    }
+    if (kind === 'terrain' && entity.terrainData && Array.isArray(entity.terrainData.heights)) {
+      synced.push({...common, terrainData: entity.terrainData});
+      continue;
+    }
+    if (kind === 'foliage' && entity.foliageData && Array.isArray(entity.foliageData.instances)) {
+      synced.push({...common, foliageData: entity.foliageData});
+      continue;
+    }
+    if (kind === 'model' && typeof entity.modelData === 'string' &&
+        entity.modelData.startsWith('data:model/gltf-binary;base64,') &&
+        entity.modelData.length <= MAX_MODEL_DATA_CHARS) {
+      synced.push({...common, modelData: entity.modelData});
+      continue;
+    }
+    unsupported.add(kind === 'model' ? 'model (missing or exceeds sync size limit)' : kind);
   }
   return {
-    payload: { format: 'GoreIslandCreatorScene', version: 1, entities: synced },
+    payload: {format: 'GoreIslandCreatorScene', version: 1, entities: synced},
     syncedCount: synced.length,
-    unsupportedCount: entities.filter(entity => entity && typeof entity === 'object' && !SUPPORTED_GAME_KINDS.has(entity.kind)).length,
+    unsupportedCount: unsupported.size ? entities.filter(entity => entity && typeof entity === 'object' && !synced.some(item => item.id === entity.id)).length : 0,
     unsupportedKinds: [...unsupported].sort()
   };
 }
