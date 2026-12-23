@@ -108,11 +108,13 @@ jobs:
           grep -q 'mobileShelfBody' dist/assets/*.js
           grep -q 'mobile-shelf' dist/assets/*.css
           grep -q 'mascotArena' dist/assets/*.js
-          grep -q 'data-runtime-src="./game/index.html"' dist/index.html
+          grep -q 'mapViewportHost' dist/index.html
+          grep -q 'firstPersonHost' dist/index.html
+          grep -q 'SHARED WEBGL SCENE' dist/index.html
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
           grep -q 'camera.far = 150.0' scripts/player.gd
-          grep -q 'gore_island playable Godot world' dist/index.html
+          grep -q 'LIVE SCENE PROJECTION' dist/index.html
           mkdir -p site/game
           cp -a dist/. site/
           cp -a build/web/. site/game/
