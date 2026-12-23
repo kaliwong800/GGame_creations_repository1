@@ -138,6 +138,29 @@ try {
       };
     });
     const embeddedFailure = { ...pixels, ...diagnostic };
+    const cssFixProbe = await page.evaluate(async () => {
+      const style = document.createElement('style');
+      style.textContent = `
+        .inspect-view, .inspect-stage, .game-frame-host { transform:none!important; filter:none!important; clip-path:none!important; contain:none!important; perspective:none!important; }
+        .inspect-stage, .game-frame-host { overflow:visible!important; border-radius:0!important; }
+        #playableIslandFrame { position:absolute!important; inset:0!important; width:100%!important; height:100%!important; display:block!important; opacity:1!important; visibility:visible!important; transform:none!important; filter:none!important; mix-blend-mode:normal!important; }
+      `;
+      document.head.append(style);
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      const frame = document.querySelector('#playableIslandFrame');
+      const rect = frame?.getBoundingClientRect();
+      return { rect: rect ? [rect.width, rect.height] : null, style: frame ? {
+        display:getComputedStyle(frame).display, visibility:getComputedStyle(frame).visibility,
+        opacity:getComputedStyle(frame).opacity, transform:getComputedStyle(frame).transform
+      } : null };
+    });
+    const cssProbeBounds = await canvas.boundingBox();
+    let cssProbePixels = null;
+    if (cssProbeBounds && cssProbeBounds.width > 2 && cssProbeBounds.height > 2) {
+      const cssProbeShot = await page.screenshot({ clip: cssProbeBounds, timeout: 60000 });
+      fs.writeFileSync(path.join(debugDir, 'embedded-css-probe.png'), cssProbeShot);
+      cssProbePixels = await inspectCanvas(page, cssProbeShot.toString('base64'));
+    }
     // Compare the exact same export outside Creator Studio to isolate iframe issues.
     await page.locator('#playableIslandFrame').evaluate(frame => frame.remove());
     await page.goto('http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -164,7 +187,7 @@ try {
     });
 
     throw new Error('Godot scene did not produce visible world pixels. ' + JSON.stringify({
-      embedded: embeddedFailure, standalone: { ...standalonePixels, ...standaloneDiagnostic }, browserErrors: errors
+      embedded: embeddedFailure, cssFixProbe, cssProbePixels, standalone: { ...standalonePixels, ...standaloneDiagnostic }, browserErrors: errors
     }));
   }
 
