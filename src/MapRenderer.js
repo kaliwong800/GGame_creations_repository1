@@ -42,7 +42,7 @@ export class MapRenderer{
   if(label)label.textContent=({waypoint:'WAYPOINT MODE · TAP MAP TO DROP A PIN',select:'INSPECT MODE · TAP A LANDMARK',zone:'REGION ZONING · TAP POINTS, THEN FINISH SHAPE',biome:'BIOME BOUNDARY · TAP POINTS, THEN FINISH SHAPE'})[tool];
   this.draw();
  }
- setActive(value){this.active=value;if(value)this.loop();else cancelAnimationFrame(this.frame);}
+ setActive(value){if(this.active===value)return;this.active=value;if(value)this.loop();else cancelAnimationFrame(this.frame);}
  loop(now=0){if(!this.active)return;if(now-this.lastDraw>66){this.draw();this.lastDraw=now;}this.frame=requestAnimationFrame(t=>this.loop(t));}
  dpr(){return Math.min(devicePixelRatio||1,1.5);}
  worldAt(clientX,clientY){
@@ -109,9 +109,15 @@ export class MapRenderer{
  }
  triangleCount(entity){
   if(entity.kind==='terrain')return Math.max(0,(entity.terrainData?.segments||0)**2*2);
-  const node=this.viewport.nodes.get(entity.id);
-  if(node?.render?.meshInstances)return node.render.meshInstances.reduce((sum,mi)=>sum+(mi.mesh?.primitive?.reduce((n,p)=>n+(p.count||0)/3,0)||0),0);
-  return ({box:12,sphere:224,cylinder:64,capsule:128,cone:32,plane:2})[entity.kind]||0;
+  const root=this.viewport.nodes.get(entity.id);let triangles=0;
+  const visit=node=>{
+   const instances=[...(node.render?.meshInstances||[]),...(node.model?.model?.meshInstances||[])];
+   for(const instance of instances)for(const primitive of instance.mesh?.primitive||[])triangles+=(primitive.count||0)/3;
+   for(const child of node.children||[])visit(child);
+  };
+  if(root)visit(root);
+  if(entity.kind==='foliage'&&triangles)triangles*=entity.foliageData?.instances?.length||1;
+  return Math.round(triangles)||({box:12,sphere:224,cylinder:64,capsule:128,cone:32,plane:2})[entity.kind]||0;
  }
  renderEntityCard(entity){
   if(!this.card)return;
@@ -180,7 +186,7 @@ export class MapRenderer{
     const p=this.project(node.getPosition());if(p.x<0||p.y<0||p.x>w||p.y>h)continue;
     if(entity.kind==='light'){c.beginPath();c.arc(p.x,p.y,7,0,Math.PI*2);c.fillStyle='#ffe58b';c.fill();}
     else if(entity.kind==='camera'){c.fillStyle='#b8ddff';c.fillRect(p.x-4,p.y-4,8,8);}
-    else if(this.layerState.structures){const yaw=(entity.rotation?.[1]||0)*Math.PI/180,wp=node.getPosition(),tip=this.project({x:wp.x+Math.sin(yaw)*3,y:wp.y,z:wp.z+Math.cos(yaw)*3});c.beginPath();c.moveTo(p.x,p.y);c.lineTo(tip.x-3,tip.y-3);c.lineTo(tip.x+3,tip.y+3);c.closePath();c.fillStyle=entity.id===this.selected?.id?'#ffffff':'#39885d';c.fill();c.strokeStyle='#fff';c.stroke();}
+    else if(this.layerState.structures){const yaw=(node.getEulerAngles?.().y??entity.rotation?.[1]??0)*Math.PI/180,wp=node.getPosition(),tip=this.project({x:wp.x+Math.sin(yaw)*3,y:wp.y,z:wp.z+Math.cos(yaw)*3});c.beginPath();c.moveTo(p.x,p.y);c.lineTo(tip.x-3,tip.y-3);c.lineTo(tip.x+3,tip.y+3);c.closePath();c.fillStyle=entity.id===this.selected?.id?'#ffffff':'#39885d';c.fill();c.strokeStyle='#fff';c.stroke();}
     if(this.layerState.navmesh&&['terrain','plane'].includes(entity.kind)){c.beginPath();c.arc(p.x,p.y,Math.max(8,(entity.scale?.[0]||1)*2),0,Math.PI*2);c.strokeStyle='rgba(87,255,173,.8)';c.setLineDash([4,3]);c.stroke();c.setLineDash([]);}
    }
    if(this.layerState.zones)for(const zone of this.zones)this.drawShape(c,zone,.22);
