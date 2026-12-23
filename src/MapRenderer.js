@@ -144,12 +144,12 @@ export class MapRenderer{
   path(1.035);c.fillStyle='#33463e';c.fill();
   path(.985);c.fillStyle=type==='marsh'?'#8a9a72':'#c4b28a';c.fill();
   path(.935);const grad=c.createRadialGradient(center.x-center.x*.025,center.y-center.y*.025,4,center.x,center.y,Math.max(rx,rz)*this.zoom/Math.max(1,c.canvas.clientHeight));grad.addColorStop(0,type==='city'?'#72917c':type==='marsh'?'#586f52':type==='farm'?'#8d9a64':'#68856c');grad.addColorStop(.72,type==='marsh'?'#435f49':'#56734f');grad.addColorStop(1,'#334d3c');c.fillStyle=grad;c.fill();
-  for(const scale of [.82,.68,.53]){path(scale);c.strokeStyle='rgba(222,231,183,.20)';c.lineWidth=1;c.setLineDash([4,7]);c.stroke();}c.setLineDash([]);
+  if(this.layerState.contours){for(const scale of [.82,.68,.53]){path(scale);c.strokeStyle='rgba(222,231,183,.20)';c.lineWidth=1;c.setLineDash([4,7]);c.stroke();}c.setLineDash([]);}
   const inside=(a,t)=>t<radius(a,.91);
-  if(type==='city'||type==='future'){
+  if((type==='city'||type==='future')&&this.layerState.structures){
    for(let k=-4;k<=4;k++){const p1=this.project({x:x+k*39,y:0,z:z-170}),p2=this.project({x:x+k*39,y:0,z:z+170}),p3=this.project({x:x-170,y:0,z:z+k*39}),p4=this.project({x:x+170,y:0,z:z+k*39});c.strokeStyle='rgba(24,37,35,.48)';c.lineWidth=type==='city'?4:3;c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.moveTo(p3.x,p3.y);c.lineTo(p4.x,p4.y);c.stroke();}
    for(let gx=-3;gx<=3;gx++)for(let gz=-3;gz<=3;gz++){const px=gx*39+Math.sin(gx*7+gz)*5,pz=gz*39+Math.cos(gz*4+gx)*5,a=Math.atan2(pz,px),t=Math.hypot(px/rx,pz/rz);if(!inside(a,t))continue;const p=this.project({x:x+px,y:0,z:z+pz}),size=type==='city'?7:5;c.fillStyle=(gx+gz)%3===0?'#b5c4b1':'#9eaaa0';c.fillRect(p.x-size/2,p.y-size/2,size,size);c.fillStyle='rgba(23,48,46,.7)';c.fillRect(p.x-size/2,p.y-size/2,size,1);}
-  }else{
+  }else if(this.layerState.foliage){
    for(let i=0;i<150;i++){const a=i*2.399963+seed,t=.18+((i*37)%83)/100*.68;if(!inside(a,t))continue;const p=this.project({x:x+Math.cos(a)*rx*t,y:0,z:z+Math.sin(a)*rz*t}),r=1.1+(i%4)*.55;c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fillStyle=type==='marsh'?'rgba(39,69,48,.72)':'rgba(35,67,43,.66)';c.fill();}
    if(type==='farm'){for(let row=-3;row<=3;row++){const a=this.project({x:x-60+row*18,y:0,z:z-100}),b=this.project({x:x-60+row*18,y:0,z:z+100});c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle='rgba(206,190,111,.62)';c.lineWidth=2;c.stroke();}}
    if(type==='marsh'){for(let i=0;i<6;i++){const p=this.project({x:x-95+i*34,y:0,z:z+Math.sin(i)*40});c.beginPath();c.ellipse(p.x,p.y,11,5,-.2,0,Math.PI*2);c.fillStyle='rgba(26,73,67,.7)';c.fill();}}
@@ -158,7 +158,7 @@ export class MapRenderer{
  }
  drawArchipelago(c,w,h){
   const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#153a3d');bg.addColorStop(.52,'#0d2b31');bg.addColorStop(1,'#102b2c');c.fillStyle=bg;c.fillRect(0,0,w,h);
-  for(let i=0;i<9;i++){c.beginPath();c.ellipse(w*(.12+(i*0.113)%0.78),h*(.16+(i*.173)%0.68),w*(.08+(i%3)*.018),h*(.035+(i%2)*.018),-.24,0,Math.PI*2);c.strokeStyle='rgba(115,185,176,.075)';c.lineWidth=1;c.stroke();}
+  if(this.layerState.water)for(let i=0;i<9;i++){c.beginPath();c.ellipse(w*(.12+(i*0.113)%0.78),h*(.16+(i*.173)%0.68),w*(.08+(i%3)*.018),h*(.035+(i%2)*.018),-.24,0,Math.PI*2);c.strokeStyle='rgba(115,185,176,.075)';c.lineWidth=1;c.stroke();}
   const central={x:0,z:0},farm={x:-720,z:-660},future={x:720,z:-660},outer={x:-720,z:660},marsh={x:720,z:660};
   this.drawBridge(c,central,farm,2);this.drawBridge(c,central,future,3);this.drawBridge(c,central,outer,4);this.drawBridge(c,central,marsh,5);
   this.drawIsland(c,{...central,rx:294,rz:252,seed:1,label:'CENTRAL CITY',type:'city'});
@@ -215,7 +215,7 @@ export class MapRenderer{
   const cam=this.viewport.mapCamera?.camera;
   if(cam){
    for(const entity of this.model.entities){
-    if(!entity.visible)continue;
+    if(!entity.visible)continue;if((entity.name==='Ground'&&entity.kind==='plane')||(entity.name==='Starter Cube'&&entity.kind==='box'))continue;
     const color=String(entity.color||'').toLowerCase(),isWater=/water|ocean|river|sea|lake/i.test(entity.name||'')||/^#[0-9a-f]{6}$/.test(color)&&parseInt(color.slice(5,7),16)>parseInt(color.slice(1,3),16)*1.25&&parseInt(color.slice(5,7),16)>parseInt(color.slice(3,5),16)*.9;
     if(isWater&&!this.layerState.water)continue;
     if(entity.kind==='terrain'){this.drawTerrain(c,entity,cam,d,w,h);continue;}
