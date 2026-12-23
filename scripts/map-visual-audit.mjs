@@ -5,6 +5,7 @@ const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/
 const checks=[
  ['visible map authoring tools',()=>assert.match(html,/data-map-tool="waypoint"[\s\S]*data-map-tool="select"[\s\S]*data-map-tool="zone"[\s\S]*data-map-tool="biome"/)],
  ['independent map layer toggles',()=>{for(const k of ['grid','contours','heatmap','structures','foliage','water','navmesh','waypoints','zones','biomes'])assert.match(html,new RegExp('data-map-layer="'+k+'"'));}],
+ ['island draw receives its viewport bounds',()=>{assert.match(map,/drawIsland\(c,island,w,h\)/);assert.match(map,/drawIsland\(c,\{\.\.\.central[\s\S]*?,w,h\)/);}],
  ['5 metre terrain contour generation',()=>{assert.match(map,/interval=5/);assert.match(map,/drawTerrain/);}],
  ['terrain elevation heatmap',()=>{assert.match(map,/layerState\.heatmap/);assert.match(map,/rgba\('\+rgb/);}],
  ['structure and foliage projections',()=>{assert.match(map,/drawFootprint/);assert.match(map,/foliageData\?\.instances/);}],
@@ -15,11 +16,11 @@ const checks=[
  ['shared persistent orthographic scene',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}]
 ];
 const lookChecks=[
- ['sage palette',()=>{assert.match(css,/#8a9a86/i);assert.match(css,/#a3b19b/i);}],
+ ['deep forest palette',()=>{assert.match(css,/--deep:#020804/);assert.match(aero,/--aero-ink:#e2dfc9/);}],
  ['frosted glass blur',()=>{assert.match(aero,/backdrop-filter:\s*blur\(18px\)/);}],
  ['lifted glass gradient',()=>{assert.match(aero,/linear-gradient/);assert.match(aero,/box-shadow/);}],
  ['specular highlight and rim',()=>{assert.match(aero,/:before/);assert.match(aero,/rgba\(255,255,255/);}],
- ['mint hover glow',()=>{assert.match(aero,/#98ebb9/i);}],
+ ['dark glass controls',()=>{assert.match(aero,/rgba\(24,43,22/);assert.match(css,/\.map-tool-group/);}],
  ['map control glass treatment',()=>{assert.match(css,/\.map-tool-group/);assert.match(css,/\.map-layer-panel/);assert.match(css,/backdrop-filter:blur\(18px\)/);}],
  ['rounded panel geometry',()=>{assert.match(css,/border-radius:20px/);assert.match(css,/border-radius:17px/);}],
  ['humanist typography and numerals',()=>{assert.match(css,/Segoe UI|Inter/i);assert.match(css,/font-variant-numeric/);}],
