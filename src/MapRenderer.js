@@ -20,7 +20,7 @@ export class MapRenderer{
   canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',()=>this.drag=null);
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoomTarget=clamp(this.zoomTarget*Math.exp(e.deltaY*.001),12,1200);},{passive:false});
   this.unsubscribe=model.subscribe(()=>this.draw());this.onMutated=()=>this.draw();window.addEventListener('scene:mutated',this.onMutated);
-  this.bindTools();this.bindEntityCard();this.applyLayerState();
+  this.bindTools();this.bindEntityCard();this.applyLayerState();this.setTool('waypoint');
  }
  bindTools(){
   document.querySelectorAll('[data-map-layer]').forEach(input=>{input.checked=this.layerState[input.dataset.mapLayer]!==false;input.addEventListener('change',()=>{this.layerState[input.dataset.mapLayer]=input.checked;this.draw();});});
@@ -38,6 +38,7 @@ export class MapRenderer{
   if(!['waypoint','select','zone','biome'].includes(tool))return;
   this.tool=tool;this.draft=[];
   document.querySelectorAll('[data-map-tool]').forEach(b=>b.classList.toggle('active',b.dataset.mapTool===tool));
+  const shapePanel=document.querySelector('.map-shape-panel');if(shapePanel)shapePanel.hidden=!['zone','biome'].includes(tool);document.querySelectorAll('[data-map-zone-fields]').forEach(el=>el.hidden=tool!=='zone');document.querySelectorAll('[data-map-biome-fields]').forEach(el=>el.hidden=tool!=='biome');
   const label=document.querySelector('#mapToolStatus');
   if(label)label.textContent=({waypoint:'WAYPOINT MODE · TAP MAP TO DROP A PIN',select:'INSPECT MODE · TAP A LANDMARK',zone:'REGION ZONING · TAP POINTS, THEN FINISH SHAPE',biome:'BIOME BOUNDARY · TAP POINTS, THEN FINISH SHAPE'})[tool];
   this.draw();
