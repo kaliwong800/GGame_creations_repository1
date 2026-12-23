@@ -62,7 +62,7 @@ function switchView(view){
    frame.dataset.runtimeState='loading';
    let attempt=0,finished=false,timer=0;
    const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
-   const cleanup=()=>{clearTimeout(timer);frame.onload=null;frame.onerror=null;};
+   const cleanup=()=>{clearTimeout(timer);};
    const retry=reason=>{
     if(finished)return;
     cleanup();
@@ -89,7 +89,7 @@ function switchView(view){
      const sized=!!rect&&rect.width>=2&&rect.height>=2&&canvas.width>=2&&canvas.height>=2;
      const contextReady=!!gl&&!gl.isContextLost();
      if(sized&&contextReady){
-      finished=true;cleanup();frame.dataset.runtimeState='ready';frame.dataset.loaded='true';
+      finished=true;cleanup();frame.onload=null;frame.onerror=null;frame.dataset.runtimeState='ready';frame.dataset.loaded='true';
       if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · GRAPHICS CONTEXT READY';
       status('FIRST-PERSON GRAPHICS CONTEXT READY');return;
      }
