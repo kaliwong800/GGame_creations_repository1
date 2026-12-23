@@ -107,3 +107,5 @@ button:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
 /* CI: verify the additive Build #26 mobile Aero stylesheet in the published bundle. */
+
+/* CI: final web build includes the corrected mobile shelf grid placement. */
