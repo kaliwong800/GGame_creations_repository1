@@ -23,7 +23,7 @@ export class PerformanceOptimizer {
       const group = new T.Group(), material = new T.MeshBasicMaterial({ color, side:T.DoubleSide, fog:true });
       const planes = cross ? 2 : 1;
       for (let i=0;i<planes;i++) { const card = new T.Mesh(new T.PlaneGeometry(6.2,13),material); card.position.y=6.5; card.rotation.y=i*Math.PI/2; group.add(card); }
-      group.position.copy(position); group.rotation.y=tree.rotation.y; group.scale.copy(tree.scale); return group;
+      group.position.copy(position); group.rotation.y=tree.rotation.y; group.scale.copy(tree.scale).multiplyScalar(tree.userData.treeScale || 1); return group;
     };
     const medium=makeCard(true), low=makeCard(false); medium.name="Tree LOD · Cross Cards"; low.name="Tree LOD · Billboard";
     this.world.add(medium,low); tree.userData.lodSource = true;
