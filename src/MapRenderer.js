@@ -248,6 +248,16 @@ export class MapRenderer{
   const count=this.model.entities.length,terrain=this.model.entities.filter(e=>e.kind==='terrain').reduce((sum,e)=>sum+((e.terrainData?.segments||0)+1)**2,0);
   const objectCount=document.querySelector('#mapObjectCount'),vertexCount=document.querySelector('#mapVertexCount'),waypointCount=document.querySelector('#mapWaypointCount'),toolReadout=document.querySelector('#mapToolReadout');
   if(objectCount)objectCount.textContent=String(count);if(vertexCount)vertexCount.textContent=terrain.toLocaleString();if(waypointCount)waypointCount.textContent=String(this.pins.length);if(toolReadout)toolReadout.textContent=this.tool.toUpperCase();
+  this.drawMiniMap();
+ }
+ drawMiniMap(){
+  const mini=document.querySelector('#inspectMiniMap');if(!mini)return;
+  const ctx=mini.getContext('2d');if(!ctx)return;
+  const w=mini.width,h=mini.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#092b26';ctx.fillRect(0,0,w,h);
+  ctx.save();this.drawArchipelago(ctx,w,h);ctx.restore();
+  if(this.canvas.width>1&&this.canvas.height>1){ctx.save();ctx.globalAlpha=.42;ctx.drawImage(this.canvas,0,0,w,h);ctx.restore();}
+  ctx.fillStyle='#eafff1';ctx.font='900 12px sans-serif';ctx.textAlign='center';ctx.fillText('N',w/2,15);
+  ctx.strokeStyle='#d6ffe8';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(w/2,19);ctx.lineTo(w/2,27);ctx.stroke();
  }
  dispose(){cancelAnimationFrame(this.frame);this.observer?.disconnect();this.unsubscribe?.();window.removeEventListener('scene:mutated',this.onMutated);}
 }
