@@ -249,10 +249,10 @@ export class WorldBuilderTools {
   syncFoliage(data) {
     const record=this.foliageRecords.get(data.id);if(!record)return;
     const fd=data.foliageData;if((fd.revision||0)===record.revision)return;
-    record.data=fd;
+    const previousType=record.data.type;record.data=fd;
     const grouped=new Map(),size=32;
     for(const point of fd.instances||[]){const key=Math.floor(point.position[0]/size)+','+Math.floor(point.position[2]/size);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(point);}
-    if(fd.type!==record.data.type||grouped.size!==record.chunks.size||[...grouped.entries()].some(([key,points])=>!record.chunks.has(key)||record.chunks.get(key).points.length!==points.length)){this.rebuildFoliage(record);return;}
+    if(fd.type!==previousType||grouped.size!==record.chunks.size||[...grouped.entries()].some(([key,points])=>!record.chunks.has(key)||record.chunks.get(key).points.length!==points.length)){this.rebuildFoliage(record);return;}
     for(const [key,points] of grouped){
       const chunk=record.chunks.get(key);chunk.points=points;
       for(const lod of ['high','medium','low']){
