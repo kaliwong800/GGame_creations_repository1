@@ -134,6 +134,9 @@ jobs:
           test -s site/index.html
           test -s site/build-info.json
           test -s site/game/index.html
+          test -s site/game/index.js
+          test -s site/game/index.wasm
+          test -s site/game/index.pck
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
