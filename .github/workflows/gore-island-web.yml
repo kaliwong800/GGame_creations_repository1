@@ -1,6 +1,6 @@
 name: Build and publish gore_island live web preview
 # Keep this workflow eligible for explicit and branch-push validation.
-# Validate final map layers, waypoint interactions, zoning, 26-pass traceability and 10-pass visual audit in a fresh Pages run.
+# Validate the four live studio views, map layers, waypoint interactions and playable Godot export before publishing.
 
 on:
   push:
@@ -113,6 +113,14 @@ jobs:
           grep -q 'mascotArena' dist/assets/*.js
           grep -q 'mapViewportHost' dist/index.html
           grep -q 'playableIslandFrame' dist/index.html
+          grep -q 'data-view="creator"' dist/index.html
+          grep -q 'data-view="map"' dist/index.html
+          grep -q 'data-view="inspect"' dist/index.html
+          grep -q 'data-view="play"' dist/index.html
+          grep -q 'id="inspectMiniMap"' dist/index.html
+          grep -q 'id="playGameHost"' dist/index.html
+          grep -q 'id="playView"' dist/index.html
+          grep -q 'drawMiniMap' dist/assets/*.js
           grep -q 'LIVE GODOT ISLAND' dist/index.html
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
