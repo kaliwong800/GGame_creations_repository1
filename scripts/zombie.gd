@@ -83,9 +83,8 @@ func _physics_process(delta: float) -> void:
 		var offset := target.global_position - global_position
 		offset.y = 0
 		if offset.length_squared() > 3600.0:
-			velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
-			velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
-			move_and_slide()
+			# Distant horde members sleep instead of running physics/collision every frame.
+			velocity = Vector3.ZERO
 			return
 		if offset.length() > 1.7:
 			var direction := offset.normalized()
