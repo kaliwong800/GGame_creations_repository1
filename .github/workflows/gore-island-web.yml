@@ -4,7 +4,7 @@ name: Build and publish gore_island live web preview
 
 on:
   push:
-    branches: [main, build-26-improvements]
+    branches: [build-26-improvements]
     paths:
       - "project.godot"
       - "export_presets.cfg"
