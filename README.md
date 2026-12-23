@@ -15,6 +15,8 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 - **Scene sync:** Creator Studio writes a versioned same-origin localStorage scene payload. Godot imports supported primitives, terrain heightfields, instanced foliage and compact GLB data. Unsupported or oversized content is reported rather than silently claimed as synchronized.
 - **Mobile Blueprints:** Touch-first node graph supports On Start, Spawn Cube, Spawn Sphere, Print and Wait; compiled flows execute in the Godot runtime at game startup.
 - **World lighting:** Creator Studio saves time-of-day, clear/mist/storm haze and low/balanced/high quality presets. The Godot world reads these settings at startup and adjusts sun angle/energy, fog and shadow distance.
+- **Material Lab:** Selected mesh entities expose base color, roughness, metallic response and emission controls. Values persist through project import/export, update the editor material and synchronize to Godot StandardMaterial3D surfaces.
+- **Physics components:** Primitive entities expose body type (none/static/rigid/area), mass, collision enablement, layer and mask. Godot creates matching physics bodies and primitive collision shapes for synchronized objects.
 
 ## Engine requirements and status
 
@@ -22,8 +24,8 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 |---|---|---|
 | Mobile Blueprints | Sequential event/action graph, editable values, compile checks and Godot runtime execution | Branching, variables, functions, visual wires, debug stepping and richer events |
 | Lumen-Lite PBR / lighting | Time-of-day, weather haze and performance quality presets; filmic tonemapping and authored materials | Full PBR preset editor, reflection probes, richer atmosphere controls and live in-game preview |
-| Material & Shader Graph | Existing world shaders and material resources | Editable graph, PBR property/texture nodes, shader preview and material assignment |
-| ECS & Physics | Godot actor/world runtime and collision geometry | Creator component inspector, rigid-body authoring, collision layers, triggers, forces and interaction nodes |
+| Material & Shader Graph | Selected-mesh PBR Material Lab with base color, roughness, metallic and emission editing; values persist and sync to Godot | Visual node graph, texture inputs, shader preview and graph-driven material assignment |
+| ECS & Physics | Primitive component inspector, static/rigid/area bodies, mass, collision toggles, layers/masks and Godot collision-shape creation | Forces, interaction/event components, terrain/foliage collision and richer ECS composition |
 | Asset & Content Browser | Search/filter shelf, primitives, terrain, foliage scatter, lighting and GLB import | Thumbnails, collections, prefabs, metadata and drag/drop placement |
 | One-Click Android APK Pipeline | ARM64 Android export preset and manual GitHub Actions debug-APK workflow with temporary development signing and 7-day artifact upload | Release signing, install/device QA, performance profiling and store packaging |
 
