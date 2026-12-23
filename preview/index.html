@@ -162,6 +162,7 @@ refreshHierarchy=function(){
  if(!visible.length){h.innerHTML='<small style="color:#9db6a0">No matching objects</small>';return}
  visible.forEach(o=>{let b=document.createElement('button');b.className='smallbtn';b.textContent=(o===selected?'◆ ':'')+(o.userData.creatorName||o.type);b.onclick=()=>select(o);h.appendChild(b)});const target=document.querySelector('#alignTarget');if(target){const previous=target.value;target.replaceChildren(new Option('CHOOSE TARGET OBJECT',''));for(const object of created){if(object===selected)continue;const option=new Option(object.userData.creatorName||object.type,object.uuid);target.append(option)}if([...target.options].some(option=>option.value===previous))target.value=previous}
 };
+refreshHierarchy();
 document.querySelector('#sceneSearch').addEventListener('input',refreshHierarchy);
 document.querySelector('#renameApply').onclick=()=>{if(!selected)return toast('Select an object first');let name=document.querySelector('#renameObject').value.trim();if(!name)return toast('Enter a name');selected.userData.creatorName=name;document.querySelector('#objname').value=name;saveHistory();refreshHierarchy();toast('Object renamed')};
 const baseSelect=select;
