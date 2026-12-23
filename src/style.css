@@ -109,3 +109,6 @@ button:active{transform:scale(.96)}
 /* CI: verify the additive Build #26 mobile Aero stylesheet in the published bundle. */
 
 /* CI: final web build includes the corrected mobile shelf grid placement. */
+
+/* The first-person tab embeds the actual Godot game export, not the editor's starter scene. */
+.inspect-stage{height:calc(100% - 116px)}.inspect-runtime{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;background:#081b17}.runtime-fallback{position:absolute;right:10px;top:10px;z-index:2;padding:7px 10px;border:1px solid #a3ffd044;border-radius:8px;background:#06271fdd;color:#bfeedd;font-size:8px;pointer-events:none}.runtime-fallback a{color:#c7ffe3;pointer-events:auto}@media(max-width:560px){.runtime-fallback{right:6px;top:6px;font-size:7px;padding:6px 8px}}
