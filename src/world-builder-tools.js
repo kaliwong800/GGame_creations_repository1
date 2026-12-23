@@ -121,7 +121,7 @@ export class WorldBuilderTools {
     }
     const mesh=this.createMesh(positions,indices),node=new pc.Entity('Terrain Chunk '+cx+','+cz);
     const material=this.createMaterial(record.data.color||'#536d42',1);
-    const mi=new pc.MeshInstance(mesh,material,node);mi.castShadow=false;mi.receiveShadow=true;mi.cull=true;
+    const mi=new pc.MeshInstance(mesh,material,node);mi.castShadows=false;mi.receiveShadows=true;mi.cull=true;
     node.addComponent('render',{meshInstances:[mi]});node._worldChunk={kind:'terrain',key:cx+','+cz};
     record.root.addChild(node);
     record.chunks.set(cx+','+cz,{node,mesh,meshInstances:[mi],cx,cz});
@@ -160,9 +160,10 @@ export class WorldBuilderTools {
     return this.createMesh(p,[0,1,2,3,4,5,6,7,8,9,10,11]);
   }
   makeRockGeometry(low=false) {
+    if(low){const p=[0,1,0,1,0,0,0,0,1,-1,0];return this.createMesh(p,[0,1,2,0,2,3,0,3,1,1,3,2]);}
     const p=[0,1,0,1,0,0,0,0,1,-1,0,0,0,0,-1,0,-1,0];
     const ix=[0,1,2,0,2,3,0,3,4,0,4,1,5,2,1,5,3,2,5,4,3,5,1,4];
-    return this.createMesh(p,low?[0,1,2,0,2,3,0,3,4,0,4,1,5,2,1,5,3,2,5,4,3,5,1,4]:ix);
+    return this.createMesh(p,ix);
   }
   makeCylinderGeometry(radiusTop,radiusBottom,height,segments=8) {
     const p=[],ix=[];
@@ -170,8 +171,8 @@ export class WorldBuilderTools {
     for(let i=0;i<segments;i++){const n=(i+1)%segments,a=i,b=(i+1)%segments,c=segments+i,d=segments+n;ix.push(a,c,b,b,c,d);}
     return this.createMesh(p,ix);
   }
-  makeConeGeometry(segments=8) {
-    const p=[0,1,0];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;p.push(Math.cos(a)*.72,0,Math.sin(a)*.72);}
+  makeConeGeometry(segments=8,baseY=0,height=1) {
+    const p=[0,baseY+height,0];for(let i=0;i<segments;i++){const a=i/segments*Math.PI*2;p.push(Math.cos(a)*.72,baseY,Math.sin(a)*.72);}
     const ix=[];for(let i=0;i<segments;i++)ix.push(0,1+i,1+(i+1)%segments);
     return this.createMesh(p,ix);
   }
@@ -179,7 +180,7 @@ export class WorldBuilderTools {
     return this.createMesh([-.5,0,0,.5,0,0,.5,1,0,-.5,0,0,.5,1,0,-.5,1,0],[0,1,2,3,4,5]);
   }
   foliageGeometry(type,lod) {
-    if(type==='grass')return this.makeGrassGeometry();
+    if(type==='grass')return lod==='low'?this.makeBillboardGeometry():this.makeGrassGeometry();
     if(type==='rock')return this.makeRockGeometry(lod!=='high');
     if(lod==='low')return this.makeBillboardGeometry();
     return null;
@@ -191,7 +192,7 @@ export class WorldBuilderTools {
   }
   makeTreeGeometry(lod) {
     const seg=lod==='high'?10:lod==='medium'?6:4;
-    return {trunk:this.makeCylinderGeometry(.13,.2,2.8,seg),canopy:this.makeConeGeometry(seg)};
+    return {trunk:this.makeCylinderGeometry(.13,.2,2.8,seg),canopy:this.makeConeGeometry(seg,2.15,1.8)};
   }
   makeMatrices(points,origin,type,lod,cameraLocal=null) {
     const data=new Float32Array(points.length*16),up=new pc.Vec3(0,1,0),mat=new pc.Mat4(),pos=new pc.Vec3(),scale=new pc.Vec3(),q=new pc.Quat();
@@ -202,7 +203,7 @@ export class WorldBuilderTools {
         const n=new pc.Vec3(...(p.normal||[0,1,0])).normalize();
         q.setFromDirections(up,n).mul(new pc.Quat().setFromEulerAngles(0,yaw,0));
       }else q.setFromEulerAngles(0,yaw,0);
-      scale.set(p.scale,p.scale,p.scale);mat.setTRS(pos,q,scale);
+      const size=p.scale*(type==='tree'?(lod==='low'?12:3):type==='grass'?.9:.8);scale.set(size,size,size);mat.setTRS(pos,q,scale);
       data.set(mat.data,i*16);
     });
     return data;
@@ -212,19 +213,22 @@ export class WorldBuilderTools {
     const matrices=this.makeMatrices(points,origin,type,lod,cameraLocal);
     const vb=new pc.VertexBuffer(device,format,points.length,{data:matrices,usage:pc.BUFFER_DYNAMIC});
     const materials=this.foliageMaterials(type),meshes=[];
-    if(type==='tree'){
+    if(type==='tree'&&lod!=='low'){
       const geo=this.makeTreeGeometry(lod);
       const trunk=new pc.MeshInstance(geo.trunk,materials[0],node),canopy=new pc.MeshInstance(geo.canopy,materials[1],node);
-      for(const mi of [trunk,canopy]){mi.setInstancing(vb,true);mi.castShadow=lod==='high';mi.receiveShadow=true;}
+      for(const mi of [trunk,canopy]){mi.setInstancing(vb,true);mi.castShadows=lod==='high';mi.receiveShadows=true;}
       meshes.push(trunk,canopy);
     }else{
-      const geometry=this.foliageGeometry(type,lod),mi=new pc.MeshInstance(geometry,materials[0],node);
-      mi.setInstancing(vb,true);mi.castShadow=type==='rock';mi.receiveShadow=true;meshes.push(mi);
+      const geometry=this.foliageGeometry(type,lod),material=type==='tree'?materials[2]:materials[0],mi=new pc.MeshInstance(geometry,material,node);
+      mi.setInstancing(vb,true);mi.castShadows=type==='rock';mi.receiveShadows=true;meshes.push(mi);
     }
     const xs=points.map(p=>p.position[0]-origin[0]),ys=points.map(p=>p.position[1]-origin[1]),zs=points.map(p=>p.position[2]-origin[2]);
     const min=new pc.Vec3(Math.min(...xs)-2,Math.min(...ys)-1,Math.min(...zs)-2),max=new pc.Vec3(Math.max(...xs)+2,Math.max(...ys)+14,Math.max(...zs)+2);
     const center=min.clone().add(max).mulScalar(.5),half=max.clone().sub(min).mulScalar(.5),bounds=new pc.BoundingBox(center,half);
-    for(const mi of meshes){mi.customAabb=bounds;mi.visible=lod==='high';}
+    const worldCenter=node.getWorldTransform().transformPoint(center.clone()),worldScale=node.getWorldScale(new pc.Vec3());
+    const worldHalf=new pc.Vec3(half.x*Math.abs(worldScale.x),half.y*Math.abs(worldScale.y),half.z*Math.abs(worldScale.z));
+    const worldBounds=new pc.BoundingBox(worldCenter,worldHalf);
+    for(const mi of meshes){mi.aabb=worldBounds;mi.visible=lod==='high';}
     return {meshes,vb,geometry:meshes.map(m=>m.mesh),lod};
   }
   buildFoliageChunk(record,key,points) {
@@ -256,7 +260,8 @@ export class WorldBuilderTools {
         set.vb.setData(matrices);
         const xs=points.map(p=>p.position[0]-chunk.origin[0]),ys=points.map(p=>p.position[1]),zs=points.map(p=>p.position[2]-chunk.origin[2]);
         const min=new pc.Vec3(Math.min(...xs)-2,Math.min(...ys)-1,Math.min(...zs)-2),max=new pc.Vec3(Math.max(...xs)+2,Math.max(...ys)+14,Math.max(...zs)+2),bounds=new pc.BoundingBox(min.clone().add(max).mulScalar(.5),max.clone().sub(min).mulScalar(.5));
-        for(const mi of set.meshes)mi.customAabb=bounds;
+        const worldCenter=chunk.node.getWorldTransform().transformPoint(bounds.center.clone()),worldScale=chunk.node.getWorldScale(new pc.Vec3()),worldHalf=new pc.Vec3(bounds.halfExtents.x*Math.abs(worldScale.x),bounds.halfExtents.y*Math.abs(worldScale.y),bounds.halfExtents.z*Math.abs(worldScale.z)),worldBounds=new pc.BoundingBox(worldCenter,worldHalf);
+        for(const mi of set.meshes)mi.aabb=worldBounds;
       }
     }
     record.revision=fd.revision||0;
