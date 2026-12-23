@@ -71,6 +71,9 @@ func _ready() -> void:
 	camera.near = 0.08
 	camera.far = 150.0
 	camera_pivot.add_child(camera)
+	# The camera is created dynamically after the player enters the scene tree;
+	# explicitly activate it now so the Web export never starts without an active viewport camera.
+	camera.make_current()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		var touch_layer := CanvasLayer.new()
