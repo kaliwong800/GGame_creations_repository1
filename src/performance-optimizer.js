@@ -43,19 +43,20 @@ export class PerformanceOptimizer {
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
       const components=this.getRenderComponents(node);
       if(!components.length)continue;
-      next.set(data.id,components);
+      const signature=[...data.position,...data.rotation,...data.scale,data.color||''].join('|');
+      next.set(data.id,{components,signature});
     }
     let changed=next.size!==this.staticMembers.size;
-    for(const [id,components] of next){
-      if(!this.staticMembers.has(id))changed=true;
-      for(const component of components)component.batchGroupId=this.staticGroup.id;
+    for(const [id,entry] of next){
+      const previous=this.staticMembers.get(id);
+      if(!previous||previous.signature!==entry.signature)changed=true;
+      for(const component of entry.components)component.batchGroupId=this.staticGroup.id;
     }
-    for(const [id,components] of this.staticMembers){
-      if(!next.has(id)){changed=true;for(const component of components)component.batchGroupId=0;}
+    for(const [id,entry] of this.staticMembers){
+      if(!next.has(id)){changed=true;for(const component of entry.components)component.batchGroupId=0;}
     }
     this.staticMembers=next;
     if(changed)this.app.batcher.generate([this.staticGroup.id]);
-    else if(next.size)this.app.batcher.markGroupDirty(this.staticGroup.id);
   }
   syncPropLods() {
     const alive=new Set();
@@ -144,7 +145,7 @@ export class PerformanceOptimizer {
   }
   removeEntity(id) {
     const entry=this.propLods.get(id);if(entry){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}
-    const components=this.staticMembers.get(id);if(components){for(const component of components){try{component.batchGroupId=0;}catch{}}this.staticMembers.delete(id);}
+    const entry=this.staticMembers.get(id);if(entry){for(const component of entry.components){try{component.batchGroupId=0;}catch{}}this.staticMembers.delete(id);}
   }
   update() {
     const cameraPosition=this.camera.getPosition().clone();
