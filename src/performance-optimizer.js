@@ -23,11 +23,8 @@ export class PerformanceOptimizer {
     if(!this.app.batcher?.addGroup)return;
     this.staticGroup=this.app.batcher.addGroup('World Builder Static Props',false,this.chunkSize);
   }
-  collectMeshInstances(node) {
-    const result=[];
-    node.forEach(current=>{if(current.render)result.push(...current.render.meshInstances);});
-    return result;
-  }
+  getRenderComponents(node) { const result=[]; node.forEach(current=>{if(current.render)result.push(current.render);}); return result; }
+  collectMeshInstances(node) { return this.getRenderComponents(node).flatMap(component=>component.meshInstances); }
   boundsForNode(node) {
     const instances=this.collectMeshInstances(node);if(!instances.length)return null;
     const min=new pc.Vec3(Infinity,Infinity,Infinity),max=new pc.Vec3(-Infinity,-Infinity,-Infinity);
@@ -44,7 +41,7 @@ export class PerformanceOptimizer {
     for(const data of this.model.entities){
       if(!data.static||['terrain','foliage','group','light','camera'].includes(data.kind))continue;
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
-      const components=node.findComponents('render');
+      const components=this.getRenderComponents(node);
       if(!components.length)continue;
       next.set(data.id,components);
     }
@@ -78,14 +75,14 @@ export class PerformanceOptimizer {
     const material=new pc.StandardMaterial();material.diffuse.fromString(data.color||'#8b938b');material.roughness=.95;material.update();
     const medium=this.createProxy('Prop LOD · Simplified','box',material);
     const low=this.createProxy('Prop LOD · Billboard','plane',material);
-    this.propLods.set(data.id,{node,medium,low,renderComponents:node.findComponents('render'),level:-1,data});
+    this.propLods.set(data.id,{node,medium,low,renderComponents:this.getRenderComponents(node),level:-1,data});
   }
   updatePropLods(cameraPosition) {
     for(const [id,entry] of this.propLods){
       const bounds=this.boundsForNode(entry.node);if(!bounds)continue;
       const center=bounds.center,size=bounds.halfExtents.clone().mulScalar(2);
       entry.medium.setPosition(center);entry.medium.setLocalScale(Math.max(.1,size.x),Math.max(.1,size.y),Math.max(.1,size.z));
-      entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);entry.low.lookAt(cameraPosition);
+      entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);const dx=cameraPosition.x-center.x,dz=cameraPosition.z-center.z;entry.low.setEulerAngles(90,Math.atan2(dx,dz)*180/Math.PI,0);
       const distance=center.distance(cameraPosition),selected=this.model.selectedId===id;
       const level=selected||distance<this.lodDistances[0]?0:distance<this.lodDistances[1]?1:2;
       if(level===entry.level)continue;
@@ -100,7 +97,7 @@ export class PerformanceOptimizer {
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
       const bounds=this.boundsForNode(node);if(!bounds)continue;
       const center=bounds.center,key=Math.floor(center.x/this.chunkSize)+','+Math.floor(center.z/this.chunkSize);
-      if(!this.rootChunks.has(key))this.rootChunks.set(key,{bounds:bounds.clone(),items:[]});
+      if(!this.rootChunks.has(key))this.rootChunks.set(key,{bounds:new pc.BoundingBox(bounds.center.clone(),bounds.halfExtents.clone()),items:[]});
       const chunk=this.rootChunks.get(key);chunk.items.push({data,node});
       const minA=chunk.bounds.center.clone().sub(chunk.bounds.halfExtents),maxA=chunk.bounds.center.clone().add(chunk.bounds.halfExtents);
       const minB=bounds.center.clone().sub(bounds.halfExtents),maxB=bounds.center.clone().add(bounds.halfExtents);
@@ -150,11 +147,11 @@ export class PerformanceOptimizer {
     const now=performance.now();
     if(this.overlay&&now-this.lastStats>400){
       this.lastStats=now;const stats=this.app.stats;
-      const triangles=stats.primitiveCount||this.estimateTriangles();
+      const triangles=this.estimateTriangles();
       this.overlay.textContent=[
         'FPS '+Math.round(stats.fps||0),
         'DRAW CALLS '+Math.round(stats.drawCallCount||0),
-        'TRIANGLES '+Math.round(triangles).toLocaleString(),
+        'TRIANGLES ~'+Math.round(triangles).toLocaleString(),
         'VISIBLE CHUNKS '+this.visibleChunkCount,
         'PROP LOD '+this.propLods.size,
         'GPU MEMORY '+((stats.vramTotalBytes||0)/1048576).toFixed(1)+' MB',
