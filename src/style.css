@@ -160,3 +160,5 @@ button:active{transform:scale(.96)}
 .blueprint-value{width:100%;min-height:32px;padding:6px 8px;border:1px solid rgba(137,197,150,.25);border-radius:6px;background:rgba(0,0,0,.24);color:#e7f6e9;font-size:11px}
 .blueprint-remove{justify-self:end;border:0;background:transparent;color:#c9a5a5;font-size:8px;font-weight:800}
 .blueprint-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+.lighting-controls{display:grid;gap:12px;padding:14px;max-width:520px}.lighting-field{display:grid;gap:7px;color:#9bc9b1;font-size:8px;letter-spacing:.13em;font-weight:850}.lighting-field select{width:100%;padding:10px;background:#071f19;border:1px solid #aaffd039;border-radius:8px;color:#e5fff0;font:inherit;letter-spacing:normal}.lighting-range{display:flex;align-items:center;gap:12px}.lighting-range input{flex:1;accent-color:#55d99a}.lighting-range output{min-width:54px;color:#d9ffe8;font-size:10px;font-variant-numeric:tabular-nums}.lighting-apply{justify-self:start;margin-top:4px}
