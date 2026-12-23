@@ -296,3 +296,6 @@ input,select,textarea,.inspector input:not([type=checkbox]),.inspector select,.m
 }
 .hierarchy-item.selected small,.hierarchy-item.selected .tree-glyph{color:#d4c99e!important}
 .map-tool-status{color:#c0b997!important}
+
+/* Godot touch input must receive drag gestures inside the first-person iframe. */
+.inspect-game-frame{touch-action:none!important}
