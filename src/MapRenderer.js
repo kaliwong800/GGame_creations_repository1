@@ -12,7 +12,7 @@ export class MapRenderer{
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
   this.active=false;this.lastDraw=0;this.zoom=2000;this.zoomTarget=2000;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
-  this.zones=read(ZONES_KEY,[]);this.biomes=read(BIOMES_KEY,[]);this.draft=[];this.hovered=null;this.selected=null;
+  this.zones=read(ZONES_KEY,[]).map(s=>({...s,color:COLORS[s.type]||COLORS.custom}));this.biomes=read(BIOMES_KEY,[]).map(s=>({...s,color:({temperate:'#394b2d',swamp:'#303c2a',urban:'#4a5142',farm:'#5a4a29',coastal:'#343e2f'}[s.type]||'#394b2d')}));this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
   this.ctx=canvas.getContext('2d');this.viewport.setMapZoom(this.zoom);
   this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));const aspect=r.width/Math.max(1,r.height),fit=clamp(1900/Math.max(.42,aspect),1800,4200);this.zoom=this.zoomTarget=fit;this.viewport.setMapZoom(fit);this.draw();};
