@@ -175,6 +175,7 @@ export class WorldBuilderTools {
       const scale = this.scatter.scaleMin + Math.random() * (this.scatter.scaleMax - this.scatter.scaleMin);
       points.push({ x, y, z, scale, rotation: Math.random() * Math.PI * 2, normal: type === "rock" ? pointNormal.toArray() : [0,1,0] });
     }
+    if (!points.length) return 0;
     if (type === "tree") {
       if (typeof this.createTree !== "function") return 0;
       for (const p of points) {
