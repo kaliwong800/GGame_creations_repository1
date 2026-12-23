@@ -22,7 +22,15 @@ export class MapRenderer{
   this.unsubscribe=model.subscribe(()=>this.draw());this.onMutated=()=>this.draw();window.addEventListener('scene:mutated',this.onMutated);
   this.bindTools();this.bindEntityCard();this.applyLayerState();this.bindZoomControls();this.setTool('waypoint');
  }
- bindZoomControls(){\n  document.querySelector('#mapZoomIn')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget/1.25));\n  document.querySelector('#mapZoomOut')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget*1.25));\n }\n setZoomTarget(value){this.zoomTarget=clamp(value,650,4200);}\n clampCenter(x,z){const aspect=this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight),halfZ=Math.max(0,this.worldLimit-this.zoom),halfX=Math.max(0,this.worldLimit-this.zoom*aspect);return{x:clamp(x,-halfX,halfX),z:clamp(z,-halfZ,halfZ)};}\n clampMapCenter(){const p=this.viewport.mapCamera?.getPosition();if(!p)return;const bounded=this.clampCenter(p.x,p.z);this.viewport.setMapCenter(bounded.x,bounded.z);}\n setMapCenter(x,z){const bounded=this.clampCenter(x,z);this.viewport.setMapCenter(bounded.x,bounded.z);return bounded;}\n bindTools(){
+ bindZoomControls(){
+  document.querySelector('#mapZoomIn')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget/1.25));
+  document.querySelector('#mapZoomOut')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget*1.25));
+ }
+ setZoomTarget(value){this.zoomTarget=clamp(value,650,4200);}
+ clampCenter(x,z){const aspect=this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight),halfZ=Math.max(0,this.worldLimit-this.zoom),halfX=Math.max(0,this.worldLimit-this.zoom*aspect);return{x:clamp(x,-halfX,halfX),z:clamp(z,-halfZ,halfZ)};}
+ clampMapCenter(){const p=this.viewport.mapCamera?.getPosition();if(!p)return;const bounded=this.clampCenter(p.x,p.z);this.viewport.setMapCenter(bounded.x,bounded.z);}
+ setMapCenter(x,z){const bounded=this.clampCenter(x,z);this.viewport.setMapCenter(bounded.x,bounded.z);return bounded;}
+ bindTools(){
   document.querySelectorAll('[data-map-layer]').forEach(input=>{input.checked=this.layerState[input.dataset.mapLayer]!==false;input.addEventListener('change',()=>{this.layerState[input.dataset.mapLayer]=input.checked;this.draw();});});
   document.querySelectorAll('[data-map-tool]').forEach(button=>button.addEventListener('click',()=>this.setTool(button.dataset.mapTool)));
   document.querySelector('#mapRegionType')?.addEventListener('change',e=>{this.regionType=e.target.value;});
