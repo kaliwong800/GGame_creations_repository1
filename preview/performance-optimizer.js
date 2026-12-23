@@ -27,7 +27,7 @@ export class PerformanceOptimizer {
     };
     const medium=makeCard(true), low=makeCard(false); medium.name="Tree LOD · Cross Cards"; low.name="Tree LOD · Billboard";
     this.world.add(medium,low); tree.userData.lodSource = true;
-    const entry={high:tree,medium,low,position:position.clone(),thresholds:[60,150],level:-1};
+    const entry={high:tree,medium,low,position:position.clone(),thresholds:[60,150],level:-1,isTree:true};
     medium.visible=false; low.visible=false; this.lods.push(entry); return entry;
   }
   makePropLOD(object, near=70, far=170) {
@@ -41,7 +41,7 @@ export class PerformanceOptimizer {
     const low=new T.Mesh(new T.PlaneGeometry(Math.max(1,size.x),Math.max(1,size.y)),new T.MeshBasicMaterial({color:material.color?.clone()||0x888888,side:T.DoubleSide}));
     low.position.copy(center); this.world.add(medium,low);
     object.userData.lodSource = true;
-    const entry={high:object,medium,low,position:center.clone(),thresholds:[near,far],level:-1}; medium.visible=false;low.visible=false;this.lods.push(entry);return entry;
+    const entry={high:object,medium,low,position:center.clone(),thresholds:[near,far],level:-1,isTree:false}; medium.visible=false;low.visible=false;this.lods.push(entry);return entry;
   }
   buildChunks() {
     this.chunks.clear();
@@ -95,7 +95,21 @@ export class PerformanceOptimizer {
   refreshObject(object) {
     const key = object?.userData?.optimizationChunk;
     const chunk = key ? this.chunks.get(key) : null;
-    if (chunk) this.updateBounds(chunk);
+    if (!object || !chunk) return;
+    const p = object.getWorldPosition(new this.THREE.Vector3());
+    const nextKey = Math.floor(p.x / this.chunkSize) + "," + Math.floor(p.z / this.chunkSize);
+    if (nextKey !== key) {
+      chunk.objects = chunk.objects.filter(item => item !== object);
+      chunk.group.remove(object);
+      delete object.userData.optimizationChunk;
+      if (!chunk.objects.length) {
+        this.world.remove(chunk.group);
+        this.chunks.delete(key);
+      } else this.updateBounds(chunk);
+      this.registerObject(object);
+      return;
+    }
+    this.updateBounds(chunk);
   }
   updateBounds(chunk) {
     chunk.bounds.makeEmpty(); chunk.group.updateMatrixWorld(true);
@@ -108,7 +122,23 @@ export class PerformanceOptimizer {
   }
   updateLOD() {
     this.camera.getWorldPosition(this.cameraPosition);
-    for(const e of this.lods){e.high.getWorldPosition(e.position);e.medium.position.copy(e.position);e.low.position.copy(e.position);e.high.getWorldQuaternion(e.medium.quaternion);e.low.quaternion.copy(e.medium.quaternion);const d=this.cameraPosition.distanceTo(e.position),level=d<e.thresholds[0]?0:d<e.thresholds[1]?1:2;if(level===e.level)continue;e.high.visible=level===0;e.medium.visible=level===1;e.low.visible=level===2;if(level===2)e.low.lookAt(this.cameraPosition);e.level=level;}
+    for(const e of this.lods){
+      if(e.isTree){
+        e.high.getWorldPosition(e.position);
+        e.medium.position.copy(e.position); e.low.position.copy(e.position);
+        e.high.getWorldQuaternion(e.medium.quaternion); e.low.quaternion.copy(e.medium.quaternion);
+      }else{
+        const bounds=new this.THREE.Box3().setFromObject(e.high);
+        bounds.getCenter(e.position);
+        e.medium.position.copy(e.position); e.low.position.copy(e.position);
+        e.medium.quaternion.identity(); e.low.quaternion.identity();
+      }
+      const d=this.cameraPosition.distanceTo(e.position),level=d<e.thresholds[0]?0:d<e.thresholds[1]?1:2;
+      if(level===e.level)continue;
+      e.high.visible=level===0; e.medium.visible=level===1; e.low.visible=level===2;
+      if(level===2)e.low.lookAt(this.cameraPosition);
+      e.level=level;
+    }
   }
   mergeStaticGeometry(objects) {
     const groups=new Map();
