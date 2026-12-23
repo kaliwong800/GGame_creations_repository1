@@ -10,7 +10,7 @@ const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 export class MapRenderer{
  constructor(canvas,viewport,model,callbacks={}){
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
-  this.active=false;this.zoom=80;this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.active=false;this.lastDraw=0;this.zoom=80;this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
   this.zones=read(ZONES_KEY,[]);this.biomes=read(BIOMES_KEY,[]);this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
@@ -134,7 +134,7 @@ export class MapRenderer{
    }
   }
   if(this.layerState.contours){
-   const min=Math.min(...td.heights),max=Math.max(...td.heights),interval=5,first=Math.ceil((min+1e-4)/interval)*interval;
+   let min=Infinity,max=-Infinity;for(const height of td.heights){if(height<min)min=height;if(height>max)max=height;}const interval=5,first=Math.ceil((min+1e-4)/interval)*interval;
    const edge=(a,b,ha,hb,level)=>{if((ha<level&&hb>=level)||(hb<level&&ha>=level)){const t=(level-ha)/(hb-ha);return{x:a.x+(b.x-a.x)*t,y: a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};}return null;};
    for(let level=first;level<=max;level+=interval){
     for(let z=0;z<td.segments;z+=step)for(let x=0;x<td.segments;x+=step){
@@ -176,7 +176,7 @@ export class MapRenderer{
      if(!this.layerState.foliage)continue;
      const instances=entity.foliageData?.instances||[];for(let i=0;i<instances.length;i+=Math.max(1,Math.ceil(instances.length/700))){const item=instances[i],p=node.getPosition().clone().add(new this.viewport.pc.Vec3(item.position[0],0,item.position[1]??item.position[2]??0)),q=this.project(p);c.beginPath();c.arc(q.x,q.y,1.6,0,Math.PI*2);c.fillStyle='#5b9a58';c.fill();}continue;
     }
-    if(!['group','model'].includes(entity.kind)&&this.layerState.structures)this.drawFootprint(c,entity);
+    if(entity.kind!=='group'&&this.layerState.structures)this.drawFootprint(c,entity);
     const p=this.project(node.getPosition());if(p.x<0||p.y<0||p.x>w||p.y>h)continue;
     if(entity.kind==='light'){c.beginPath();c.arc(p.x,p.y,7,0,Math.PI*2);c.fillStyle='#ffe58b';c.fill();}
     else if(entity.kind==='camera'){c.fillStyle='#b8ddff';c.fillRect(p.x-4,p.y-4,8,8);}
