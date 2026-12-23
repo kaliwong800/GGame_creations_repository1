@@ -56,7 +56,6 @@ jobs:
         run: |
           cp -a dist/. build/site/
           test -s build/site/index.html
-          test -s build/site/src/main.js || true
           test -s build/site/game/index.html
 
       - name: Configure GitHub Pages
