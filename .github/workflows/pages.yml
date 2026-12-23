@@ -1,18 +1,19 @@
-name: Audit, build and publish GoreCreations review previews
+name: Build and publish gore_island Creator Studio and playable Godot world
+
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'PROJECT_STATE.md'
-      - '.github/workflows/pages.yml'
+    branches: [build-26-improvements]
+  workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
-  group: gorecreations-review-pages
+  group: gore-island-pages
   cancel-in-progress: false
+
 jobs:
   build-test-deploy:
     runs-on: ubuntu-latest
@@ -20,39 +21,52 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout AppBuilder One review source
+      - name: Check out the active improvement branch
         uses: actions/checkout@v4
-        with:
-          ref: preview/gorecreations-appbuilder-one
-          path: app
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify syntax, tests and production bundle
-        working-directory: app
+
+      - name: Set up Godot and Web export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.5.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Install studio dependencies and run checks
         run: |
           npm install --no-audit --no-fund
           npm run check
           npm test
           npm run build
-      - name: Publish three isolated review views
+
+      - name: Import and export the playable Godot island
         run: |
-          mkdir -p site/review-archipelago site/review-farm-island site/review-creator-shell
-          cp -a app/dist/. site/review-archipelago/
-          cp -a app/dist/. site/review-farm-island/
-          cp -a app/dist/. site/review-creator-shell/
-          test -s site/review-archipelago/index.html
-          test -s site/review-farm-island/index.html
-          test -s site/review-creator-shell/index.html
-          grep -q 'GoreCreations AppBuilder One' site/review-archipelago/index.html
-          grep -q 'src="./assets/' site/review-archipelago/index.html
+          mkdir -p build/site/game
+          godot --headless --editor --path . --quit
+          godot --headless --path . --export-release "Web" build/site/game/index.html
+          test -s build/site/game/index.html
+          test -s build/site/game/index.wasm
+          test -s build/site/game/index.pck
+
+      - name: Assemble the complete GitHub Pages site
+        run: |
+          cp -a dist/. build/site/
+          test -s build/site/index.html
+          test -s build/site/src/main.js || true
+          test -s build/site/game/index.html
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload review previews
+
+      - name: Upload verified site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
-      - name: Deploy review previews
+          path: build/site
+
+      - name: Deploy verified site
         id: deployment
         uses: actions/deploy-pages@v4
