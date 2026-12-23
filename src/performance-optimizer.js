@@ -65,7 +65,7 @@ export class PerformanceOptimizer {
       alive.add(data.id);
       if(!this.propLods.has(data.id))this.createPropLod(data,node);
     }
-    for(const [id,entry] of this.propLods){if(!alive.has(id)){entry.medium.destroy();entry.low.destroy();this.propLods.delete(id);}}
+    for(const [id,entry] of this.propLods){if(!alive.has(id)){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}}
   }
   createProxy(name,type,material) {
     const entity=new pc.Entity(name);entity.addComponent('render',{type,material});this.app.root.addChild(entity);entity.enabled=false;return entity;
@@ -75,7 +75,7 @@ export class PerformanceOptimizer {
     const material=new pc.StandardMaterial();material.diffuse.fromString(data.color||'#8b938b');material.roughness=.95;material.update();
     const medium=this.createProxy('Prop LOD · Simplified','box',material);
     const low=this.createProxy('Prop LOD · Billboard','plane',material);
-    this.propLods.set(data.id,{node,medium,low,renderComponents:this.getRenderComponents(node),level:-1,data});
+    this.propLods.set(data.id,{node,medium,low,material,renderComponents:this.getRenderComponents(node),level:-1,data});
   }
   updatePropLods(cameraPosition) {
     for(const [id,entry] of this.propLods){
@@ -141,6 +141,10 @@ export class PerformanceOptimizer {
     });
     return total;
   }
+  removeEntity(id) {
+    const entry=this.propLods.get(id);if(entry){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}
+    const components=this.staticMembers.get(id);if(components){for(const component of components){try{component.batchGroupId=0;}catch{}}this.staticMembers.delete(id);}
+  }
   update() {
     const cameraPosition=this.camera.getPosition().clone();
     this.updateChunkCulling();this.updateFoliageLod(cameraPosition);this.updatePropLods(cameraPosition);
@@ -162,7 +166,7 @@ export class PerformanceOptimizer {
   setActive(active) {if(this.overlay)this.overlay.style.display=active?'block':'none';}
   dispose() {
     this.overlay?.remove();
-    for(const entry of this.propLods.values()){entry.medium.destroy();entry.low.destroy();}
+    for(const entry of this.propLods.values()){entry.medium.destroy();entry.low.destroy();entry.material.destroy();}
     this.propLods.clear();
     if(this.staticGroup&&this.app.batcher)this.app.batcher.removeGroup(this.staticGroup.id);
   }
