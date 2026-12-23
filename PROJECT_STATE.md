@@ -5,9 +5,9 @@
 - **Canonical commit:** `a1bde5abaae433509aa097be63e96b0424fc8c95`.
 - **Build #26 web export workflow run:** [#51069720416](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720416) — successful.
 - **Build #26 Godot validation run:** [#51069720793](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720793) — successful.
-- All future work must be a descendant of this commit. Do not switch the project baseline to Build 41, Build 46, a later main-branch head, or any unrelated branch.
+- Build #26 is a protected fallback save point only, not the active working revision. Continue improvements from the current improvement branch and restore Build #26 only if a later change breaks the project. Do not switch the project baseline to Build 41, Build 46, a later main-branch head, or any unrelated branch.
 - Improvement work is isolated on `build-26-improvements`, created directly from the exact Build #26 commit. Do not merge unrelated later history into this branch.
-- Keep Build #26 unchanged as the permanent rollback point.
+- Keep Build #26 unchanged as a fallback save point only; do not roll back to it during normal improvement work.
 
 ## Current improvement pass
 - Added two original green mascots to the creator footer. Their tag simulation has a defined chaser/fleeing role, swaps roles on contact, and clamps both actors inside a fixed clipped arena.
