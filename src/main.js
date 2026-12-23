@@ -53,6 +53,7 @@ function switchView(view){
  viewport.setActive(!document.hidden&&!gameView);
  mapRenderer?.setActive(!document.hidden&&view==='map');
  if(view==='creator')viewport.resize();
+ if(view==='inspect'){try{syncToGame(true);}catch(error){status('GAME SYNC FAILED · '+error.message,'error');}}
  const frame=$('#playableIslandFrame');
  if(gameView&&frame){
   const host=$(view==='inspect'?'#inspectGameHost':'#playGameHost');
