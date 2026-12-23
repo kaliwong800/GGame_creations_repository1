@@ -63,6 +63,8 @@ test('First-Person readiness requires WebGL 2 and retries failed startup',()=>{
   assert.match(main,/startup timeout after 30 seconds/);
 });
 
+test('PlayCanvas lifecycle pauses and resumes through supported AppBase properties',()=>{assert.match(readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8'),/this\.app\.timeScale=active\?1:0/);assert.match(readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8'),/this\.app\.autoRender=active/);assert.match(readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8'),/this\.app\.renderNextFrame=true/);assert.doesNotMatch(readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8'),/this\.app\.stop\(/);});
+
 test('Creator remains in its PlayCanvas editor; Godot is activated only in Inspect',()=>{
   assert.match(main,/if\(view==='creator'\)viewport\.resize\(\)/);
   assert.match(main,/if\(view==='creator'\|\|view==='map'\)viewportManager\?\.show\(view\)/);
