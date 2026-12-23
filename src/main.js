@@ -106,7 +106,6 @@ function switchView(view){
    try{frame.contentWindow?.dispatchEvent(new Event('resize'));}catch(error){console.warn('First-Person resize signal failed',error);}
   }
  }
- }
 }
 
 window.addEventListener('map:focus',event=>{const p=event.detail||{};viewport.focusWorld(Number(p.x)||0,Number(p.z)||0);switchView('creator');});
