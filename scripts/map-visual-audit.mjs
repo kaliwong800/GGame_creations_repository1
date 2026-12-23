@@ -22,7 +22,7 @@ const lookChecks=[
  ['mint hover glow',()=>{assert.match(aero,/#98ebb9/i);}],
  ['map control glass treatment',()=>{assert.match(css,/\.map-tool-group/);assert.match(css,/\.map-layer-panel/);assert.match(css,/backdrop-filter:blur\(18px\)/);}],
  ['rounded panel geometry',()=>{assert.match(css,/border-radius:20px/);assert.match(css,/border-radius:17px/);}],
- ['humanist typography and numerals',()=>{assert.match(aero,/Segoe UI|Inter/i);assert.match(css,/font-variant-numeric/);}],
+ ['humanist typography and numerals',()=>{assert.match(css,/Segoe UI|Inter/i);assert.match(css,/font-variant-numeric/);}],
  ['mobile responsive map layout',()=>{assert.match(css,/@media\(max-width:680px\)/);assert.match(css,/\.map-workbench/);}],
  ['visible legend and compass',()=>{assert.match(html,/map-legend/);assert.match(html,/map-compass/);}]
 ];
