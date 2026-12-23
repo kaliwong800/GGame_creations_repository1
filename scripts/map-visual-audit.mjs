@@ -18,7 +18,7 @@ const checks=[
  ['landmark detail and triangle telemetry',()=>{for(const t of ['data-map-coords','data-map-elevation','data-map-triangles','triangleCount'])assert.ok(map.includes(t)||html.includes(t));}],
  ['cross-tab focus and player drop',()=>{assert.match(main,/map:focus/);assert.match(main,/map:drop/);assert.match(viewport,/focusWorld\(/);assert.match(viewport,/setFirstPersonSpawn\(/);}],
  ['clearing waypoints also clears stale player spawn',()=>{assert.match(map,/localStorage\.removeItem\(LAST_KEY\)/);assert.match(map,/WAYPOINTS CLEARED/);}],
- ['GitHub Pages nested game route resolves from project base',()=>{assert.match(vite,/base:\s*['\"]\.\/['\"]/);assert.match(html,/data-src="\.\/game\/index\.html"/);assert.match(workflow,/cp -a build\/web\/\. site\/game\//);}],
+ ['GitHub Pages nested game route ships all Godot runtime assets',()=>{assert.match(vite,/base:\s*['\"]\.\/['\"]/);assert.match(html,/data-src="\.\/game\/index\.html"/);assert.match(workflow,/cp -a build\/web\/\. site\/game\//);for(const file of ['index.html','index.js','index.wasm','index.pck'])assert.match(workflow,new RegExp('test -s site/game/'+file.replace('.','\\.')));}],
  ['persistent Creator and Map PlayCanvas canvas',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}],
  ['First-Person separate Godot runtime is tracked as an integration gap',()=>{assert.ok(html.includes('<iframe id="playableIslandFrame"'));assert.ok(main.includes('frame.src=frame.dataset.src'));assert.ok(main.includes('syncToGame(true)'));}]
 ];
