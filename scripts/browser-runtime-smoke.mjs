@@ -31,7 +31,7 @@ try{
   const f=document.querySelector('#playableIslandFrame');
   const c=f?.contentDocument?.querySelector('canvas');
   if(!c||c.width<2||c.height<2)return false;
-  const gl=c.getContext('webgl2')||c.getContext('webgl');
+  const gl=c.getContext('webgl2');
   if(!gl||gl.isContextLost())return false;
   gl.finish();
   const colors=new Set();
@@ -43,7 +43,7 @@ try{
   return colors.size>=3;
  },null,{timeout:60000});
  const diag=await page.evaluate(()=>{
-  const f=document.querySelector('#playableIslandFrame'),c=f.contentDocument.querySelector('canvas'),gl=c.getContext('webgl2')||c.getContext('webgl');
+  const f=document.querySelector('#playableIslandFrame'),c=f.contentDocument.querySelector('canvas'),gl=c.getContext('webgl2');
   gl.finish();const colors=new Set();for(const fx of [.2,.5,.8])for(const fy of [.2,.5,.8]){const p=new Uint8Array(4);gl.readPixels(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[3]>0)colors.add(p.slice(0,3).join(','));}
   return {canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],distinctScenePixels:colors.size,renderer:gl.getParameter(gl.RENDERER),version:gl.getParameter(gl.VERSION)};
  });
