@@ -92,6 +92,7 @@ export class WorldBuilderTools {
     terrain.userData.terrainRevision = (terrain.userData.terrainRevision || 0) + 1;
     this.repositionFoliage(hit.point, this.brush.radius);
     this.strokeChanged = true;
+    this.onTerrainChanged?.(terrain, this.batches);
     return true;
   }
   _vertexNeighbours(geometry) {
@@ -158,9 +159,21 @@ export class WorldBuilderTools {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2, distance = Math.sqrt(Math.random()) * this.scatter.radius;
       const x = hit.point.x + Math.cos(angle) * distance, z = hit.point.z + Math.sin(angle) * distance;
-      const y = this._terrainHeight(x, z, hit.point.y);
+      const terrain = this.getTerrain();
+      let pointNormal = normal.clone();
+      let y = this._terrainHeight(x, z, hit.point.y);
+      if (terrain) {
+        this.raycaster.set(new this.THREE.Vector3(x, 1000, z), new this.THREE.Vector3(0, -1, 0));
+        const sample = this.raycaster.intersectObject(terrain, false)[0];
+        if (sample) {
+          y = sample.point.y;
+          if (sample.face?.normal) pointNormal = sample.face.normal.clone().transformDirection(terrain.matrixWorld);
+        }
+      }
+      const pointSlope = this.THREE.MathUtils.radToDeg(Math.acos(Math.max(-1, Math.min(1, pointNormal.y))));
+      if (pointSlope > this.scatter.slopeLimit) continue;
       const scale = this.scatter.scaleMin + Math.random() * (this.scatter.scaleMax - this.scatter.scaleMin);
-      points.push({ x, y, z, scale, rotation: Math.random() * Math.PI * 2, normal: type === "rock" ? normal.toArray() : [0,1,0] });
+      points.push({ x, y, z, scale, rotation: Math.random() * Math.PI * 2, normal: type === "rock" ? pointNormal.toArray() : [0,1,0] });
     }
     if (type === "tree") {
       if (typeof this.createTree !== "function") return 0;
