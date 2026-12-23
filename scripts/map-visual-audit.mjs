@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd');
+const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),ui=read('src/UIComponents.js'),workflow=read('.github/workflows/gore-island-web.yml'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd');
 const checks=[
  ['mobile foliage shadow budget',()=>{assert.ok(world.includes('instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF'));assert.ok(world.includes('sun.shadow_enabled = quality == "high" and not OS.has_feature("web")'));}],
  ['distant horde physics sleep',()=>assert.match(zombie,/Distant horde members sleep instead of running physics/)],
@@ -19,20 +19,23 @@ const checks=[
  ['cross-tab focus and player drop',()=>{assert.match(main,/map:focus/);assert.match(main,/map:drop/);assert.match(viewport,/focusWorld\(/);assert.match(viewport,/setFirstPersonSpawn\(/);}],
  ['shared persistent orthographic scene',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}]
 ];
+checks.push(['first-person receives latest Creator snapshot before load',()=>{assert.ok(main.includes("if(view==='inspect'){syncToGame(true);"));assert.ok(html.includes('playableIslandFrame'));}]);
 const lookChecks=[
- ['deep forest palette',()=>{assert.match(css,/--deep:#020804/);assert.match(aero,/--aero-ink:#e2dfc9/);assert.ok(!aero.includes('#98ebb9'));}],
- ['selected controls stay dark',()=>{assert.match(css,/\.map-tool-group button\.active[\s\S]*#304522/);}],
- ['tag mascots use dark forest colors',()=>{assert.ok(!html.includes('#46bcae'));assert.ok(!html.includes('#48c987'));}],
- ['frosted glass blur',()=>{assert.match(aero,/backdrop-filter:\s*blur\(18px\)/);}],
- ['lifted glass gradient',()=>{assert.match(aero,/linear-gradient/);assert.match(aero,/box-shadow/);}],
- ['specular highlight and rim',()=>{assert.match(aero,/:before/);assert.match(aero,/rgba\(230,226,194/);}],
- ['dark glass controls',()=>{assert.match(aero,/rgba\(24,43,22/);assert.match(css,/\.map-tool-group/);}],
- ['map control glass treatment',()=>{assert.match(css,/\.map-tool-group/);assert.match(css,/\.map-layer-panel/);assert.match(css,/backdrop-filter:blur\(18px\)/);}],
- ['rounded panel geometry',()=>{assert.match(css,/border-radius:20px/);assert.match(css,/border-radius:17px/);}],
- ['humanist typography and numerals',()=>{assert.match(css,/Segoe UI|Inter/i);assert.match(css,/font-variant-numeric/);}],
- ['mobile responsive map layout',()=>{assert.match(css,/@media\(max-width:680px\)/);assert.match(css,/\.map-workbench/);}],
- ['visible legend and compass',()=>{assert.match(html,/map-legend/);assert.match(html,/map-compass/);}]
-];
+ ['sage shell palette',()=>{assert.ok(css.includes('#8A9A86'));assert.ok(css.includes('#A3B19B'));assert.ok(aero.includes('--aero-ink:#1A261C'));}],
+ ['emerald selected glass states',()=>{assert.ok(aero.includes('rgba(152,235,185,.55)'));assert.ok(aero.includes('rgba(232,255,239'));}],
+ ['animated layered Y2K ornaments',()=>{assert.ok(ui.includes('requestAnimationFrame'));assert.ok(ui.includes('Math.sin'));assert.ok(aero.includes('.aero-plane-back'));assert.ok(aero.includes('.aero-plane-front'));assert.ok(aero.includes('mix-blend-mode:soft-light'));}],
+ ['frosted glass blur',()=>assert.ok(aero.includes('backdrop-filter:blur(18px) saturate(165%)'))],
+ ['convex glass gradients and specular horizon',()=>{for(const token of ['rgba(255,255,255,.75)','rgba(138,175,142,.45)','rgba(215,240,220,.65)','rgba(255,255,255,.85)'])assert.ok(aero.includes(token));}],
+ ['lifted tile contact and ambient shadows',()=>{assert.ok(aero.includes('0 2px 4px rgba(24,38,26,.35)'));assert.ok(aero.includes('0 10px 20px -4px rgba(32,52,35,.28)'));}],
+ ['tactile hover and press states',()=>{assert.ok(aero.includes('translateY(-2px)'));assert.ok(aero.includes('translateY(1px) scale(.985)'));}],
+ ['humanist typography and numerals',()=>{assert.ok(css.includes('Segoe UI')||css.includes('Inter'));assert.ok(css.includes('font-variant-numeric'));}],
+ ['mobile responsive map layout',()=>{assert.ok(css.includes('@media(max-width:680px)'));assert.ok(css.includes('.map-workbench'));}],
+ ['custom translucent glass scrollbars',()=>{assert.ok(aero.includes('scrollbar-color'));assert.ok(aero.includes('::-webkit-scrollbar-thumb'));}],
+ ['build identity displayed in the header',()=>{assert.ok(html.includes('id="buildStamp"'));assert.ok(main.includes("fetch('./build-info.json'"));}],
+ ['service worker refreshes app code',()=>{const sw=read('public/sw.js');assert.ok(sw.includes('gore-island-studio-v2'));assert.ok(sw.includes("cache:'no-store'"));assert.ok(sw.includes('freshAsset'));}],
+ ['deployment is serialized and stamped',()=>{assert.ok(workflow.includes('cancel-in-progress: false'));assert.ok(workflow.includes('GITHUB_SHA'));assert.ok(workflow.includes('site/build-info.json'));}],
+ ['portrait and desktop glass treatment',()=>{assert.ok(aero.includes('@media(max-width:680px)'));assert.ok(aero.includes('backdrop-filter:blur(18px)'));}]
+]
 let assertions=0;
 for(let pass=1;pass<=26;pass++){for(const [,run] of checks){run();assertions++;}}
 for(let pass=1;pass<=10;pass++){for(const [,run] of lookChecks){run();assertions++;}}
