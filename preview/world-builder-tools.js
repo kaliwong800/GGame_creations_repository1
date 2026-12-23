@@ -21,7 +21,6 @@ export class WorldBuilderTools {
     this.batches = [];
     this.strokeChanged = false;
     this.onObjectAdded = null;
-    this.onObjectAdded = null;
   }
   setBrush(options = {}) {
     Object.assign(this.brush, options);
@@ -167,7 +166,7 @@ export class WorldBuilderTools {
       if (typeof this.createTree !== "function") return 0;
       for (const p of points) {
         const tree = this.createTree(p.x, p.z, p.scale);
-        if (tree) { tree.position.y = p.y; tree.rotation.y = p.rotation; this.track?.(tree, "Painted Tree", "tree"); this.onObjectAdded?.(tree); }
+        if (tree) { tree.position.y = p.y; tree.rotation.y = p.rotation; this.track?.(tree, "Painted Tree", "tree"); }
       }
       this.saveHistory?.();
       return points.length;
@@ -202,7 +201,6 @@ export class WorldBuilderTools {
     mesh.instanceMatrix.needsUpdate = true;
     this.world.add(mesh);
     this.track?.(mesh, mesh.name, type);
-    this.onObjectAdded?.(mesh);
     this.batches.push(batch);
     if (save) this.saveHistory?.();
     return mesh;
