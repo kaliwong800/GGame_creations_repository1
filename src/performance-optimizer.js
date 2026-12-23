@@ -77,6 +77,7 @@ export class PerformanceOptimizer {
     const low=this.createProxy('Prop LOD · Billboard','plane',material);
     this.propLods.set(data.id,{node,medium,low,material,renderComponents:this.getRenderComponents(node),level:-1,data});
   }
+  isNodeEnabledInHierarchy(node) { for(let current=node;current;current=current.parent)if(!current.enabled)return false;return true; }
   updatePropLods(cameraPosition) {
     for(const [id,entry] of this.propLods){
       const bounds=this.boundsForNode(entry.node);if(!bounds)continue;
@@ -85,7 +86,7 @@ export class PerformanceOptimizer {
       entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);const dx=cameraPosition.x-center.x,dz=cameraPosition.z-center.z;entry.low.setEulerAngles(90,Math.atan2(dx,dz)*180/Math.PI,0);
       const distance=center.distance(cameraPosition),selected=this.model.selectedId===id;
       const level=selected||distance<this.lodDistances[0]?0:distance<this.lodDistances[1]?1:2;
-      const visible=entry.node.enabled;
+      const visible=this.isNodeEnabledInHierarchy(entry.node);
       for(const component of entry.renderComponents)component.enabled=visible&&level===0;
       entry.medium.enabled=visible&&level===1;entry.low.enabled=visible&&level===2;entry.level=level;
     }
