@@ -15,7 +15,7 @@ const checks=[
  ['shared persistent orthographic scene',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}]
 ];
 const lookChecks=[
- ['sage palette',()=>{assert.match(aero,/#8A9A86/i);assert.match(aero,/#A3B19B/i);}],
+ ['sage palette',()=>{assert.match(css,/#8a9a86/i);assert.match(css,/#a3b19b/i);}],
  ['frosted glass blur',()=>{assert.match(aero,/backdrop-filter:\s*blur\(18px\)/);}],
  ['lifted glass gradient',()=>{assert.match(aero,/linear-gradient/);assert.match(aero,/box-shadow/);}],
  ['specular highlight and rim',()=>{assert.match(aero,/::before/);assert.match(aero,/rgba\(255,255,255/);}],
