@@ -108,7 +108,7 @@ export class PerformanceOptimizer {
   }
   updateLOD() {
     this.camera.getWorldPosition(this.cameraPosition);
-    for(const e of this.lods){e.high.getWorldPosition(e.position);const d=this.cameraPosition.distanceTo(e.position),level=d<e.thresholds[0]?0:d<e.thresholds[1]?1:2;if(level===e.level)continue;e.high.visible=level===0;e.medium.visible=level===1;e.low.visible=level===2;if(level===2)e.low.lookAt(this.cameraPosition);e.level=level;}
+    for(const e of this.lods){e.high.getWorldPosition(e.position);e.medium.position.copy(e.position);e.low.position.copy(e.position);e.high.getWorldQuaternion(e.medium.quaternion);e.low.quaternion.copy(e.medium.quaternion);const d=this.cameraPosition.distanceTo(e.position),level=d<e.thresholds[0]?0:d<e.thresholds[1]?1:2;if(level===e.level)continue;e.high.visible=level===0;e.medium.visible=level===1;e.low.visible=level===2;if(level===2)e.low.lookAt(this.cameraPosition);e.level=level;}
   }
   mergeStaticGeometry(objects) {
     const groups=new Map();
