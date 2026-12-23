@@ -124,8 +124,8 @@ export class WorldBuilderTools {
   }
   buildTerrainChunk(record,cx,cz) {
     const td=record.data,s=td.segments,cells=td.chunkCells||16,x0=cx*cells,z0=cz*cells,x1=Math.min(s,x0+cells),z1=Math.min(s,z0+cells);
-    const positions=[],indices=[],row=x1-x0+1;
-    for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)positions.push(...this.terrainVertex(td,x,z));
+    const positions=[],indices=[],row=x1-x0+1;let minY=Infinity,maxY=-Infinity;
+    for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const vertex=this.terrainVertex(td,x,z);positions.push(...vertex);minY=Math.min(minY,vertex[1]);maxY=Math.max(maxY,vertex[1]);}
     for(let z=0;z<z1-z0;z++)for(let x=0;x<x1-x0;x++){
       const a=z*row+x,b=a+1,c=a+row,d=c+1;
       indices.push(a,c,b,b,c,d);
@@ -135,7 +135,7 @@ export class WorldBuilderTools {
     const mi=new pc.MeshInstance(mesh,material,node);mi.castShadows=false;mi.receiveShadows=true;mi.cull=true;
     node.addComponent('render',{meshInstances:[mi]});node._worldChunk={kind:'terrain',key:cx+','+cz};
     record.root.addChild(node);
-    record.chunks.set(cx+','+cz,{node,mesh,meshInstances:[mi],cx,cz});
+    record.chunks.set(cx+','+cz,{node,mesh,meshInstances:[mi],cx,cz,minY,maxY});
   }
   rebuildTerrain(record) {
     for(const chunk of record.chunks.values()){const materials=chunk.meshInstances.map(mi=>mi.material);chunk.node.destroy();chunk.mesh.destroy();for(const material of materials)material?.destroy();}
@@ -145,10 +145,11 @@ export class WorldBuilderTools {
     record.revision=record.data.revision||0;
   }
   updateTerrainChunk(record,chunk) {
-    const td=record.data,s=td.segments,cells=td.chunkCells||16,x0=chunk.cx*cells,z0=chunk.cz*cells,x1=Math.min(s,x0+cells),z1=Math.min(s,z0+cells),positions=[],indices=[],row=x1-x0+1;
-    for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)positions.push(...this.terrainVertex(td,x,z));
+    const td=record.data,s=td.segments,cells=td.chunkCells||16,x0=chunk.cx*cells,z0=chunk.cz*cells,x1=Math.min(s,x0+cells),z1=Math.min(s,z0+cells),positions=[],indices=[],row=x1-x0+1;let minY=Infinity,maxY=-Infinity;
+    for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const vertex=this.terrainVertex(td,x,z);positions.push(...vertex);minY=Math.min(minY,vertex[1]);maxY=Math.max(maxY,vertex[1]);}
     for(let z=0;z<z1-z0;z++)for(let x=0;x<x1-x0;x++){const a=z*row+x,b=a+1,c=a+row,d=c+1;indices.push(a,c,b,b,c,d);}
     chunk.mesh.setPositions(positions);chunk.mesh.setNormals(calculateNormals(positions,indices));chunk.mesh.setIndices(indices);chunk.mesh.update();
+    chunk.minY=minY;chunk.maxY=maxY;
     for(const mi of chunk.meshInstances)mi.mesh=chunk.mesh;
   }
   syncTerrain(data) {
@@ -334,9 +335,7 @@ export class WorldBuilderTools {
     const vertex=(ix,iz)=>this.terrainVertex(td,ix,iz);
     for(const chunk of record.chunks.values()){
       const x0=chunk.cx*(td.chunkCells||16),z0=chunk.cz*(td.chunkCells||16),x1=Math.min(s,x0+(td.chunkCells||16)),z1=Math.min(s,z0+(td.chunkCells||16));
-      let minY=Infinity,maxY=-Infinity;
-      for(let gz=z0;gz<=z1;gz++)for(let gx=x0;gx<=x1;gx++){const h=td.heights[gz*(s+1)+gx]||0;minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-      const min={x:-td.width/2+x0*cellX,y:minY-.01,z:-td.depth/2+z0*cellZ},max={x:-td.width/2+x1*cellX,y:maxY+.01,z:-td.depth/2+z1*cellZ};
+      const min={x:-td.width/2+x0*cellX,y:chunk.minY-.01,z:-td.depth/2+z0*cellZ},max={x:-td.width/2+x1*cellX,y:chunk.maxY+.01,z:-td.depth/2+z1*cellZ};
       if(!rayAabb(localOrigin,localDirection,min,max))continue;
       for(let gz=z0;gz<z1;gz++)for(let gx=x0;gx<x1;gx++){
         const a=vertex(gx,gz),b=vertex(gx+1,gz),cc=vertex(gx,gz+1),d=vertex(gx+1,gz+1);
@@ -382,8 +381,9 @@ export class WorldBuilderTools {
   sculptAt(hit) {
     const terrain=this.model.entities.find(e=>e.id===hit.terrainId),td=terrain?.terrainData;if(!td)return;
     const heights=td.heights.slice(),s=td.segments,stepX=td.width/s,stepZ=td.depth/s,cx=hit.local.x,cz=hit.local.z,r=this.brush.radius,dirty=new Set();
-    const centerIndex=Math.round((cz+td.depth/2)/stepZ)*(s+1)+Math.round((cx+td.width/2)/stepX);
-    for(let z=0;z<=s;z++)for(let x=0;x<=s;x++){
+    const minX=Math.max(0,Math.floor((cx-r+td.width/2)/stepX)),maxX=Math.min(s,Math.ceil((cx+r+td.width/2)/stepX));
+    const minZ=Math.max(0,Math.floor((cz-r+td.depth/2)/stepZ)),maxZ=Math.min(s,Math.ceil((cz+r+td.depth/2)/stepZ));
+    for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
       const wx=-td.width/2+x*stepX,wz=-td.depth/2+z*stepZ,distance=Math.hypot(wx-cx,wz-cz),weight=brushWeight(distance,r,this.brush.falloff);
       if(!weight)continue;
       const index=z*(s+1)+x,old=heights[index],amount=this.brush.strength*.035*weight;let next=old;
