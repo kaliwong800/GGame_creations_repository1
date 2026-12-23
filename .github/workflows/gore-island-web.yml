@@ -15,6 +15,7 @@ on:
       - "package.json"
       - "vite.config.js"
       - "public/**"
+      - "preview/**"
       - ".github/workflows/gore-island-web.yml"
   workflow_dispatch:
 
@@ -112,6 +113,11 @@ jobs:
           mkdir -p site/game
           cp -a dist/. site/
           cp -a build/web/. site/game/
+          mkdir -p site/preview
+          cp -a preview/. site/preview/
+          test -s site/preview/index.html
+          test -s site/preview/world-builder-tools.js
+          test -s site/preview/performance-optimizer.js
           test -s site/index.html
           test -s site/game/index.html
 
