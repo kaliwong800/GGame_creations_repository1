@@ -106,7 +106,7 @@ export class MapRenderer{
  }
  bindEntityCard(){
   this.card=document.querySelector('#mapEntityCard');
-  this.card?.addEventListener('click',e=>{if(e.target.closest('[data-map-card-close]')){this.card.hidden=true;return;}const button=e.target.closest('[data-map-action]');if(!button||!this.selected)return;const action=button.dataset.mapAction,position=this.selectedPosition||this.selected.position||[0,0,0];if(action==='focus'){window.dispatchEvent(new CustomEvent('map:focus',{detail:{x:position[0],z:position[2]}}));}else if(action==='drop'){const y=this.groundHeight(position[0],position[2]);write(LAST_KEY,{x:position[0],y,z:position[2]});window.dispatchEvent(new CustomEvent('map:drop',{detail:{x:position[0],y,z:position[2]}}));}});
+  this.card?.addEventListener('click',e=>{if(e.target.closest('[data-map-card-close]')){this.card.hidden=true;return;}const button=e.target.closest('[data-map-action]');if(!button||!this.selected)return;const action=button.dataset.mapAction,position=this.selectedPosition||this.selected.position||[0,0,0];if(action==='focus'){window.dispatchEvent(new CustomEvent('map:focus',{detail:{x:position[0],z:position[2]}}));}else if(action==='drop'){const terrainY=this.groundHeight(position[0],position[2]),entityY=this.selected.kind==='terrain'||this.selected.kind==='foliage'||this.selected.kind==='light'||this.selected.kind==='camera'?terrainY:position[1]+Math.abs(this.selected.scale?.[1]||0)/2,y=Math.max(terrainY,entityY);write(LAST_KEY,{x:position[0],y,z:position[2]});window.dispatchEvent(new CustomEvent('map:drop',{detail:{x:position[0],y,z:position[2]}}));}});
  }
  triangleCount(entity){
   if(entity.kind==='terrain')return Math.max(0,(entity.terrainData?.segments||0)**2*2);
