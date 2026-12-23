@@ -111,8 +111,8 @@ jobs:
           grep -q 'mobile-shelf' dist/assets/*.css
           grep -q 'mascotArena' dist/assets/*.js
           grep -q 'mapViewportHost' dist/index.html
-          grep -q 'firstPersonHost' dist/index.html
-          grep -q 'SHARED WEBGL SCENE' dist/index.html
+          grep -q 'playableIslandFrame' dist/index.html
+          grep -q 'LIVE GODOT ISLAND' dist/index.html
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
           grep -q 'camera.far = 150.0' scripts/player.gd
