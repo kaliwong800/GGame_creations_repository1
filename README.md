@@ -25,11 +25,12 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 | Material & Shader Graph | Existing world shaders and material resources | Editable graph, PBR property/texture nodes, shader preview and material assignment |
 | ECS & Physics | Godot actor/world runtime and collision geometry | Creator component inspector, rigid-body authoring, collision layers, triggers, forces and interaction nodes |
 | Asset & Content Browser | Search/filter shelf, primitives, terrain, foliage scatter, lighting and GLB import | Thumbnails, collections, prefabs, metadata and drag/drop placement |
-| One-Click Android APK Pipeline | Not implemented | Android export templates, preset/signing validation, build automation and APK artifact delivery |
+| One-Click Android APK Pipeline | ARM64 Android export preset and manual GitHub Actions debug-APK workflow with temporary development signing and 7-day artifact upload | Release signing, install/device QA, performance profiling and store packaging |
 
 ## Verification boundaries
 
 - GitHub Actions performs JavaScript checks/tests, Vite production build, Godot import/startup and web export before publishing.
 - A successful workflow run confirms its automated build/export/deploy steps only; it does not prove Android-device frame rate, touch/controller feel, visual quality or MMO networking.
+- The Android workflow is manually dispatched and produces a development-signed ARM64 APK artifact; its temporary debug key is not suitable for Play Store release signing.
 - Verify the current published preview after each deployment. Do not present an old deployment URL as the latest build when the current deployment is not confirmed.
 - The exact original 30-point wording has not been recovered; do not invent a numbered list or claim all 30 items are complete.
