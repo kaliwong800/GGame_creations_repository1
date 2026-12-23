@@ -27,7 +27,7 @@ export class MapRenderer{
   document.querySelector('#mapZoomOut')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget*1.25));
  }
  setZoomTarget(value){this.zoomTarget=clamp(value,650,4200);}
- clampCenter(x,z){const aspect=this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight),halfZ=Math.max(0,this.worldLimit-this.zoom),halfX=Math.max(0,this.worldLimit-this.zoom*aspect);return{x:clamp(x,-halfX,halfX),z:clamp(z,-halfZ,halfZ)};}
+ clampCenter(x,z){const aspect=this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight),halfZ=Math.max(0,this.worldLimit-this.zoom/2),halfX=Math.max(0,this.worldLimit-this.zoom*aspect/2);return{x:clamp(x,-halfX,halfX),z:clamp(z,-halfZ,halfZ)};}
  clampMapCenter(){const p=this.viewport.mapCamera?.getPosition();if(!p)return;const bounded=this.clampCenter(p.x,p.z);this.viewport.setMapCenter(bounded.x,bounded.z);}
  setMapCenter(x,z){const bounded=this.clampCenter(x,z);this.viewport.setMapCenter(bounded.x,bounded.z);return bounded;}
  bindTools(){
