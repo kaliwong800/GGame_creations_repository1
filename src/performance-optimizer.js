@@ -67,7 +67,7 @@ export class PerformanceOptimizer {
       if(data.kind!=='model'&&!data.lodEligible)continue;
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
       alive.add(data.id);
-      if(!this.propLods.has(data.id))this.createPropLod(data,node);
+      const existing=this.propLods.get(data.id);if(!existing)this.createPropLod(data,node);else{existing.node=node;existing.data=data;existing.bounds=this.boundsForNode(node);existing.renderComponents=this.getRenderComponents(node);}
     }
     for(const [id,entry] of this.propLods){if(!alive.has(id)){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}}
   }
@@ -79,12 +79,12 @@ export class PerformanceOptimizer {
     const material=new pc.StandardMaterial();material.diffuse.fromString(data.color||'#8b938b');material.roughness=.95;material.update();
     const medium=this.createProxy('Prop LOD · Simplified','box',material);
     const low=this.createProxy('Prop LOD · Billboard','plane',material);
-    this.propLods.set(data.id,{node,medium,low,material,renderComponents:this.getRenderComponents(node),level:-1,data});
+    this.propLods.set(data.id,{node,medium,low,material,bounds,renderComponents:this.getRenderComponents(node),level:-1,data});
   }
   isNodeEnabledInHierarchy(node) { for(let current=node;current;current=current.parent)if(!current.enabled)return false;return true; }
   updatePropLods(cameraPosition) {
     for(const [id,entry] of this.propLods){
-      const bounds=this.boundsForNode(entry.node);if(!bounds)continue;
+      const bounds=entry.bounds;if(!bounds)continue;
       const center=bounds.center,size=bounds.halfExtents.clone().mulScalar(2);
       entry.medium.setPosition(center);entry.medium.setLocalScale(Math.max(.1,size.x),Math.max(.1,size.y),Math.max(.1,size.z));
       entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);const dx=cameraPosition.x-center.x,dz=cameraPosition.z-center.z;entry.low.setEulerAngles(90,Math.atan2(dx,dz)*180/Math.PI,0);
