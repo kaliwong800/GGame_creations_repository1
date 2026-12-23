@@ -9,7 +9,7 @@ const checks=[
  ['independent map layer toggles',()=>{for(const k of ['grid','contours','heatmap','structures','foliage','water','navmesh','waypoints','zones','biomes'])assert.match(html,new RegExp('data-map-layer="'+k+'"'));}],
  ['island draw receives its viewport bounds',()=>{assert.match(map,/drawIsland\(c,island,w,h\)/);assert.match(map,/drawIsland\(c,\{\.\.\.central[\s\S]*?,w,h\)/);}],
  ['island silhouettes use irregular organic shorelines',()=>{assert.match(map,/const radius=\(a,m=1\)=>m\*\(1\+\.13\*Math\.sin\(a\*3/);assert.match(map,/i<=160/);}],
- ['first-person iframe preserves touch gestures',()=>assert.match(css,/\.inspect-game-frame\{touch-action:none!important/)],
+ ['first-person iframe preserves touch gestures',()=>assert.match(css,/\.inspect-game-frame\{[^}]*touch-action:none!important/)],
  ['5 metre terrain contour generation',()=>{assert.match(map,/interval=5/);assert.match(map,/drawTerrain/);}],
  ['terrain elevation heatmap',()=>{assert.match(map,/layerState\.heatmap/);assert.match(map,/rgba\('\+rgb/);}],
  ['structure and foliage projections',()=>{assert.match(map,/drawFootprint/);assert.match(map,/foliageData\?\.instances/);}],
