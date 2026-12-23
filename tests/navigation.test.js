@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const map=readFileSync(new URL('../src/MapRenderer.js',import.meta.url),'utf8');
+const pSource=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
 
 test('the three primary tabs have matching view panels',()=>{
   for(const view of ['creator','map','inspect']){
@@ -47,4 +48,8 @@ test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
   assert.match(map,/this\.pinch\.lastMid/);
   assert.match(map,/this\.setMapCenter\(p\.x-dx\*scale,p\.z-dy\*scale\)/);
   assert.match(map,/this\.suppressTap=true/);
+});
+
+test('First-Person explicitly activates its dynamically created camera',()=>{
+  assert.match(pSource,/camera_pivot\.add_child\(camera\)[\s\S]*camera\.make_current\(\)/);
 });
