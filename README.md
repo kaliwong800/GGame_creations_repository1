@@ -48,3 +48,10 @@ Verified web build/deploy: [Actions run #51271556848](https://github.com/kaliwon
 - The Creator Studio FIRST-PERSON tab now embeds the same Godot Web export published at `/game/`; it no longer moves the isolated PlayCanvas editor canvas into the inspection panel.
 - The game iframe uses the project's relative Pages path, so it works under the repository subpath and retains the Godot first-person camera and mobile controls.
 - The deployment workflow asserts the runtime iframe and its target are present in the built Creator Studio output before publishing.
+
+
+## Creator Studio ↔ Godot synchronization audit — 2026-12-23
+- Confirmed the builder writes a same-origin localStorage payload and the Godot Web runtime reads it at startup.
+- Fixed misleading save reporting: a local save no longer claims the game synchronized when browser storage sync fails or when the scene contains unsupported entity types.
+- Added a tested scene-payload serializer. Supported primitives and hierarchy are preserved; terrain, foliage and imported models are explicitly reported as not yet synchronized instead of silently disappearing.
+- The Creator Studio and playable Godot world remain separate published web targets. This is an integration repair, not yet full terrain/foliage/model runtime support.
