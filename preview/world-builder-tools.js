@@ -43,7 +43,7 @@ export class WorldBuilderTools {
     return this;
   }
   snapPosition(position, size = this.snapGrid) {
-    return new this.THREE.Vector3(snapCoordinate(position.x, size), position.y, snapCoordinate(position.z, size));
+    return new this.THREE.Vector3(snapCoordinate(position.x, size), snapCoordinate(position.y, size), snapCoordinate(position.z, size));
   }
   raycast(clientX, clientY, objects = null) {
     const rect = this.renderer.domElement.getBoundingClientRect();
