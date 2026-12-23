@@ -133,7 +133,7 @@ export class WorldBuilderTools {
         this._writeInstance(batch, i);
         changed = true;
       }
-      if (changed) { batch.mesh.instanceMatrix.needsUpdate = true; batch.mesh.computeBoundingSphere(); }
+      if (changed) { batch.mesh.instanceMatrix.needsUpdate = true; batch.mesh.computeBoundingSphere(); batch.mesh.userData.foliagePoints = batch.points.map(point => ({ ...point })); }
     }
   }
   _writeInstance(batch, index) {
