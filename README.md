@@ -22,7 +22,7 @@ The current improvement branch adds two green mascots that play tag inside a cli
 - Creator Studio: https://kaliwong800.github.io/GGame_creations_repository1/
 - Playable world: https://kaliwong800.github.io/GGame_creations_repository1/game/
 
-Only treat these URLs as updated after the exact Build #26 improvement workflow completes successfully and the live content is verified.
+The latest successful deployment is Actions run #51272602625. Deployment is confirmed; visual inspection of the external live page remains unverified in this session.
 
 
 ## 2026-12-23 editor UI update
@@ -32,3 +32,13 @@ Verified web build/deploy: [Actions run #51271556848](https://github.com/kaliwon
 
 - Creator Studio: https://kaliwong800.github.io/GGame_creations_repository1/
 - Playable Godot world: https://kaliwong800.github.io/GGame_creations_repository1/game/
+
+
+## 2026-12-23 follow-up audit — deployed and CI-verified
+- Build #26 remains a protected fallback save point only. Normal work continues from the current `build-26-improvements` branch; do not roll back unless a later change breaks the project.
+- Fixed the duplicated browser title from `gore_island Studio Studio` to `gore_island Studio`.
+- Strengthened `.github/workflows/gore-island-web.yml` to assert the built output contains the corrected title, mobile shelf JS/CSS, and mascot markup before deployment.
+- Successful build/deploy: [Actions run #51272602625](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51272602625), commit `5ccc69da07cca1862ecb43035c5664da976d6a39`. Godot import/startup and web export passed; all 16 Node tests passed; Vite production build passed; built-output assertions passed; Pages artifact uploaded; deployment reported success.
+- Deployment output confirmed the Pages URL: https://kaliwong800.github.io/GGame_creations_repository1/ . Playable Godot build is published under /game/.
+- The preview was deployed successfully, but this session's browser viewer could not render the external GitHub Pages URLs; visual appearance on the live page is therefore not independently confirmed in-browser here.
+- Remaining known warning: PlayCanvas JS bundle is about 1.25 MB minified (333.78 kB gzip); physical Android performance and visual QA remain unverified.
