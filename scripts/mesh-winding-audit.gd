@@ -27,6 +27,7 @@ func _has_outward_winding(mesh: ArrayMesh) -> bool:
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	if vertices.is_empty() or vertices.size() % 3 != 0:
 		return false
+	var signed_volume := 0.0
 	for index in range(0, vertices.size(), 3):
 		var a := vertices[index]
 		var b := vertices[index + 1]
@@ -34,7 +35,6 @@ func _has_outward_winding(mesh: ArrayMesh) -> bool:
 		var face_normal := (b - a).cross(c - a)
 		if face_normal.length_squared() < 0.000001:
 			return false
-		var centroid := (a + b + c) / 3.0
-		if face_normal.dot(centroid) <= 0.000001:
-			return false
-	return true
+		signed_volume += a.dot(b.cross(c)) / 6.0
+	# For a closed triangle mesh, positive signed volume means outward-facing winding.
+	return signed_volume > 0.000001
