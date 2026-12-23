@@ -1,33 +1,71 @@
 const clone = value => JSON.parse(JSON.stringify(value));
-const makeId = () => globalThis.crypto?.randomUUID?.() ?? `entity-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-const kinds = ['box','sphere','cylinder','capsule','cone','plane','light','camera','group','model'];
+const makeId = () => globalThis.crypto?.randomUUID?.() ?? 'entity-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+const kinds = ['box','sphere','cylinder','capsule','cone','plane','light','camera','group','model','terrain','foliage'];
+const vector = (value,fallback) => Array.isArray(value)&&value.length===3&&value.every(Number.isFinite)?value.map(Number):fallback;
+
+function normalizeTerrainData(value={}) {
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Terrain data must be an object.');
+  const width=Math.max(16,Math.min(1024,Number(value.width)||128));
+  const depth=Math.max(16,Math.min(1024,Number(value.depth)||128));
+  const segments=Math.max(16,Math.min(256,Math.floor(Number(value.segments)||64)));
+  const count=(segments+1)*(segments+1);
+  let heights=Array.isArray(value.heights)&&value.heights.length===count?value.heights.map(Number):Array(count).fill(0);
+  if(!heights.every(Number.isFinite))throw new Error('Terrain heights must be finite numbers.');
+  heights=heights.map(v=>Math.max(-100,Math.min(100,v)));
+  return {width,depth,segments,chunkCells:16,revision:Math.max(0,Math.floor(Number(value.revision)||0)),dirtyChunks:Array.isArray(value.dirtyChunks)?value.dirtyChunks.filter(v=>typeof v==='string').slice(0,256):[],heights};
+}
+function normalizeFoliageData(value={}) {
+  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Foliage data must be an object.');
+  const type=['grass','rock','tree'].includes(value.type)?value.type:'grass';
+  if(!Array.isArray(value.instances)||value.instances.length>12000)throw new Error('Foliage batches must contain at most 12,000 instances.');
+  const instances=value.instances.map(point=>{
+    if(!point||!Array.isArray(point.position)||point.position.length!==3||!point.position.every(Number.isFinite))throw new Error('Foliage instance positions must contain three finite numbers.');
+    const scale=Number(point.scale);const rotation=Number(point.rotation);
+    if(!Number.isFinite(scale)||scale<=0||!Number.isFinite(rotation))throw new Error('Foliage scale and rotation must be finite.');
+    const normal=vector(point.normal,[0,1,0]);
+    return {position:point.position.map(Number),scale:Math.max(.05,Math.min(20,scale)),rotation,normal};
+  });
+  return {type,revision:Math.max(0,Math.floor(Number(value.revision)||0)),instances};
+}
+
 export class SceneDocument {
  constructor(initial=[]){this.entities=clone(initial);this.selectedId=null;this.listeners=new Set();this.history=[];this.historyIndex=-1;this.record();}
  subscribe(listener){this.listeners.add(listener);return()=>this.listeners.delete(listener);}
  emit(){for(const listener of this.listeners)listener(this);}
  record(){const snapshot=JSON.stringify(this.entities);if(this.history[this.historyIndex]===snapshot)return;this.history=this.history.slice(0,this.historyIndex+1);this.history.push(snapshot);if(this.history.length>100)this.history.shift();this.historyIndex=this.history.length-1;}
  add(data){
-  const kind=data.kind||'box';
-  if(!kinds.includes(kind))throw new Error('Unsupported entity type.');
-  const id=String(data.id||makeId());
-  if(this.entities.some(x=>x.id===id))throw new Error('Entity IDs must be unique.');
-  const vector=(key,fallback)=>Array.isArray(data[key])&&data[key].length===3&&data[key].every(Number.isFinite)?data[key].map(Number):fallback;
+  const kind=data.kind||'box';if(!kinds.includes(kind))throw new Error('Unsupported entity type.');
+  const id=String(data.id||makeId());if(this.entities.some(x=>x.id===id))throw new Error('Entity IDs must be unique.');
   const color=/^#[0-9a-f]{6}$/i.test(data.color||'')?data.color:'#91ad82';
   const parentId=data.parentId&&this.entities.some(x=>x.id===data.parentId)?data.parentId:null;
-  const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector('position',[0,.5,0]),rotation:vector('rotation',[0,0,0]),scale:vector('scale',[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,visible:data.visible!==false,...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{})};
+  const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector(data.position,[0,.5,0]),rotation:vector(data.rotation,[0,0,0]),scale:vector(data.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,visible:data.visible!==false,static:data.static===true,lodEligible:data.lodEligible===true||kind==='model',
+   ...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{}),
+   ...(kind==='terrain'?{terrainData:normalizeTerrainData(data.terrainData)}:{}),
+   ...(kind==='foliage'?{foliageData:normalizeFoliageData(data.foliageData)}:{})};
   this.entities.push(entity);this.selectedId=entity.id;this.record();this.emit();return entity;
  }
  update(id,patch){return this.applyPatch(id,patch,true);}
  updateTransient(id,patch){return this.applyPatch(id,patch,false);}
- applyPatch(id,patch,record=true){
+ updateManyTransient(updates){
+  if(!Array.isArray(updates))throw new Error('Transient updates must be an array.');
+  let changed=false;
+  for(const item of updates){if(!item||typeof item.id!=='string'||!item.patch)continue;changed=this.applyPatch(item.id,item.patch,false,false)||changed;}
+  if(changed)this.emit();return changed;
+ }
+ applyPatch(id,patch,record=true,notify=true){
   const entity=this.entities.find(x=>x.id===id);if(!entity)return false;
-  const allowed=new Set(['name','position','rotation','scale','color','visible']);for(const key of Object.keys(patch))if(!allowed.has(key))throw new Error('Unsupported entity property: '+key);
+  const allowed=new Set(['name','position','rotation','scale','color','visible','static','lodEligible','terrainData','foliageData']);
+  for(const key of Object.keys(patch))if(!allowed.has(key))throw new Error('Unsupported entity property: '+key);
   const clean={};
   if(Object.hasOwn(patch,'name'))clean.name=String(patch.name||'Entity').trim().slice(0,64)||'Entity';
   for(const key of ['position','rotation','scale'])if(Object.hasOwn(patch,key)){const v=patch[key];if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))throw new Error('Transform values must contain three finite numbers.');clean[key]=key==='scale'?v.map(n=>Math.max(.01,Math.abs(n))):v.map(Number);}
   if(Object.hasOwn(patch,'color')){if(!/^#[0-9a-f]{6}$/i.test(patch.color))throw new Error('Invalid color value.');clean.color=patch.color;}
   if(Object.hasOwn(patch,'visible')){if(typeof patch.visible!=='boolean')throw new Error('Visibility must be boolean.');clean.visible=patch.visible;}
-  Object.assign(entity,clean);if(record)this.record();this.emit();return true;
+  if(Object.hasOwn(patch,'static')){if(typeof patch.static!=='boolean')throw new Error('Static flag must be boolean.');clean.static=patch.static;}
+  if(Object.hasOwn(patch,'lodEligible')){if(typeof patch.lodEligible!=='boolean')throw new Error('LOD flag must be boolean.');clean.lodEligible=patch.lodEligible;}
+  if(Object.hasOwn(patch,'terrainData')){if(entity.kind!=='terrain')throw new Error('Only terrain entities accept terrain data.');clean.terrainData=normalizeTerrainData(patch.terrainData);}
+  if(Object.hasOwn(patch,'foliageData')){if(entity.kind!=='foliage')throw new Error('Only foliage entities accept foliage data.');clean.foliageData=normalizeFoliageData(patch.foliageData);}
+  Object.assign(entity,clean);if(record)this.record();if(notify)this.emit();return true;
  }
  commit(){this.record();this.emit();return true;}
  setParent(id,parentId=null,{record=true}={}){const entity=this.entities.find(x=>x.id===id);if(!entity||id===parentId)return false;if(parentId&&!this.entities.some(x=>x.id===parentId))return false;let cursor=parentId;while(cursor){if(cursor===id)return false;cursor=this.entities.find(x=>x.id===cursor)?.parentId||null;}if((entity.parentId||null)===(parentId||null))return true;entity.parentId=parentId||null;if(record)this.record();this.emit();return true;}
@@ -36,6 +74,19 @@ export class SceneDocument {
  select(id){this.selectedId=this.entities.some(x=>x.id===id)?id:null;this.emit();}
  undo(){if(this.historyIndex<=0)return false;this.historyIndex--;this.entities=JSON.parse(this.history[this.historyIndex]);if(!this.entities.some(x=>x.id===this.selectedId))this.selectedId=null;this.emit();return true;}
  redo(){if(this.historyIndex>=this.history.length-1)return false;this.historyIndex++;this.entities=JSON.parse(this.history[this.historyIndex]);if(!this.entities.some(x=>x.id===this.selectedId))this.selectedId=null;this.emit();return true;}
- replace(entities){if(!Array.isArray(entities))throw new Error('Project entities must be an array.');const clean=entities.map(item=>{if(!item||typeof item!=='object'||!kinds.includes(item.kind))throw new Error('Project contains an unsupported entity.');const vector=k=>Array.isArray(item[k])&&item[k].length===3&&item[k].every(Number.isFinite)?item[k]:[0,0,0];return{id:String(item.id||makeId()),name:String(item.name||'Entity').slice(0,64),kind:item.kind,parentId:item.parentId==null?null:String(item.parentId),position:vector('position'),rotation:vector('rotation'),scale:vector('scale').map(v=>Math.max(.01,Math.abs(v))),color:/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',visible:item.visible!==false,...(item.kind==='model'?{modelData:typeof item.modelData==='string'&&item.modelData.startsWith('data:model/gltf-binary;base64,')?item.modelData:null,modelFileName:String(item.modelFileName||'Imported model').slice(0,120)}:{})};});const ids=new Set(clean.map(x=>x.id));if(ids.size!==clean.length)throw new Error('Project contains duplicate entity IDs.');for(const item of clean){if(!ids.has(item.parentId)||item.parentId===item.id)item.parentId=null;let cursor=item.parentId,seen=new Set([item.id]);while(cursor){if(seen.has(cursor)){item.parentId=null;break;}seen.add(cursor);cursor=clean.find(x=>x.id===cursor)?.parentId||null;}}this.entities=clean;this.selectedId=null;this.history=[];this.historyIndex=-1;this.record();this.emit();}
+ replace(entities){
+  if(!Array.isArray(entities))throw new Error('Project entities must be an array.');
+  const clean=entities.map(item=>{
+   if(!item||typeof item!=='object'||!kinds.includes(item.kind))throw new Error('Project contains an unsupported entity.');
+   const entity={id:String(item.id||makeId()),name:String(item.name||'Entity').slice(0,64),kind:item.kind,parentId:item.parentId==null?null:String(item.parentId),position:vector(item.position,[0,0,0]),rotation:vector(item.rotation,[0,0,0]),scale:vector(item.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color:/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',visible:item.visible!==false,static:item.static===true,lodEligible:item.lodEligible===true||item.kind==='model'};
+   if(item.kind==='model'){entity.modelData=typeof item.modelData==='string'&&item.modelData.startsWith('data:model/gltf-binary;base64,')?item.modelData:null;entity.modelFileName=String(item.modelFileName||'Imported model').slice(0,120);}
+   if(item.kind==='terrain')entity.terrainData=normalizeTerrainData(item.terrainData);
+   if(item.kind==='foliage')entity.foliageData=normalizeFoliageData(item.foliageData);
+   return entity;
+  });
+  const ids=new Set(clean.map(x=>x.id));if(ids.size!==clean.length)throw new Error('Project contains duplicate entity IDs.');
+  for(const item of clean){if(!ids.has(item.parentId)||item.parentId===item.id)item.parentId=null;let cursor=item.parentId,seen=new Set([item.id]);while(cursor){if(seen.has(cursor)){item.parentId=null;break;}seen.add(cursor);cursor=clean.find(x=>x.id===cursor)?.parentId||null;}}
+  this.entities=clean;this.selectedId=null;this.history=[];this.historyIndex=-1;this.record();this.emit();
+ }
  serialize(){return{format:'GoreIslandProject',version:1,savedAt:new Date().toISOString(),entities:clone(this.entities)};}
 }
