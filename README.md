@@ -3,7 +3,7 @@
 A mobile-first 3D survival-island Creator Studio and Godot web prototype.
 
 ## Canonical save point
-**Build #26** — commit `a1bde5abaae433509aa097be63e96b0424fc8c95`. All future work must descend from this exact revision. The improvement branch is `build-26-improvements`; do not switch to unrelated later builds or branches.
+**Build #26** — commit `a1bde5abaae433509aa097be63e96b0424fc8c95`. Build #26 is a protected fallback save point only. Continue normal improvements from the current improvement branch; use Build #26 only if later changes break the project. The improvement branch is `build-26-improvements`; do not switch to unrelated later builds or branches.
 
 Baseline verification:
 - [Build #26 web export](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720416) — successful.
@@ -16,7 +16,7 @@ Baseline verification:
 - MMO networking, full combat/inventory, interactive barn doors, weapon selection and target-device performance validation remain future work.
 
 ## Build #26 improvements
-The current improvement pass adds two green mascots that play tag inside a clipped, bounded footer arena, with automated simulation tests. It also improves farm-forest density, branch structure, canopy layering, shrubs and ground cover while preserving chunked LOD. The deployment workflow validates both applications and publishes Creator Studio at the root and the playable Godot world at `/game/`.
+The current improvement branch adds two green mascots that play tag inside a clipped, bounded footer arena, with automated simulation tests. It also improves farm-forest density, branch structure, canopy layering, shrubs and ground cover while preserving chunked LOD. The deployment workflow validates both applications and publishes Creator Studio at the root and the playable Godot world at `/game/`.
 
 ## Live preview
 - Creator Studio: https://kaliwong800.github.io/GGame_creations_repository1/
