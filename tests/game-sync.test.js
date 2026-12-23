@@ -2,29 +2,38 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCreatorScenePayload } from '../src/game-sync.js';
 
-test('creator scene sync preserves supported primitives, transforms and hierarchy', () => {
+test('sync preserves primitive transforms, hierarchy and visibility', () => {
   const result = buildCreatorScenePayload([
     {id:'ground',name:'Ground',kind:'plane',parentId:null,position:[0,0,0],rotation:[0,0,0],scale:[12,1,12],color:'#344d3d',visible:true},
     {id:'wall',name:'Wall',kind:'box',parentId:'ground',position:[1,2,3],rotation:[0,45,0],scale:[2,3,1],color:'#ffffff',visible:false}
   ]);
-  assert.equal(result.syncedCount, 2);
-  assert.equal(result.unsupportedCount, 0);
-  assert.equal(result.payload.format, 'GoreIslandCreatorScene');
-  assert.equal(result.payload.entities[1].parentId, 'ground');
-  assert.deepEqual(result.payload.entities[1].position, [1,2,3]);
-  assert.equal(result.payload.entities[1].visible, false);
+  assert.equal(result.syncedCount,2); assert.equal(result.unsupportedCount,0);
+  assert.equal(result.payload.format,'GoreIslandCreatorScene');
+  assert.equal(result.payload.entities[1].parentId,'ground');
+  assert.deepEqual(result.payload.entities[1].position,[1,2,3]);
+  assert.equal(result.payload.entities[1].visible,false);
 });
 
-test('creator scene sync explicitly reports terrain, foliage and imported models not yet supported by Godot sync', () => {
-  const result = buildCreatorScenePayload([
-    {id:'t',kind:'terrain'}, {id:'f',kind:'foliage'}, {id:'m',kind:'model'}, {id:'b',kind:'box'}
-  ]);
-  assert.equal(result.syncedCount, 1);
-  assert.equal(result.unsupportedCount, 3);
-  assert.deepEqual(result.unsupportedKinds, ['foliage','model','terrain']);
-  assert.equal(result.payload.entities[0].id, 'b');
+test('sync carries complete terrain heightfield data', () => {
+  const terrainData={width:128,depth:128,segments:16,revision:3,heights:Array(289).fill(1.25)};
+  const result=buildCreatorScenePayload([{id:'terrain',kind:'terrain',terrainData}]);
+  assert.equal(result.syncedCount,1); assert.equal(result.unsupportedCount,0);
+  assert.deepEqual(result.payload.entities[0].terrainData,terrainData);
 });
 
-test('creator scene sync rejects non-array input', () => {
-  assert.throws(() => buildCreatorScenePayload(null), TypeError);
+test('sync carries foliage instances for instanced runtime rendering', () => {
+  const foliageData={type:'tree',revision:2,instances:[{position:[1,0,2],scale:1.5,rotation:0.7,normal:[0,1,0]}]};
+  const result=buildCreatorScenePayload([{id:'trees',kind:'foliage',foliageData}]);
+  assert.equal(result.syncedCount,1); assert.deepEqual(result.payload.entities[0].foliageData,foliageData);
 });
+
+test('sync carries valid compact GLB data and reports oversized or missing models', () => {
+  const modelData='data:model/gltf-binary;base64,AAAA';
+  const valid=buildCreatorScenePayload([{id:'m',kind:'model',modelData}]);
+  assert.equal(valid.syncedCount,1); assert.equal(valid.payload.entities[0].modelData,modelData);
+  const invalid=buildCreatorScenePayload([{id:'big',kind:'model',modelData:'data:model/gltf-binary;base64,'+'A'.repeat(2_500_001)}]);
+  assert.equal(invalid.syncedCount,0); assert.equal(invalid.unsupportedCount,1);
+  assert.match(invalid.unsupportedKinds[0],/model/);
+});
+
+test('sync rejects non-array input', () => { assert.throws(()=>buildCreatorScenePayload(null),TypeError); });
