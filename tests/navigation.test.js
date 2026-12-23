@@ -35,7 +35,8 @@ test('First-Person minimap opens the full World Map',()=>{
   assert.match(map,/drawMiniMap\(\)/);
 });
 
-test('Play Game has a return path to Creator Studio',()=>{
+test('Play Game has a return path to Creator Studio and stays hidden when inactive',()=>{
   assert.match(html,/id="playBack"/);
+  assert.match(readFileSync(new URL('../src/style.css',import.meta.url),'utf8'),/\.play-view\[hidden\]\{display:none!important\}/);
   assert.match(main,/playBack.*switchView\('creator'\)/);
 });
