@@ -10,7 +10,7 @@ const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 export class MapRenderer{
  constructor(canvas,viewport,model,callbacks={}){
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
-  this.active=false;this.lastDraw=0;this.zoom=80;this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.active=false;this.lastDraw=0;this.zoom=80;this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
   this.zones=read(ZONES_KEY,[]);this.biomes=read(BIOMES_KEY,[]);this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
@@ -157,10 +157,10 @@ export class MapRenderer{
    }
   }
  }
- drawFootprint(c,entity,node){
+ drawFootprint(c,entity,node,isWater=false){
   const wp=node?.getPosition(),ws=node?.getLocalScale(),wr=node?.getEulerAngles(),p=wp?[wp.x,wp.y,wp.z]:(entity.position||[0,0,0]),s=ws?[ws.x,ws.y,ws.z]:(entity.scale||[1,1,1]),angle=(wr?.y??entity.rotation?.[1]??0)*Math.PI/180,hw=Math.max(.35,Math.abs(s[0]))/2,hd=Math.max(.35,Math.abs(s[2]))/2;
   const pts=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,z])=>({x:p[0]+x*Math.cos(angle)-z*Math.sin(angle),y:p[1],z:p[2]+x*Math.sin(angle)+z*Math.cos(angle)})).map(q=>this.project(q));
-  c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)c.lineTo(pts[i].x,pts[i].y);c.closePath();c.fillStyle=entity.id===this.selected?.id?'rgba(255,255,255,.34)':'rgba(64,120,84,.28)';c.fill();c.strokeStyle='rgba(245,255,238,.9)';c.lineWidth=1;c.stroke();
+  c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)c.lineTo(pts[i].x,pts[i].y);c.closePath();c.fillStyle=isWater?'rgba(70,210,220,.32)':entity.id===this.selected?.id?'rgba(255,255,255,.34)':'rgba(64,120,84,.28)';c.fill();c.strokeStyle=isWater?'rgba(155,250,255,.95)':'rgba(245,255,238,.9)';c.lineWidth=1;c.stroke();
  }
  drawShape(c,shape,alpha=.28){
   if(!shape.points?.length)return;const pts=shape.points.map(p=>this.project({x:p.x,y:0,z:p.z}));
@@ -176,13 +176,15 @@ export class MapRenderer{
   if(cam){
    for(const entity of this.model.entities){
     if(!entity.visible)continue;
+    const color=String(entity.color||'').toLowerCase(),isWater=/water|ocean|river|sea|lake/i.test(entity.name||'')||/^#[0-9a-f]{6}$/.test(color)&&parseInt(color.slice(5,7),16)>parseInt(color.slice(1,3),16)*1.25&&parseInt(color.slice(5,7),16)>parseInt(color.slice(3,5),16)*.9;
+    if(isWater&&!this.layerState.water)continue;
     if(entity.kind==='terrain'){this.drawTerrain(c,entity,cam,d,w,h);continue;}
     const node=this.viewport.nodes.get(entity.id);if(!node)continue;
     if(entity.kind==='foliage'){
      if(!this.layerState.foliage)continue;
      const instances=entity.foliageData?.instances||[];for(let i=0;i<instances.length;i+=Math.max(1,Math.ceil(instances.length/700))){const item=instances[i],root=node.getPosition(),p={x:root.x+(item.position?.[0]||0),y:root.y+(item.position?.[1]||0),z:root.z+(item.position?.[2]||0)},q=this.project(p);c.beginPath();c.arc(q.x,q.y,1.6,0,Math.PI*2);c.fillStyle='#5b9a58';c.fill();}continue;
     }
-    if(entity.kind!=='group'&&this.layerState.structures)this.drawFootprint(c,entity,node);
+    if(entity.kind!=='group'&&(isWater?this.layerState.water:this.layerState.structures))this.drawFootprint(c,entity,node,isWater);
     const p=this.project(node.getPosition());if(p.x<0||p.y<0||p.x>w||p.y>h)continue;
     if(entity.kind==='light'){c.beginPath();c.arc(p.x,p.y,7,0,Math.PI*2);c.fillStyle='#ffe58b';c.fill();}
     else if(entity.kind==='camera'){c.fillStyle='#b8ddff';c.fillRect(p.x-4,p.y-4,8,8);}
