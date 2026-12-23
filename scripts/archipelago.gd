@@ -26,6 +26,7 @@ func _ready() -> void:
 	farm_town()
 	future_city()
 	crash_marsh()
+	apply_creator_scene()
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
@@ -1055,3 +1056,82 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 	world_root.add_child(instance)
 
 # CI: revalidate the Build #26 world runtime alongside the editor UI pass.
+
+
+# Apply supported Creator Studio objects to the playable Godot world.
+# The browser editor and Godot runtime share this small, same-origin scene payload.
+func apply_creator_scene() -> void:
+	if not OS.has_feature("web"):
+		return
+	var storage := JavaScriptBridge.get_interface("localStorage")
+	if storage == null:
+		return
+	var raw = storage.getItem("gore_island_creator_scene_v1")
+	if typeof(raw) != TYPE_STRING or raw.is_empty():
+		return
+	var payload = JSON.parse_string(raw)
+	if typeof(payload) != TYPE_DICTIONARY or payload.get("format") != "GoreIslandCreatorScene" or int(payload.get("version", 0)) != 1:
+		return
+	var entities = payload.get("entities", [])
+	if typeof(entities) != TYPE_ARRAY:
+		return
+	var synced_root := Node3D.new()
+	synced_root.name = "CreatorStudioObjects"
+	# world_root is scaled 3x; counter-scale this layer so editor coordinates remain 1:1.
+	synced_root.scale = Vector3.ONE / WORLD_SCALE
+	world_root.add_child(synced_root)
+	var created: Dictionary = {}
+	var valid: Array = []
+	for item in entities:
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var kind := str(item.get("kind", ""))
+		var node: Node3D
+		if kind == "group":
+			node = Node3D.new()
+		elif kind == "light":
+			node = OmniLight3D.new()
+		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane"]:
+			var visual := MeshInstance3D.new()
+			match kind:
+				"box":
+					visual.mesh = BoxMesh.new()
+				"sphere":
+					visual.mesh = SphereMesh.new()
+				"cylinder":
+					visual.mesh = CylinderMesh.new()
+				"capsule":
+					visual.mesh = CapsuleMesh.new()
+				"cone":
+					var cone_mesh := CylinderMesh.new()
+					cone_mesh.top_radius = 0.0
+					visual.mesh = cone_mesh
+				"plane":
+					visual.mesh = PlaneMesh.new()
+			var material := StandardMaterial3D.new()
+			material.albedo_color = Color.from_string(str(item.get("color", "#91ad82")), Color(0.57, 0.68, 0.51))
+			visual.material_override = material
+			node = Node3D.new()
+			node.add_child(visual)
+		else:
+			continue
+		node.name = str(item.get("name", kind)).validate_node_name()
+		var position_data = item.get("position", [0.0, 0.0, 0.0])
+		var rotation_data = item.get("rotation", [0.0, 0.0, 0.0])
+		var scale_data = item.get("scale", [1.0, 1.0, 1.0])
+		if position_data is Array and position_data.size() == 3:
+			node.position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+		if rotation_data is Array and rotation_data.size() == 3:
+			node.rotation_degrees = Vector3(float(rotation_data[0]), float(rotation_data[1]), float(rotation_data[2]))
+		if scale_data is Array and scale_data.size() == 3:
+			node.scale = Vector3(float(scale_data[0]), float(scale_data[1]), float(scale_data[2]))
+		node.visible = bool(item.get("visible", true))
+		created[str(item.get("id", ""))] = node
+		valid.append(item)
+	for item in valid:
+		var node: Node3D = created[str(item.get("id", ""))]
+		var parent_id := str(item.get("parentId", ""))
+		var parent: Node3D = created.get(parent_id, synced_root)
+		if parent == node:
+			parent = synced_root
+		parent.add_child(node)
