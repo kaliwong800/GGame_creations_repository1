@@ -254,3 +254,34 @@ html,body{background:radial-gradient(ellipse at 50% 0%,#a3b19b 0%,#94a28f 58%,#8
 
 /* Playable island runtime embedded in the first-person workspace. */
 .inspect-game-frame{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;background:#081b17;touch-action:pan-x pan-y}.inspect-runtime-label{position:absolute;top:14px;left:14px;padding:9px 13px;border:1px solid #b6f0ca55;border-radius:18px;background:#0a261fc9;color:#d9ffe6;font-size:9px;font-weight:850;letter-spacing:.13em;backdrop-filter:blur(14px)}.inspect-stage .inspect-hud{pointer-events:none}
+
+/* Deep pine / dark emerald glass: no mint or pale-sage surfaces. */
+:root{color-scheme:dark;--deep:#020804;--panel:#07150b;--panel2:#0d2110;--line:rgba(76,99,46,.52);--mint:#263f1d;--glow:#405b2a;--text:#e2dfc9;--muted:#a8a58b}
+body{background:radial-gradient(ellipse at 50% -18%,#142514 0%,#091309 40%,#020603 100%);color:#e2dfc9}
+.topbar,.main-menu,.bottom-bar{background:linear-gradient(180deg,#101e0d,#071109 62%,#030704)!important;border-color:#344326!important;color:#e2dfc9!important}
+.workspace,.map-view,.inspect-view{background:radial-gradient(ellipse at 50% 0%,#12200e 0%,#071008 48%,#020603 100%)!important}
+.panel,.mobile-shelf,.map-head,.map-foot,.inspect-head{background:linear-gradient(155deg,rgba(17,31,13,.97),rgba(4,12,5,.98))!important;border:1px solid rgba(71,91,42,.68)!important;color:#e2dfc9!important}
+.panel-heading{background:linear-gradient(180deg,#1b2b15,#0b1709)!important;color:#e2dfc9!important;border-color:#344326!important}
+.viewport-wrap,.map-stage,.inspect-stage{background:#020603!important;border-color:#344326!important;box-shadow:inset 0 1px rgba(210,207,176,.08),0 12px 30px #000b!important}
+.viewport-toolbar,.viewport-modebar,.viewport-overlay{background:linear-gradient(180deg,#101d0d,#061008)!important;color:#d5d0b5!important;border-color:#344326!important}
+button,.tool-grid button,.panel-footer button,.glass-button,.primary,.map-quick,.group-create,.viewport-modebar button,.viewport-toolbar button{background:linear-gradient(180deg,#24371d,#142414 52%,#09140a)!important;color:#e4dfc7!important;border:1px solid #455b30!important;box-shadow:inset 0 1px rgba(225,220,185,.12),inset 0 -3px 7px #0007,0 4px 12px #0008!important;text-shadow:none!important}
+button:hover,.map-tool-group button:hover,.map-layer-panel button:hover,.map-shape-panel button:hover,.map-entity-card button:hover{background:linear-gradient(180deg,#304522,#1b2b15 60%,#0b160a)!important;border-color:#617344!important;color:#f0e9d0!important}
+button:before{background:linear-gradient(180deg,rgba(230,226,194,.12),rgba(230,226,194,0))!important}
+input,select,textarea,.inspector input:not([type=checkbox]),.inspector select,.map-shape-panel input,.map-shape-panel select{background:#071309!important;color:#e5e1ca!important;border:1px solid #455b30!important;box-shadow:inset 0 2px 5px #0009!important}
+.tool-caption,.inspector label,.empty-state,.panel-heading,.field-section,.bottom-note,#engineStatus,.nav-project,.map-head p,.inspect-head p,.map-foot,.map-disclaimer{color:#aaa78b!important}
+.brand strong,.map-head h1,.inspect-head h1{color:#e8e2c9!important}
+.map-stage>.shared-scene-host{background:#020603!important}
+.map-toolbar,.map-tool-group,.map-tool-status,.map-layer-panel,.map-shape-panel,.map-entity-card,.map-side-readout,.map-compass,.map-legend{background:linear-gradient(155deg,rgba(20,34,14,.97),rgba(4,12,5,.98))!important;border:1px solid rgba(76,99,46,.72)!important;color:#e1ddc5!important;box-shadow:inset 0 1px rgba(226,222,193,.10),0 8px 20px #0009!important;backdrop-filter:blur(16px)!important}
+.map-tool-group button,.map-layer-panel button,.map-shape-panel button,.map-entity-card button,.map-side-readout button{background:linear-gradient(180deg,#26391e,#101d0e)!important;border:1px solid #455b30!important;color:#e4dfc7!important;box-shadow:inset 0 1px rgba(225,220,185,.12),0 4px 10px #0008!important}
+.map-tool-status,.map-layer-panel summary,.map-shape-panel strong,.map-entity-card>small,.map-entity-card>span,.map-side-readout small,.map-side-readout p,.map-legend span{color:#c0b997!important}
+.map-entity-card>strong,.map-side-readout strong{color:#e5dfc6!important}
+.map-side-readout small{color:#aaa486!important}
+.map-compass{color:#e2dfc9!important}
+.map-compass b{color:#9a8950!important;text-shadow:none!important}
+.map-layer-grid input{accent-color:#657344}
+.map-stage canvas{background:transparent}
+.inspect-game-frame{background:#020603!important}
+.mini-map-button{background:linear-gradient(155deg,#1c3018,#071008)!important;border-color:#455b30!important}
+.mini-map-button span{color:#e2dfc9!important}
+.bottom-bar{border-top:1px solid #344326!important}
+#worldPerformanceOverlay{background:rgba(3,9,4,.92)!important;border-color:#455b30!important;color:#d5d0b5!important}
