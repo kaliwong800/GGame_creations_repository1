@@ -10,15 +10,15 @@ const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 export class MapRenderer{
  constructor(canvas,viewport,model,callbacks={}){
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
-  this.active=false;this.lastDraw=0;this.zoom=80;this.zoomTarget=80;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.active=false;this.lastDraw=0;this.zoom=1700;this.zoomTarget=1700;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
   this.zones=read(ZONES_KEY,[]);this.biomes=read(BIOMES_KEY,[]);this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
-  this.ctx=canvas.getContext('2d');
+  this.ctx=canvas.getContext('2d');this.viewport.setMapZoom(this.zoom);
   this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));this.draw();};
   this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
   canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',()=>this.drag=null);
-  canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoomTarget=clamp(this.zoomTarget*Math.exp(e.deltaY*.001),12,1200);},{passive:false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoomTarget=clamp(this.zoomTarget*Math.exp(e.deltaY*.001),850,2700);},{passive:false});
   this.unsubscribe=model.subscribe(()=>this.draw());this.onMutated=()=>this.draw();window.addEventListener('scene:mutated',this.onMutated);
   this.bindTools();this.bindEntityCard();this.applyLayerState();this.setTool('waypoint');
  }
@@ -129,6 +129,45 @@ export class MapRenderer{
   this.card.querySelector('[data-map-elevation]').textContent='ELEVATION '+this.groundHeight(p[0],p[2]).toFixed(2)+' M';
   this.card.querySelector('[data-map-triangles]').textContent=tri.toLocaleString()+' TRIANGLES';
  }
+
+ drawBridge(c,from,to,seed){
+  const length=Math.hypot(to.x-from.x,to.z-from.z),ux=(to.x-from.x)/length,uz=(to.z-from.z)/length,nx=-uz,nz=ux,left=[],right=[];
+  for(let i=0;i<=32;i++){const t=i/32,curve=Math.sin(t*Math.PI*2+seed)*18*Math.sin(t*Math.PI),width=(50+18*Math.sin(t*Math.PI))*(.88+.12*Math.sin(t*7+seed));const x=from.x+(to.x-from.x)*t+nx*curve,z=from.z+(to.z-from.z)*t+nz*curve;left.push(this.project({x:x+nx*width,y:0,z:z+nz*width}));right.push(this.project({x:x-nx*width,y:0,z:z-nz*width}));}
+  c.beginPath();c.moveTo(left[0].x,left[0].y);for(let i=1;i<left.length;i++)c.lineTo(left[i].x,left[i].y);for(let i=right.length-1;i>=0;i--)c.lineTo(right[i].x,right[i].y);c.closePath();c.fillStyle='#344e3f';c.fill();c.strokeStyle='rgba(177,190,137,.34)';c.lineWidth=2;c.stroke();
+  c.beginPath();for(let i=0;i<left.length;i++){if(i===0)c.moveTo(left[i].x,left[i].y);else c.lineTo(left[i].x,left[i].y);}for(let i=right.length-1;i>=0;i--)c.lineTo(right[i].x,right[i].y);c.closePath();c.fillStyle='#6e805d';c.globalAlpha=.78;c.fill();c.globalAlpha=1;
+ }
+ drawIsland(c,island){
+  const {x,z,rx,rz,seed,label,type}=island,center=this.project({x,y:0,z});
+  const radius=(a,m=1)=>m*(1+.13*Math.sin(a*3+seed*.37)+.075*Math.sin(a*5+1.4)+.038*Math.cos(a*7+seed)+.022*Math.sin(a*11-seed*.3));
+  const path=(scale)=>{c.beginPath();for(let i=0;i<=160;i++){const a=i/160*Math.PI*2,r=radius(a,scale),p=this.project({x:x+Math.cos(a)*rx*r,y:0,z:z+Math.sin(a)*rz*r});if(i===0)c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y);}c.closePath();};
+  path(1.09);c.fillStyle='rgba(0,0,0,.38)';c.fill();
+  path(1.035);c.fillStyle='#33463e';c.fill();
+  path(.985);c.fillStyle=type==='marsh'?'#8a9a72':'#c4b28a';c.fill();
+  path(.935);const grad=c.createRadialGradient(center.x-center.x*.025,center.y-center.y*.025,4,center.x,center.y,Math.max(rx,rz)*this.zoom/Math.max(1,c.canvas.clientHeight));grad.addColorStop(0,type==='city'?'#72917c':type==='marsh'?'#586f52':type==='farm'?'#8d9a64':'#68856c');grad.addColorStop(.72,type==='marsh'?'#435f49':'#56734f');grad.addColorStop(1,'#334d3c');c.fillStyle=grad;c.fill();
+  for(const scale of [.82,.68,.53]){path(scale);c.strokeStyle='rgba(222,231,183,.20)';c.lineWidth=1;c.setLineDash([4,7]);c.stroke();}c.setLineDash([]);
+  const inside=(a,t)=>t<radius(a,.91);
+  if(type==='city'||type==='future'){
+   for(let k=-4;k<=4;k++){const p1=this.project({x:x+k*39,y:0,z:z-170}),p2=this.project({x:x+k*39,y:0,z:z+170}),p3=this.project({x:x-170,y:0,z:z+k*39}),p4=this.project({x:x+170,y:0,z:z+k*39});c.strokeStyle='rgba(24,37,35,.48)';c.lineWidth=type==='city'?4:3;c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.moveTo(p3.x,p3.y);c.lineTo(p4.x,p4.y);c.stroke();}
+   for(let gx=-3;gx<=3;gx++)for(let gz=-3;gz<=3;gz++){const px=gx*39+Math.sin(gx*7+gz)*5,pz=gz*39+Math.cos(gz*4+gx)*5,a=Math.atan2(pz,px),t=Math.hypot(px/rx,pz/rz);if(!inside(a,t))continue;const p=this.project({x:x+px,y:0,z:z+pz}),size=type==='city'?7:5;c.fillStyle=(gx+gz)%3===0?'#b5c4b1':'#9eaaa0';c.fillRect(p.x-size/2,p.y-size/2,size,size);c.fillStyle='rgba(23,48,46,.7)';c.fillRect(p.x-size/2,p.y-size/2,size,1);}
+  }else{
+   for(let i=0;i<150;i++){const a=i*2.399963+seed,t=.18+((i*37)%83)/100*.68;if(!inside(a,t))continue;const p=this.project({x:x+Math.cos(a)*rx*t,y:0,z:z+Math.sin(a)*rz*t}),r=1.1+(i%4)*.55;c.beginPath();c.arc(p.x,p.y,r,0,Math.PI*2);c.fillStyle=type==='marsh'?'rgba(39,69,48,.72)':'rgba(35,67,43,.66)';c.fill();}
+   if(type==='farm'){for(let row=-3;row<=3;row++){const a=this.project({x:x-60+row*18,y:0,z:z-100}),b=this.project({x:x-60+row*18,y:0,z:z+100});c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle='rgba(206,190,111,.62)';c.lineWidth=2;c.stroke();}}
+   if(type==='marsh'){for(let i=0;i<6;i++){const p=this.project({x:x-95+i*34,y:0,z:z+Math.sin(i)*40});c.beginPath();c.ellipse(p.x,p.y,11,5,-.2,0,Math.PI*2);c.fillStyle='rgba(26,73,67,.7)';c.fill();}}
+  }
+  c.font='700 10px Inter,system-ui,sans-serif';c.textAlign='center';c.fillStyle='rgba(239,246,220,.95)';c.shadowColor='#102018';c.shadowBlur=8;c.fillText(label,center.x,center.y+4);c.shadowBlur=0;
+ }
+ drawArchipelago(c,w,h){
+  const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#153a3d');bg.addColorStop(.52,'#0d2b31');bg.addColorStop(1,'#102b2c');c.fillStyle=bg;c.fillRect(0,0,w,h);
+  for(let i=0;i<9;i++){c.beginPath();c.ellipse(w*(.12+(i*0.113)%0.78),h*(.16+(i*.173)%0.68),w*(.08+(i%3)*.018),h*(.035+(i%2)*.018),-.24,0,Math.PI*2);c.strokeStyle='rgba(115,185,176,.075)';c.lineWidth=1;c.stroke();}
+  const central={x:0,z:0},farm={x:-720,z:-660},future={x:720,z:-660},outer={x:-720,z:660},marsh={x:720,z:660};
+  this.drawBridge(c,central,farm,2);this.drawBridge(c,central,future,3);this.drawBridge(c,central,outer,4);this.drawBridge(c,central,marsh,5);
+  this.drawIsland(c,{...central,rx:294,rz:252,seed:1,label:'CENTRAL CITY',type:'city'});
+  this.drawIsland(c,{...farm,rx:228,rz:198,seed:2,label:'FARM / SUBURBAN',type:'farm'});
+  this.drawIsland(c,{...future,rx:228,rz:198,seed:3,label:'FUTURE DISTRICT',type:'future'});
+  this.drawIsland(c,{...outer,rx:228,rz:198,seed:4,label:'OUTER ISLAND',type:'farm'});
+  this.drawIsland(c,{...marsh,rx:228,rz:198,seed:5,label:'CRASH MARSH',type:'marsh'});
+  c.fillStyle='rgba(224,241,226,.8)';c.font='700 9px Inter,system-ui,sans-serif';c.textAlign='left';c.fillText('N',w-30,28);c.beginPath();c.moveTo(w-26,35);c.lineTo(w-26,54);c.strokeStyle='rgba(224,241,226,.8)';c.stroke();c.beginPath();c.moveTo(w-26,34);c.lineTo(w-31,42);c.lineTo(w-21,42);c.closePath();c.fill();
+ }
  drawTerrain(c,entity,cam,d,w,h){
   const td=entity.terrainData;if(!td?.heights?.length)return;
   const pos=entity.position||[0,0,0],scale=entity.scale||[1,1,1],step=Math.max(1,Math.ceil(td.segments/36));
@@ -172,7 +211,7 @@ export class MapRenderer{
  draw(){
   const c=this.ctx;if(!c||!this.canvas.width)return;const d=this.dpr(),w=this.canvas.clientWidth,h=this.canvas.clientHeight;
   c.clearRect(0,0,this.canvas.width,this.canvas.height);c.save();c.scale(d,d);
-  if(this.layerState.grid){c.strokeStyle='rgba(255,255,255,.20)';c.lineWidth=1;for(let x=0;x<w;x+=32){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(let y=0;y<h;y+=32){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}}
+  this.drawArchipelago(c,w,h);if(this.layerState.grid){c.fillStyle='rgba(226,244,224,.11)';for(let x=12;x<w;x+=42)for(let y=12;y<h;y+=42){c.beginPath();c.arc(x,y,.7,0,Math.PI*2);c.fill();}}
   const cam=this.viewport.mapCamera?.camera;
   if(cam){
    for(const entity of this.model.entities){
