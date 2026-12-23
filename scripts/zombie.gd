@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	if target != null:
 		var offset := target.global_position - global_position
 		offset.y = 0
-		if offset.length_squared() > 8100.0:
+		if offset.length_squared() > 3600.0:
 			velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
 			velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
 			move_and_slide()
