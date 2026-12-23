@@ -42,10 +42,15 @@
 ## Verification gate
 No improvement is considered complete until the branch CI passes, both published URLs resolve to the new deployment, and the actual preview is visually checked. CI success alone does not establish mobile FPS or final AAA visual quality.
 
+
 ## 2026-12-23 audit update — Dark Emerald UI pass
-- Confirmed current source stack: Vite 7 + PlayCanvas 2.25.0 for Creator Studio; Godot 4.4.1 for the separate game runtime.
-- Confirmed branch head before this pass: `fd9f577e18b97a909143e85ea5769d3b28bfa5a8`, descendant of canonical Build #26.
-- Existing creator features were retained. Mobile Outliner/Inspector drawers and Content/Blueprints bottom shelf are UI navigation only; the content catalog and visual scripting graph are explicitly marked unimplemented.
+- Confirmed source stack: Vite 7 + PlayCanvas 2.25.0 for Creator Studio; Godot 4.4.1 for the separate game runtime.
+- Build #26 lineage is preserved. UI changes were committed on `build-26-improvements`; canonical baseline `a1bde5abaae433509aa097be63e96b0424fc8c95` remains unchanged.
+- Existing creator features were retained. Mobile Outliner/Inspector drawers and Content/Blueprints bottom shelf are functional navigation only; the content catalog and visual scripting graph are explicitly unimplemented.
 - Dark Emerald Frutiger Aero/Y2K styling is an additive stylesheet layer. The existing PlayCanvas scene/selection/transform code is not replaced.
 - No Unreal 5, Lumen, mobile Vulkan renderer, executable Blueprint graph compiler, connected Godot/PlayCanvas scene bridge, or Android APK packager is delivered by this UI pass. These require separately designed and tested runtime/export work.
-- Verification at the prior head: web build/deploy run #51094648407 and Godot validation run #51094648428 passed. The new revision still requires both workflows and a live-page check.
+- Web build/deploy run #51271556848 passed on code commit `82d1a1cc62a50700fb499b3459c12ac50fc08bef`: JS syntax check passed, 16/16 tests passed, Vite production build passed, Godot project import/startup passed, Godot Web export passed, Pages artifact upload passed and deployment reported success.
+- Godot validation run #51271454550 passed on `e490a634f439aa755850a1eb22883720193a54df`.
+- Live Creator Studio URL: https://kaliwong800.github.io/GGame_creations_repository1/
+- Live playable game URL: https://kaliwong800.github.io/GGame_creations_repository1/game/
+- Remaining warning: Vite bundle size warning (about 1.25 MB minified / 333.78 kB gzip). Build is successful, but mobile loading and runtime performance still need device testing.
