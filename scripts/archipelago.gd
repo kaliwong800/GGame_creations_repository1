@@ -27,6 +27,7 @@ func _ready() -> void:
 	future_city()
 	crash_marsh()
 	apply_creator_scene()
+	apply_creator_blueprints()
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
@@ -1252,3 +1253,56 @@ func _creator_import_glb(data_url: String, node_name: String) -> Node3D:
 		return null
 	imported.name = node_name.validate_node_name()
 	return imported
+
+
+# Execute a compiled mobile Blueprint flow when the playable world starts.
+func apply_creator_blueprints() -> void:
+	if not OS.has_feature("web"):
+		return
+	var storage := JavaScriptBridge.get_interface("localStorage")
+	if storage == null:
+		return
+	var raw = storage.getItem("gore_island_blueprint_program_v1")
+	if typeof(raw) != TYPE_STRING or raw.is_empty():
+		return
+	var program = JSON.parse_string(raw)
+	if typeof(program) != TYPE_DICTIONARY or program.get("format") != "GoreIslandBlueprintProgram" or int(program.get("version", 0)) != 1:
+		return
+	var steps = program.get("steps", [])
+	if typeof(steps) != TYPE_ARRAY or steps.size() > 100:
+		return
+	for step in steps:
+		if typeof(step) != TYPE_DICTIONARY:
+			continue
+		var data = step.get("data", {})
+		if typeof(data) != TYPE_DICTIONARY:
+			data = {}
+		match str(step.get("type", "")):
+			"print":
+				print("[Creator Blueprint] ", str(data.get("message", "")))
+			"wait":
+				var seconds := clampf(float(data.get("seconds", 1.0)), 0.0, 30.0)
+				if seconds > 0.0:
+					await get_tree().create_timer(seconds).timeout
+			"spawn_box":
+				_creator_blueprint_spawn("box", data.get("position", [0.0, 1.0, 0.0]))
+			"spawn_sphere":
+				_creator_blueprint_spawn("sphere", data.get("position", [0.0, 1.0, 0.0]))
+
+
+func _creator_blueprint_spawn(kind: String, position_data: Variant) -> void:
+	if typeof(position_data) != TYPE_ARRAY or position_data.size() != 3:
+		return
+	var root := world_root.get_node_or_null("CreatorStudioObjects") as Node3D
+	if root == null:
+		root = Node3D.new()
+		root.name = "CreatorStudioObjects"
+		root.scale = Vector3.ONE / WORLD_SCALE
+		world_root.add_child(root)
+	var visual := MeshInstance3D.new()
+	visual.mesh = BoxMesh.new() if kind == "box" else SphereMesh.new()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.48, 0.78, 0.42)
+	visual.material_override = material
+	visual.position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+	root.add_child(visual)
