@@ -165,7 +165,7 @@ export class PerformanceOptimizer {
       let merged=null;try{merged=mergeGeometries(geometries,false)}catch(error){console.warn("Static geometry merge skipped:",error)}geometries.forEach(g=>g.dispose());if(!merged)continue;
       merged.computeBoundingSphere();const mesh=new this.THREE.Mesh(merged,material);mesh.name="Merged Static Geometry";
       mesh.castShadow=sources.some(s=>s.castShadow);mesh.receiveShadow=sources.some(s=>s.receiveShadow);this.world.add(mesh);
-      sources.forEach(s=>{s.visible=false;s.userData.mergedInto=mesh.uuid;});output.push(mesh);
+      sources.forEach(s=>{s.visible=false;s.userData.mergedInto=mesh.uuid;s.geometry.dispose();s.geometry=new this.THREE.BufferGeometry();});output.push(mesh);
     }
     return output;
   }
