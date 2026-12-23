@@ -45,3 +45,10 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 - Engine remains PlayCanvas-only at this stage. Three.js is not installed or used; a redundant second renderer is intentionally avoided while a shared scene is established.
 
 - Frutiger Aero cascade is applied after legacy studio rules so glass surfaces, buttons, panels and the sage hardware bezel take precedence. Map waypoints persist locally and the latest waypoint becomes the next First-Person spawn point.
+
+
+## Live Map / Cartography overhaul
+
+The Map tab now has a visible cartography workbench over the same persistent PlayCanvas scene: orthographic north-up camera at Y=1000, 5 m terrain-height contour lines, heightfield elevation tinting, structure footprints, foliage instance blips, directional entity markers, persistent waypoint pins, region polygons and biome boundaries. Its independent layer controls include grid, contours, elevation, structures, foliage, waypoint, region, biome and a clearly labelled **Navmesh proxy** (not a generated navigation mesh). Map landmark cards report world coordinates, terrain elevation and mesh triangle estimates, with actions to focus the Creator camera or spawn the First-Person controller at the landmark. Waypoints, region zones and biome polygons persist in local storage.
+
+The CI pipeline now runs `npm run audit:map`: 26 requirement-traceability passes plus 10 visual-design audit passes (260 source/UI assertions total). This is a source and styling audit, not screenshot-based or physical-device QA. A genuine navigation mesh, dedicated 2x render target, GPU contour post-process, full collision/step controller, advanced Creator transform tools and First-Person SSAO/bloom/volumetric effects remain outstanding. The renderer is currently PlayCanvas-only; a parallel Three.js scene graph has not been introduced, to avoid pretending that two separate renderers are already synchronized.
