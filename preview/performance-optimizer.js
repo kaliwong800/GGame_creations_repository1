@@ -152,8 +152,10 @@ export class PerformanceOptimizer {
       const material=object.material;if(!material||Array.isArray(material)||material.transparent)continue;
       object.updateWorldMatrix(true,false);const geometry=object.geometry.clone();geometry.applyMatrix4(object.matrixWorld);
       const signature=Object.keys(geometry.attributes).sort().join(",")+":"+Boolean(geometry.index);
+      const center=new this.THREE.Box3().setFromObject(object).getCenter(new this.THREE.Vector3());
+      const spatialKey=Math.floor(center.x/this.chunkSize)+","+Math.floor(center.z/this.chunkSize);
       const materialKey=[material.type,material.color?.getHexString?.()||"",material.roughness,material.metalness,material.emissive?.getHexString?.()||"",material.opacity,material.side,material.map?.uuid||"",material.vertexColors].join(":");
-      const key=materialKey+":"+signature;
+      const key=spatialKey+":"+materialKey+":"+signature;
       if(!groups.has(key))groups.set(key,{material,geometries:[],sources:[]});
       groups.get(key).geometries.push(geometry);groups.get(key).sources.push(object);
     }
