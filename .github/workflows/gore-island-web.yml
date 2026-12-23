@@ -116,7 +116,12 @@ jobs:
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
           grep -q 'camera.far = 150.0' scripts/player.gd
-          grep -q 'LIVE SCENE PROJECTION' dist/index.html
+          grep -q 'GORE_ISLAND / LIVE CARTOGRAPHY' dist/index.html
+          grep -q 'data-map-tool="zone"' dist/index.html
+          grep -q 'data-map-tool="biome"' dist/index.html
+          grep -q 'data-map-layer="contours"' dist/index.html
+          grep -q 'data-map-layer="water"' dist/index.html
+          grep -q 'mapEntityCard' dist/index.html
           mkdir -p site/game
           cp -a dist/. site/
           cp -a build/web/. site/game/
