@@ -299,3 +299,10 @@ input,select,textarea,.inspector input:not([type=checkbox]),.inspector select,.m
 
 /* Godot touch input must receive drag gestures inside the first-person iframe. */
 .inspect-game-frame{touch-action:none!important}
+
+/* Map zoom control and small contrast correction for the glass HUD labels. */
+.map-zoom-control{position:absolute;z-index:9;right:14px;bottom:62px;display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #596b3d;border-radius:15px;background:linear-gradient(155deg,rgba(22,36,15,.97),rgba(4,12,5,.98));box-shadow:inset 0 1px rgba(226,222,193,.12),0 6px 16px #0009;backdrop-filter:blur(16px)}
+.map-zoom-control svg{width:17px;height:17px;fill:none;stroke:#c7c1a2;stroke-width:2;stroke-linecap:round;margin:0 2px}
+.map-zoom-control button{width:30px;height:30px;min-height:30px;padding:0!important;border-radius:9px!important;font-size:17px!important;line-height:1;color:#e7e2cb!important}
+.inspect-vitals,.inspect-coordinates{color:#263324!important;text-shadow:none!important;font-weight:900}
+@media(max-width:560px){.map-zoom-control{right:7px;bottom:60px;padding:4px 5px;gap:3px}.map-zoom-control button{width:27px;height:27px;min-height:27px;font-size:15px!important}.map-zoom-control svg{width:15px;height:15px}}
