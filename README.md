@@ -18,7 +18,7 @@ The GitHub Pages project URL is **https://kaliwong800.github.io/GGame_creations_
 - **Creator:** Live PlayCanvas 3D scene editor with hierarchy, transform controls, terrain/foliage tools, local project save/import, undo/redo and mobile drawers.
 - **World Map:** Live north-up orthographic view of the same Creator scene, with pan/zoom, terrain/elevation layers, structures, foliage, water, waypoints, region/biome authoring and landmark actions.
 - **First-Person:** Playable Godot island runtime with mobile touch controls and controller support, plus a corner island overview that opens the full World Map.
-- **Play Game:** Larger immersive view of the same persistent Godot runtime. Switching between First-Person and Play Game moves one iframe instead of creating/reloading a second game session.
+- **Mobile navigation:** Creator, World Map and First-Person are the three primary views. Outliner and Inspector remain their existing mobile drawers; the First-Person runtime is loaded once and kept in its dedicated host.
 - **Playable world:** Godot 4.4.1 web export with five connected island regions, farm town, cities, crash marsh, mobile first-person controls and a fogged outdoor environment.
 - **Scene sync:** Creator Studio writes a versioned same-origin localStorage scene payload. Godot imports supported primitives, terrain heightfields, instanced foliage and compact GLB data. Unsupported or oversized content is reported rather than silently claimed as synchronized.
 - **Mobile Blueprints:** Touch-first node graph supports On Start, Spawn Cube, Spawn Sphere, Print and Wait; compiled flows execute in the Godot runtime at game startup. Sequential variable nodes support typed values, numeric increments and variable output.
@@ -47,7 +47,7 @@ The GitHub Pages project URL is **https://kaliwong800.github.io/GGame_creations_
 
 ## Shared Creator / Map / First-Person viewport overhaul
 
-- Creator and World Map reparent one persistent PlayCanvas canvas and one `AppBase`; First-Person and Play Game share one persistent Godot Web runtime. The two engine surfaces are intentionally distinct: Creator/Map edit and inspect the authored scene, while the Godot tabs run the playable island.
+- Creator and World Map reparent one persistent PlayCanvas canvas and one `AppBase`; First-Person hosts the single persistent Godot Web runtime. The two engine surfaces are intentionally distinct: Creator/Map edit and inspect the authored scene, while the Godot tabs run the playable island.
 - `EngineBridge.js` publishes serializable `scene:mutated` snapshots; `ViewportManager.js` owns canvas placement and resize observation; `MapRenderer.js` overlays live entity telemetry on an orthographic camera rendering the same scene; `UIComponents.js` adds low-cost animated Y2K ornaments; `aero-theme.css` defines the sage / glass UI skin.
 - Inertial map panning, interpolated orthographic zoom, bounded map movement, waypoint placement and a First-Person overview minimap are wired to the shared map renderer. The Godot player provides gravity, jump, acceleration, sprint and touch/controller movement. Production collision/step solving, slope handling, navmesh, terrain contour post-processing, true physics capsule, advanced transform gizmos, SSAO/bloom and full editor command coverage remain outstanding; this is not yet the complete AAA specification.
 - Engine remains PlayCanvas-only at this stage. Three.js is not installed or used; a redundant second renderer is intentionally avoided while a shared scene is established.
