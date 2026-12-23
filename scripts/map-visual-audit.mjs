@@ -9,7 +9,7 @@ const checks=[
  ['terrain elevation heatmap',()=>{assert.match(map,/layerState\.heatmap/);assert.match(map,/rgba\('\+rgb/);}],
  ['structure and foliage projections',()=>{assert.match(map,/drawFootprint/);assert.match(map,/foliageData\?\.instances/);}],
  ['persistent zoning and biome boundaries',()=>{assert.match(map,/gore_island_map_zones_v1/);assert.match(map,/gore_island_map_biomes_v1/);assert.match(map,/finishShape/);}],
- ['persistent waypoints and map navigation',()=>{assert.match(map,/gore_island_waypoints_v1/);assert.match(map,/setMapCenter/);assert.match(map,/setMapZoom/);}],
+ ['persistent waypoints and map navigation',()=>{assert.match(map,/gore_island_waypoints_v1/);assert.match(map,/setMapCenter/);assert.match(map,/setMapZoom/);assert.match(map,/if\(entity&&this\.tool==='select'\)/);}],
  ['landmark detail and triangle telemetry',()=>{for(const t of ['data-map-coords','data-map-elevation','data-map-triangles','triangleCount'])assert.ok(map.includes(t)||html.includes(t));}],
  ['cross-tab focus and player drop',()=>{assert.match(main,/map:focus/);assert.match(main,/map:drop/);assert.match(viewport,/focusWorld\(/);assert.match(viewport,/setFirstPersonSpawn\(/);}],
  ['shared persistent orthographic scene',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}]
