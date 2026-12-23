@@ -253,11 +253,12 @@ export class MapRenderer{
  drawMiniMap(){
   const mini=document.querySelector('#inspectMiniMap');if(!mini)return;
   const ctx=mini.getContext('2d');if(!ctx)return;
-  const w=mini.width,h=mini.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#092b26';ctx.fillRect(0,0,w,h);
-  ctx.save();this.drawArchipelago(ctx,w,h);ctx.restore();
-  if(this.canvas.width>1&&this.canvas.height>1){ctx.save();ctx.globalAlpha=.42;ctx.drawImage(this.canvas,0,0,w,h);ctx.restore();}
-  ctx.fillStyle='#eafff1';ctx.font='900 12px sans-serif';ctx.textAlign='center';ctx.fillText('N',w/2,15);
-  ctx.strokeStyle='#d6ffe8';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(w/2,19);ctx.lineTo(w/2,27);ctx.stroke();
+  const w=mini.width,h=mini.height,cx=w/2,cy=h/2;ctx.clearRect(0,0,w,h);
+  const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#142014');bg.addColorStop(1,'#050c08');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  const islands=[{x:cx,y:cy,rx:30,ry:27,color:'#536044',seed:1},{x:cx-48,y:cy-43,rx:23,ry:21,color:'#625b35',seed:2},{x:cx+48,y:cy-43,rx:23,ry:21,color:'#53614a',seed:3},{x:cx-48,y:cy+43,rx:23,ry:21,color:'#536044',seed:4},{x:cx+48,y:cy+43,rx:23,ry:21,color:'#48543a',seed:5}];
+  ctx.strokeStyle='#3b4930';ctx.lineWidth=9;for(const island of islands.slice(1)){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(island.x,island.y);ctx.stroke();}
+  for(const island of islands){ctx.beginPath();for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=1+.12*Math.sin(a*3+island.seed)+.06*Math.sin(a*5+1.4)+.03*Math.cos(a*7+island.seed),x=island.x+Math.cos(a)*island.rx*r,y=island.y+Math.sin(a)*island.ry*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fillStyle=island.color;ctx.fill();ctx.strokeStyle='#a99b67';ctx.lineWidth=1;ctx.stroke();}
+  ctx.fillStyle='#eafff1';ctx.font='900 12px sans-serif';ctx.textAlign='center';ctx.fillText('N',w/2,13);ctx.beginPath();ctx.moveTo(w/2,17);ctx.lineTo(w/2,23);ctx.strokeStyle='#d6ffe8';ctx.lineWidth=1.5;ctx.stroke();
  }
  dispose(){cancelAnimationFrame(this.frame);this.observer?.disconnect();this.unsubscribe?.();window.removeEventListener('scene:mutated',this.onMutated);}
 }
