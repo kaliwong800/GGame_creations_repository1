@@ -24,7 +24,7 @@ export class EngineViewport {
   this.performanceOptimizer=new PerformanceOptimizer(this,{maxPixelRatio:1.5,chunkSize:64,lodDistances:[70,180],stats:true});
   this.app.on('update',()=>this.performanceOptimizer?.update());
   this.model.subscribe(()=>this.sync());this.bindCamera();this.sync();
-  addEventListener('resize',()=>this.resize());return device.type;
+  addEventListener('resize',()=>this.resize());addEventListener('pagehide',()=>this.destroy(),{once:true});return device.type;
 }
  makeNode(data){
   let node;
@@ -85,4 +85,5 @@ export class EngineViewport {
  resize(){if(this.app){this.app.graphicsDevice.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,1.5);this.app.resizeCanvas();this.drawGizmo();}}
  setMoveInput(direction,active){if(active)this.moveInputs.add(direction);else this.moveInputs.delete(direction);if(this.moveInputs.size&&!this.moveFrame){let previous=performance.now();const tick=now=>{const dt=Math.min(.05,(now-previous)/1000);previous=now;if(!this.firstPerson||!this.moveInputs.size){this.moveFrame=0;return;}const speed=6*dt,yaw=this.yaw*Math.PI/180,forward=new pc.Vec3(Math.sin(yaw),0,Math.cos(yaw)),right=new pc.Vec3(Math.cos(yaw),0,-Math.sin(yaw));if(this.moveInputs.has('forward'))this.fpPosition.add(forward.clone().mulScalar(speed));if(this.moveInputs.has('back'))this.fpPosition.sub(forward.clone().mulScalar(speed));if(this.moveInputs.has('left'))this.fpPosition.sub(right.clone().mulScalar(speed));if(this.moveInputs.has('right'))this.fpPosition.add(right.clone().mulScalar(speed));this.fpPosition.y=1.7;this.updateCamera();const c=document.querySelector('#inspectCoords');if(c)c.textContent=`X ${this.fpPosition.x.toFixed(1)} · Y ${this.fpPosition.y.toFixed(1)} · Z ${this.fpPosition.z.toFixed(1)}`;this.moveFrame=requestAnimationFrame(tick);};this.moveFrame=requestAnimationFrame(tick);}}
  resetCamera(){this.yaw=35;this.pitch=-28;this.distance=17;this.target.set(0,0,0);this.updateCamera();}
+ destroy(){if(this.destroyed)return;this.destroyed=true;this.worldBuilderTools?.dispose();this.performanceOptimizer?.dispose();this.app?.destroy();this.nodes.clear();}
 }
