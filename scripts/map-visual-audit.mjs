@@ -18,7 +18,8 @@ const checks=[
  ['shared persistent orthographic scene',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}]
 ];
 const lookChecks=[
- ['deep forest palette',()=>{assert.match(css,/--deep:#020804/);assert.match(aero,/--aero-ink:#e2dfc9/);}],
+ ['deep forest palette',()=>{assert.match(css,/--deep:#020804/);assert.match(aero,/--aero-ink:#e2dfc9/);assert.ok(!aero.includes('#98ebb9'));}],
+ ['selected controls stay dark',()=>{assert.match(css,/\.map-tool-group button\.active[\s\S]*#304522/);}],
  ['frosted glass blur',()=>{assert.match(aero,/backdrop-filter:\s*blur\(18px\)/);}],
  ['lifted glass gradient',()=>{assert.match(aero,/linear-gradient/);assert.match(aero,/box-shadow/);}],
  ['specular highlight and rim',()=>{assert.match(aero,/:before/);assert.match(aero,/rgba\(230,226,194/);}],
