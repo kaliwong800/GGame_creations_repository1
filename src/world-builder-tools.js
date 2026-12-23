@@ -127,7 +127,7 @@ export class WorldBuilderTools {
     record.chunks.set(cx+','+cz,{node,mesh,meshInstances:[mi],cx,cz});
   }
   rebuildTerrain(record) {
-    for(const chunk of record.chunks.values()){chunk.node.destroy();chunk.mesh.destroy();}
+    for(const chunk of record.chunks.values()){const materials=chunk.meshInstances.map(mi=>mi.material);chunk.node.destroy();chunk.mesh.destroy();for(const material of materials)material?.destroy();}
     record.chunks.clear();
     const cells=record.data.chunkCells||16,across=Math.ceil(record.data.segments/cells);
     for(let z=0;z<across;z++)for(let x=0;x<across;x++)this.buildTerrainChunk(record,x,z);
@@ -431,8 +431,10 @@ export class WorldBuilderTools {
     this.model.update(sourceId,{position:this.gridSnap?this.snapPosition(position):position});return true;
   }
   destroyNode(id) {
-    const terrain=this.terrainRecords.get(id);if(terrain){for(const chunk of terrain.chunks.values())chunk.mesh.destroy();this.terrainRecords.delete(id);}
-    const foliage=this.foliageRecords.get(id);if(foliage){for(const chunk of foliage.chunks.values())for(const set of Object.values(chunk.sets))set.vb.destroy();this.foliageRecords.delete(id);}
+    const terrain=this.terrainRecords.get(id);
+    if(terrain){for(const chunk of terrain.chunks.values()){const materials=chunk.meshInstances.map(mi=>mi.material);chunk.node.destroy();chunk.mesh.destroy();for(const material of materials)material?.destroy();}this.terrainRecords.delete(id);}
+    const foliage=this.foliageRecords.get(id);
+    if(foliage){for(const chunk of foliage.chunks.values()){chunk.node.destroy();for(const set of Object.values(chunk.sets)){set.vb.destroy();for(const mi of set.meshes){mi.mesh?.destroy();mi.material?.destroy();}}}this.foliageRecords.delete(id);}
   }
   dispose() {for(const id of [...this.terrainRecords.keys(),...this.foliageRecords.keys()])this.destroyNode(id);}
 }
