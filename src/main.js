@@ -60,9 +60,9 @@ function switchView(view){
   const runtimeLabel=$('.inspect-runtime-label');
   if(!frame.dataset.runtimeState||frame.dataset.runtimeState==='failed'){
    frame.dataset.runtimeState='loading';
-   let attempt=0,finished=false,timer=0;
+   let attempt=0,finished=false,watchdog=0,poll=0;
    const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
-   const cleanup=()=>{clearTimeout(timer);};
+   const cleanup=()=>{clearTimeout(watchdog);clearTimeout(poll);};
    const retry=reason=>{
     if(finished)return;
     cleanup();
@@ -73,7 +73,7 @@ function switchView(view){
      const url=new URL(frame.dataset.src,document.baseURI);
      url.searchParams.set('build',buildStamp?.textContent||'latest');
      url.searchParams.set('attempt',String(attempt));
-     timer=setTimeout(()=>{if(frame.dataset.runtimeState==='loading')retry('startup timeout');},30000);
+     watchdog=setTimeout(()=>{if(frame.dataset.runtimeState==='loading')retry('startup timeout');},30000);
      frame.src=url.href;
     }else{
      frame.dataset.runtimeState='failed';
@@ -94,13 +94,13 @@ function switchView(view){
       status('FIRST-PERSON GRAPHICS CONTEXT READY');return;
      }
     }catch(error){console.warn('First-Person runtime inspection failed',error);}
-    timer=setTimeout(inspectRuntime,250);
+    poll=setTimeout(inspectRuntime,250);
    };
    frame.onload=()=>{if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING GRAPHICS';inspectRuntime();};
    frame.onerror=()=>retry('iframe load error');
    const url=new URL(frame.dataset.src,document.baseURI);
    url.searchParams.set('build',buildStamp?.textContent||'latest');
-   timer=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
+   watchdog=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
    frame.src=url.href;
   }else if(frame.dataset.runtimeState==='ready'){
    try{frame.contentWindow?.dispatchEvent(new Event('resize'));}catch(error){console.warn('First-Person resize signal failed',error);}
