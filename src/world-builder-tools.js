@@ -158,7 +158,10 @@ export class WorldBuilderTools {
     if(data.color&&data.color!==record.color){record.color=data.color;for(const chunk of record.chunks.values())for(const mi of chunk.meshInstances){mi.material.diffuse.fromString(record.color);mi.material.update();}}
     const td=data.terrainData;
     if((td.revision||0)===record.revision)return;
-    const backwards=(td.revision||0)<record.revision;record.data=td;
+    const previous=record.data,backwards=(td.revision||0)<record.revision;
+    const topologyChanged=td.segments!==previous.segments||td.width!==previous.width||td.depth!==previous.depth||td.chunkCells!==previous.chunkCells;
+    record.data=td;
+    if(topologyChanged){this.rebuildTerrain(record);return;}
     const keys=!backwards&&Array.isArray(td.dirtyChunks)&&td.dirtyChunks.length?td.dirtyChunks:[...record.chunks.keys()];
     for(const key of new Set(keys)){const chunk=record.chunks.get(key);if(chunk)this.updateTerrainChunk(record,chunk);}
     record.revision=td.revision||0;
