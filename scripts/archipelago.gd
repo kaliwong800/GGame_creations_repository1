@@ -1077,7 +1077,7 @@ func apply_creator_scene() -> void:
 		return
 	var synced_root := Node3D.new()
 	synced_root.name = "CreatorStudioObjects"
-	# world_root is scaled 3x; counter-scale this layer so editor coordinates remain 1:1.
+	# Counter-scale this child so editor coordinates remain 1:1 under the 3x world root.
 	synced_root.scale = Vector3.ONE / WORLD_SCALE
 	world_root.add_child(synced_root)
 	var created: Dictionary = {}
@@ -1094,25 +1094,28 @@ func apply_creator_scene() -> void:
 		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane"]:
 			var visual := MeshInstance3D.new()
 			match kind:
-				"box":
-					visual.mesh = BoxMesh.new()
-				"sphere":
-					visual.mesh = SphereMesh.new()
-				"cylinder":
-					visual.mesh = CylinderMesh.new()
-				"capsule":
-					visual.mesh = CapsuleMesh.new()
+				"box": visual.mesh = BoxMesh.new()
+				"sphere": visual.mesh = SphereMesh.new()
+				"cylinder": visual.mesh = CylinderMesh.new()
+				"capsule": visual.mesh = CapsuleMesh.new()
 				"cone":
 					var cone_mesh := CylinderMesh.new()
 					cone_mesh.top_radius = 0.0
 					visual.mesh = cone_mesh
-				"plane":
-					visual.mesh = PlaneMesh.new()
+				"plane": visual.mesh = PlaneMesh.new()
 			var material := StandardMaterial3D.new()
 			material.albedo_color = Color.from_string(str(item.get("color", "#91ad82")), Color(0.57, 0.68, 0.51))
 			visual.material_override = material
 			node = Node3D.new()
 			node.add_child(visual)
+		elif kind == "terrain":
+			node = _creator_build_terrain(item.get("terrainData", {}), str(item.get("name", "Terrain")))
+		elif kind == "foliage":
+			node = _creator_build_foliage(item.get("foliageData", {}), str(item.get("name", "Foliage")))
+		elif kind == "model":
+			node = _creator_import_glb(str(item.get("modelData", "")), str(item.get("name", "ImportedModel")))
+			if node == null:
+				continue
 		else:
 			continue
 		node.name = str(item.get("name", kind)).validate_node_name()
@@ -1135,3 +1138,109 @@ func apply_creator_scene() -> void:
 		if parent == node:
 			parent = synced_root
 		parent.add_child(node)
+
+
+func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	if typeof(data) != TYPE_DICTIONARY:
+		return root
+	var segments := clampi(int(data.get("segments", 64)), 16, 256)
+	var width := clampf(float(data.get("width", 128.0)), 16.0, 1024.0)
+	var depth := clampf(float(data.get("depth", 128.0)), 16.0, 1024.0)
+	var heights = data.get("heights", [])
+	if typeof(heights) != TYPE_ARRAY or heights.size() != (segments + 1) * (segments + 1):
+		return root
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(segments):
+		for x in range(segments):
+			var i00 := z * (segments + 1) + x
+			var i10 := i00 + 1
+			var i01 := i00 + segments + 1
+			var i11 := i01 + 1
+			var p00 := Vector3(-width * 0.5 + width * float(x) / segments, float(heights[i00]), -depth * 0.5 + depth * float(z) / segments)
+			var p10 := Vector3(-width * 0.5 + width * float(x + 1) / segments, float(heights[i10]), -depth * 0.5 + depth * float(z) / segments)
+			var p01 := Vector3(-width * 0.5 + width * float(x) / segments, float(heights[i01]), -depth * 0.5 + depth * float(z + 1) / segments)
+			var p11 := Vector3(-width * 0.5 + width * float(x + 1) / segments, float(heights[i11]), -depth * 0.5 + depth * float(z + 1) / segments)
+			st.add_vertex(p00); st.add_vertex(p01); st.add_vertex(p10)
+			st.add_vertex(p10); st.add_vertex(p01); st.add_vertex(p11)
+	st.generate_normals()
+	var visual := MeshInstance3D.new()
+	visual.mesh = st.commit()
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.22, 0.34, 0.16)
+	material.roughness = 0.95
+	visual.material_override = material
+	root.add_child(visual)
+	return root
+
+
+func _creator_build_foliage(data: Variant, node_name: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	if typeof(data) != TYPE_DICTIONARY:
+		return root
+	var instances = data.get("instances", [])
+	if typeof(instances) != TYPE_ARRAY or instances.is_empty() or instances.size() > 12000:
+		return root
+	var kind := str(data.get("type", "grass"))
+	var mesh: Mesh
+	var material := StandardMaterial3D.new()
+	match kind:
+		"tree":
+			var tree := SphereMesh.new()
+			tree.radius = 0.8
+			tree.height = 1.8
+			mesh = tree
+			material.albedo_color = Color(0.12, 0.29, 0.10)
+		"rock":
+			mesh = SphereMesh.new()
+			material.albedo_color = Color(0.34, 0.36, 0.32)
+		_:
+			var blade := BoxMesh.new()
+			blade.size = Vector3(0.08, 0.8, 0.08)
+			mesh = blade
+			material.albedo_color = Color(0.20, 0.39, 0.10)
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = instances.size()
+	for index in range(instances.size()):
+		var point = instances[index]
+		if typeof(point) != TYPE_DICTIONARY:
+			continue
+		var pos = point.get("position", [0.0, 0.0, 0.0])
+		if typeof(pos) != TYPE_ARRAY or pos.size() != 3:
+			continue
+		var scale_value := clampf(float(point.get("scale", 1.0)), 0.05, 20.0)
+		var rotation_value := float(point.get("rotation", 0.0))
+		var basis := Basis(Vector3.UP, rotation_value).scaled(Vector3.ONE * scale_value)
+		if kind == "grass":
+			basis = basis.scaled(Vector3(1.0, 1.0 + scale_value, 1.0))
+		multi.set_instance_transform(index, Transform3D(basis, Vector3(float(pos[0]), float(pos[1]), float(pos[2]))))
+	var visual := MultiMeshInstance3D.new()
+	visual.multimesh = multi
+	visual.material_override = material
+	root.add_child(visual)
+	return root
+
+
+func _creator_import_glb(data_url: String, node_name: String) -> Node3D:
+	const PREFIX := "data:model/gltf-binary;base64,"
+	if not data_url.begins_with(PREFIX):
+		return null
+	var bytes := Marshalls.base64_to_raw(data_url.trim_prefix(PREFIX))
+	if bytes.is_empty():
+		return null
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var error := document.append_from_buffer(bytes, "", state)
+	if error != OK:
+		push_warning("Creator Studio GLB import failed: %s" % error_string(error))
+		return null
+	var imported := document.generate_scene(state)
+	if imported == null:
+		return null
+	imported.name = node_name.validate_node_name()
+	return imported
