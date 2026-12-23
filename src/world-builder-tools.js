@@ -145,8 +145,8 @@ export class WorldBuilderTools {
     if(!record)return;
     const td=data.terrainData;
     if((td.revision||0)===record.revision)return;
-    record.data=td;
-    const keys=Array.isArray(td.dirtyChunks)&&td.dirtyChunks.length?td.dirtyChunks:[...record.chunks.keys()];
+    const backwards=(td.revision||0)<record.revision;record.data=td;
+    const keys=!backwards&&Array.isArray(td.dirtyChunks)&&td.dirtyChunks.length?td.dirtyChunks:[...record.chunks.keys()];
     for(const key of new Set(keys)){const chunk=record.chunks.get(key);if(chunk)this.updateTerrainChunk(record,chunk);}
     record.revision=td.revision||0;
   }
