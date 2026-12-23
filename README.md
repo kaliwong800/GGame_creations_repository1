@@ -55,3 +55,25 @@ Verified web build/deploy: [Actions run #51271556848](https://github.com/kaliwon
 - Fixed misleading save reporting: a local save no longer claims the game synchronized when browser storage sync fails or when the scene contains unsupported entity types.
 - Added a tested scene-payload serializer. Supported primitives and hierarchy are preserved; terrain, foliage and imported models are explicitly reported as not yet synchronized instead of silently disappearing.
 - The Creator Studio and playable Godot world remain separate published web targets. This is an integration repair, not yet full terrain/foliage/model runtime support.
+
+
+## Creator Studio engine scope and implementation status
+
+The original engine brief is organized around six confirmed requirements. The current branch implements the first working slice of the mobile authoring workflow; it does not yet claim the remaining engine systems are complete.
+
+| Requirement | Current implementation | Remaining work |
+|---|---|---|
+| Mobile Blueprints | Touch-first node shelf; On Start, Spawn Cube, Spawn Sphere, Print, and Wait nodes; sequential flow compilation; Godot web runtime interpreter | Branching, variables, reusable functions, visual wires, debug stepping, richer events |
+| Lumen-Lite PBR / lighting | Existing Godot environment, directional sun, fog, and optimized shadow range | Editor controls for time/weather, PBR presets, reflection probes, quality tiers |
+| Material & Shader Graph | Not implemented as an editable graph | PBR property nodes, texture inputs, normal/roughness/metallic controls, shader preview, material assignment |
+| ECS & Physics | Existing Godot actor/world runtime | Component inspector, rigid bodies, collision layers, triggers, force and interaction nodes |
+| Asset & Content Browser | Searchable mobile shelf with geometry, terrain, foliage, lighting, and GLB import; terrain/foliage/compact GLB scene payloads now reach Godot | Thumbnail generation, collections, reusable prefabs, metadata, drag/drop placement |
+| One-Click Android APK Pipeline | Not implemented | Android export templates, export preset validation, signing configuration, APK build job, artifact delivery |
+
+### Creator Studio ↔ Godot integration
+
+- The editor writes a versioned same-origin scene payload and Godot reads it when the playable web runtime starts.
+- Primitive objects, sculpted heightfields, instanced foliage batches, and compact GLB data are now represented in the sync payload and have corresponding Godot import paths.
+- GLB data is capped for browser-storage safety; oversized models are explicitly reported as not synchronized.
+- Compiled Blueprint programs are stored separately and executed by the Godot web runtime on startup.
+- The builder and playable game still publish as separate Pages targets. A successful CI export and live deployment are required before calling this branch published.
