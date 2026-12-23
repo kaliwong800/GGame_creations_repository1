@@ -79,7 +79,7 @@ export class MapRenderer{
  up(e){
   if(!this.drag)return;const moved=this.drag.moved;this.drag=null;if(moved)return;this.panVelocity={x:0,z:0};
   const r=this.canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,entity=this.hitEntity(x,y),point=this.worldAt(e.clientX,e.clientY);
-  if(entity&&this.tool!=='zone'&&this.tool!=='biome'){this.selected=entity;this.model.select(entity.id);this.renderEntityCard(entity);this.draw();return;}
+  if(entity&&this.tool==='select'){this.selected=entity;this.model.select(entity.id);this.renderEntityCard(entity);this.draw();return;}
   if(!point)return;
   if(this.tool==='zone'||this.tool==='biome'){this.draft.push(point);this.draw();return;}
   if(this.tool==='select')return;
