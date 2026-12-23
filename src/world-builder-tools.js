@@ -30,6 +30,17 @@ function calculateNormals(positions,indices) {
   return normals;
 }
 
+function rayAabb(origin,direction,min,max) {
+  let near=0,far=Infinity;
+  for(const axis of ['x','y','z']){
+    const d=direction[axis],o=origin[axis];
+    if(Math.abs(d)<1e-9){if(o<min[axis]||o>max[axis])return false;continue;}
+    let a=(min[axis]-o)/d,b=(max[axis]-o)/d;if(a>b){const t=a;a=b;b=t;}
+    near=Math.max(near,a);far=Math.min(far,b);if(near>far)return false;
+  }
+  return far>1e-5;
+}
+
 function rayTriangle(origin,direction,a,b,c) {
   const e1x=b[0]-a[0],e1y=b[1]-a[1],e1z=b[2]-a[2];
   const e2x=c[0]-a[0],e2y=c[1]-a[1],e2z=c[2]-a[2];
@@ -321,10 +332,17 @@ export class WorldBuilderTools {
     const inverse=record.root.getWorldTransform().clone().invert(),localOrigin=inverse.transformPoint(origin),localDirection=inverse.transformVector(direction).normalize();
     const td=record.data,s=td.segments,cellX=td.width/s,cellZ=td.depth/s;let nearest=Infinity,hit=null;
     const vertex=(ix,iz)=>this.terrainVertex(td,ix,iz);
-    for(let z=0;z<s;z++)for(let x=0;x<s;x++){
-      const a=vertex(x,z),b=vertex(x+1,z),c=vertex(x,z+1),d=vertex(x+1,z+1);
-      const t1=rayTriangle(localOrigin,localDirection,a,c,b),t2=rayTriangle(localOrigin,localDirection,b,c,d),t=Math.min(t1,t2);
-      if(t<nearest){nearest=t;hit={local:new pc.Vec3(localOrigin.x+localDirection.x*t,localOrigin.y+localDirection.y*t,localOrigin.z+localDirection.z*t),terrainId:terrain.id};}
+    for(const chunk of record.chunks.values()){
+      const x0=chunk.cx*(td.chunkCells||16),z0=chunk.cz*(td.chunkCells||16),x1=Math.min(s,x0+(td.chunkCells||16)),z1=Math.min(s,z0+(td.chunkCells||16));
+      let minY=Infinity,maxY=-Infinity;
+      for(let gz=z0;gz<=z1;gz++)for(let gx=x0;gx<=x1;gx++){const h=td.heights[gz*(s+1)+gx]||0;minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
+      const min={x:-td.width/2+x0*cellX,y:minY-.01,z:-td.depth/2+z0*cellZ},max={x:-td.width/2+x1*cellX,y:maxY+.01,z:-td.depth/2+z1*cellZ};
+      if(!rayAabb(localOrigin,localDirection,min,max))continue;
+      for(let gz=z0;gz<z1;gz++)for(let gx=x0;gx<x1;gx++){
+        const a=vertex(gx,gz),b=vertex(gx+1,gz),cc=vertex(gx,gz+1),d=vertex(gx+1,gz+1);
+        const t1=rayTriangle(localOrigin,localDirection,a,cc,b),t2=rayTriangle(localOrigin,localDirection,b,cc,d),t=Math.min(t1,t2);
+        if(t<nearest){nearest=t;hit={local:new pc.Vec3(localOrigin.x+localDirection.x*t,localOrigin.y+localDirection.y*t,localOrigin.z+localDirection.z*t),terrainId:terrain.id};}
+      }
     }
     if(!hit)return null;
     hit.world=record.root.getWorldTransform().transformPoint(hit.local.clone());
