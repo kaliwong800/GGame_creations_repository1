@@ -5,7 +5,7 @@
 - Commit: `a1bde5abaae433509aa097be63e96b0424fc8c95`
 - Web export: [Actions run #51069720416](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720416) — success.
 - Godot validation: [Actions run #51069720793](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51069720793) — success.
-- This is the sole canonical starting point for future gore_island work. Later builds are historical and must not replace this baseline.
+- This is the protected fallback save point. It is not the active working revision; continue from the current improvement branch.
 
 ## Build #26 improvement branch
 - Branch: `build-26-improvements`, created directly from the canonical Build #26 commit.
