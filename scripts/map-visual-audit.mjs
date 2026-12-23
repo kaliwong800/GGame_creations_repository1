@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),ui=read('src/UIComponents.js'),workflow=read('.github/workflows/gore-island-web.yml'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd'),vite=read('vite.config.js');
+const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),ui=read('src/UIComponents.js'),workflow=read('.github/workflows/gore-island-web.yml'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd'),vite=read('vite.config.js'),sw=read('public/sw.js');
 const checks=[
  ['mobile foliage shadow budget',()=>{assert.ok(world.includes('instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF'));assert.ok(world.includes('sun.shadow_enabled = quality == "high" and not OS.has_feature("web")'));}],
  ['distant horde physics sleep',()=>assert.match(zombie,/Distant horde members sleep instead of running physics/)],
@@ -22,7 +22,7 @@ const checks=[
  ['persistent Creator and Map PlayCanvas canvas',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}],
  ['First-Person separate Godot runtime is tracked as an integration gap',()=>{assert.ok(html.includes('<iframe id="playableIslandFrame"'));assert.ok(main.includes('frame.src=frame.dataset.src'));assert.ok(main.includes('syncToGame(true)'));}]
 ];
-checks.push(['first-person receives latest Creator snapshot before load',()=>{assert.ok(main.includes("if(view==='inspect'){syncToGame(true);"));assert.ok(html.includes('playableIslandFrame'));}]);
+checks.push(['first-person runtime loads even if Creator sync fails',()=>{assert.match(main,/if\(view==='inspect'\)\{try\{syncToGame\(true\);\}catch\(error\)/);assert.match(main,/new URL\(frame\.dataset\.src,document\.baseURI\)/);assert.match(main,/frame\.addEventListener\('load'/);assert.ok(html.includes('playableIslandFrame'));}]);
 const lookChecks=[
  ['sage shell palette',()=>{assert.ok(aero.includes('#8A9A86'));assert.ok(aero.includes('#A3B19B'));assert.ok(aero.includes('--aero-ink:#1A261C'));}],
  ['emerald selected glass states',()=>{assert.ok(aero.includes('rgba(152,235,185,.55)'));assert.ok(aero.includes('rgba(232,255,239'));}],
@@ -35,7 +35,7 @@ const lookChecks=[
  ['mobile responsive map layout',()=>{assert.ok(css.includes('@media(max-width:680px)'));assert.ok(css.includes('.map-workbench'));}],
  ['custom translucent glass scrollbars',()=>{assert.ok(aero.includes('scrollbar-color'));assert.ok(aero.includes('::-webkit-scrollbar-thumb'));}],
  ['build identity displayed in the header',()=>{assert.ok(html.includes('id="buildStamp"'));assert.ok(main.includes("fetch('./build-info.json'"));}],
- ['service worker refreshes app code',()=>{const sw=read('public/sw.js');assert.ok(sw.includes('gore-island-studio-v2'));assert.ok(sw.includes("cache:'no-store'"));assert.ok(sw.includes('freshAsset'));}],
+ ['service worker refreshes app and Godot binary assets',()=>{assert.ok(sw.includes('gore-island-studio-v3'));assert.ok(sw.includes("cache:'no-store'"));assert.match(sw,/html\|js\|css\|json\|wasm\|pck/);}],
  ['deployment is serialized and stamped',()=>{assert.ok(workflow.includes('cancel-in-progress: false'));assert.ok(workflow.includes('GITHUB_SHA'));assert.ok(workflow.includes('site/build-info.json'));}],
  ['portrait and desktop glass treatment',()=>{assert.ok(aero.includes('@media(max-width:680px)'));assert.ok(aero.includes('backdrop-filter:blur(18px)'));}]
 ]
