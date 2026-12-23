@@ -100,6 +100,10 @@ jobs:
           npm run check
           npm test
           npm run build
+          grep -q '<title>gore_island Studio</title>' dist/index.html
+          grep -q 'mobileShelfBody' dist/assets/*.js
+          grep -q 'mobile-shelf' dist/assets/*.css
+          grep -q 'mascotArena' dist/assets/*.js
           mkdir -p site/game
           cp -a dist/. site/
           cp -a build/web/. site/game/
