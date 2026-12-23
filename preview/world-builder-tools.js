@@ -21,6 +21,7 @@ export class WorldBuilderTools {
     this.batches = [];
     this.strokeChanged = false;
     this.onObjectAdded = null;
+    this.onObjectAdded = null;
   }
   setBrush(options = {}) {
     Object.assign(this.brush, options);
@@ -132,14 +133,17 @@ export class WorldBuilderTools {
         this._writeInstance(batch, i);
         changed = true;
       }
-      if (changed) batch.mesh.instanceMatrix.needsUpdate = true;
+      if (changed) { batch.mesh.instanceMatrix.needsUpdate = true; batch.mesh.computeBoundingSphere(); }
     }
   }
   _writeInstance(batch, index) {
     const T = this.THREE, point = batch.points[index];
     const matrix = new T.Matrix4();
     const position = new T.Vector3(point.x, point.y, point.z);
-    const quaternion = new T.Quaternion().setFromEuler(new T.Euler(point.tiltX || 0, point.rotation || 0, point.tiltZ || 0));
+    const up = new T.Vector3(0, 1, 0);
+    const align = new T.Quaternion().setFromUnitVectors(up, new T.Vector3(...(point.normal || [0,1,0])));
+    const yaw = new T.Quaternion().setFromAxisAngle(up, point.rotation || 0);
+    const quaternion = align.multiply(yaw);
     matrix.compose(position, quaternion, new T.Vector3(point.scale, point.scale, point.scale));
     batch.mesh.setMatrixAt(index, matrix);
   }
@@ -157,7 +161,7 @@ export class WorldBuilderTools {
       const x = hit.point.x + Math.cos(angle) * distance, z = hit.point.z + Math.sin(angle) * distance;
       const y = this._terrainHeight(x, z, hit.point.y);
       const scale = this.scatter.scaleMin + Math.random() * (this.scatter.scaleMax - this.scatter.scaleMin);
-      points.push({ x, y, z, scale, rotation: Math.random() * Math.PI * 2, tiltX: type === "rock" ? Math.acos(Math.max(-1, Math.min(1, normal.y))) : 0, tiltZ: 0 });
+      points.push({ x, y, z, scale, rotation: Math.random() * Math.PI * 2, normal: type === "rock" ? normal.toArray() : [0,1,0] });
     }
     if (type === "tree") {
       if (typeof this.createTree !== "function") return 0;
