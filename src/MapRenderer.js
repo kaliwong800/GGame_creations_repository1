@@ -163,9 +163,9 @@ export class MapRenderer{
   this.drawBridge(c,central,farm,2);this.drawBridge(c,central,future,3);this.drawBridge(c,central,outer,4);this.drawBridge(c,central,marsh,5);
   this.drawIsland(c,{...central,rx:294,rz:294,seed:1,label:'CENTRAL CITY',type:'city'},w,h);
   this.drawIsland(c,{...farm,rx:228,rz:228,seed:2,label:'FARM / SUBURBAN',type:'farm'},w,h);
-  this.drawIsland(c,{...future,rx:228,rz:198,seed:3,label:'FUTURE DISTRICT',type:'future'},w,h);
-  this.drawIsland(c,{...outer,rx:228,rz:198,seed:4,label:'OUTER ISLAND',type:'farm'},w,h);
-  this.drawIsland(c,{...marsh,rx:228,rz:198,seed:5,label:'CRASH MARSH',type:'marsh'},w,h);
+  this.drawIsland(c,{...future,rx:228,rz:228,seed:3,label:'FUTURE DISTRICT',type:'future'},w,h);
+  this.drawIsland(c,{...outer,rx:228,rz:228,seed:4,label:'OUTER ISLAND',type:'farm'},w,h);
+  this.drawIsland(c,{...marsh,rx:228,rz:228,seed:5,label:'CRASH MARSH',type:'marsh'},w,h);
   c.fillStyle='rgba(230,224,199,.88)';c.font='700 9px Inter,system-ui,sans-serif';c.textAlign='left';c.fillText('N',w-30,28);c.beginPath();c.moveTo(w-26,35);c.lineTo(w-26,54);c.strokeStyle='rgba(230,224,199,.88)';c.stroke();c.beginPath();c.moveTo(w-26,34);c.lineTo(w-31,42);c.lineTo(w-21,42);c.closePath();c.fill();
  }
  drawTerrain(c,entity,cam,d,w,h){
