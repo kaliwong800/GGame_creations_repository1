@@ -1,1 +1,188 @@
-export class MapRenderer{constructor(canvas,viewport,model){this.canvas=canvas;this.viewport=viewport;this.model=model;this.active=false;this.zoom=80;this.pins=[];try{const saved=JSON.parse(localStorage.getItem('gore_island_waypoints_v1')||'[]');if(Array.isArray(saved))this.pins=saved.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(0,100);}catch{}this.ctx=canvas.getContext('2d');this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,r.width*d);canvas.height=Math.max(1,r.height*d);this.draw();};new ResizeObserver(this.resize).observe(canvas);this.resize();canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',()=>this.drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(12,Math.min(1200,this.zoom*Math.exp(e.deltaY*.001)));viewport.setMapZoom(this.zoom);},{passive:false});this.unsubscribe=model.subscribe(()=>this.draw());window.addEventListener('scene:mutated',()=>this.draw());}setActive(v){this.active=v;if(v)this.loop();else cancelAnimationFrame(this.frame);}loop(){if(!this.active)return;this.draw();this.frame=requestAnimationFrame(()=>this.loop());}down(e){this.canvas.setPointerCapture(e.pointerId);this.drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};}move(e){if(!this.drag)return;const dx=e.clientX-this.drag.lx,dy=e.clientY-this.drag.ly;if(Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)>4)this.drag.moved=true;if(this.drag.moved){const p=this.viewport.mapCamera.getPosition(),s=this.zoom/Math.max(1,this.canvas.clientHeight);this.viewport.setMapCenter(p.x-dx*s,p.z-dy*s);}this.drag.lx=e.clientX;this.drag.ly=e.clientY;}up(e){if(!this.drag)return;const moved=this.drag.moved;this.drag=null;if(moved)return;const r=this.canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5),p=this.viewport.mapCamera.camera.screenToWorld((e.clientX-r.left)*d,(e.clientY-r.top)*d,1000),o=this.viewport.mapCamera.getPosition(),dir=p.sub(o).normalize();if(Math.abs(dir.y)<1e-5)return;const q=o.clone().add(dir.mulScalar(-o.y/dir.y));this.pins.push({x:q.x,z:q.z});this.pins=this.pins.slice(-100);localStorage.setItem('gore_island_waypoints_v1',JSON.stringify(this.pins));localStorage.setItem('gore_island_last_waypoint_v1',JSON.stringify({x:q.x,z:q.z}));this.viewport.setMapCenter(q.x,q.z);window.dispatchEvent(new CustomEvent('map:waypoint',{detail:{x:q.x,y:0,z:q.z}}));this.draw();}draw(){if(!this.ctx||!this.canvas.width)return;const c=this.ctx,d=Math.min(devicePixelRatio||1,1.5),w=this.canvas.clientWidth,h=this.canvas.clientHeight;c.clearRect(0,0,this.canvas.width,this.canvas.height);c.save();c.scale(d,d);c.strokeStyle='rgba(255,255,255,.16)';for(let x=0;x<w;x+=32){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(let y=0;y<h;y+=32){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}const cam=this.viewport.mapCamera?.camera;if(cam){for(const e of this.model.entities){const n=this.viewport.nodes.get(e.id);if(!e.visible||!n)continue;const p=cam.worldToScreen(n.getPosition()),x=p.x/d,y=p.y/d;if(x<0||y<0||x>w||y>h)continue;c.beginPath();c.arc(x,y,e.kind==='terrain'?5:3.5,0,Math.PI*2);c.fillStyle=e.kind==='terrain'?'#a99b70':'#39885d';c.fill();c.strokeStyle='#fff';c.stroke();}for(const pin of this.pins){const p=cam.worldToScreen({x:pin.x,y:0,z:pin.z});c.beginPath();c.arc(p.x/d,p.y/d,7,0,Math.PI*2);c.fillStyle='#eaffef';c.fill();c.strokeStyle='#388b5d';c.lineWidth=3;c.stroke();}}c.restore();}dispose(){cancelAnimationFrame(this.frame);this.unsubscribe?.();}}
+const WAYPOINT_KEY='gore_island_waypoints_v1';
+const ZONES_KEY='gore_island_map_zones_v1';
+const BIOMES_KEY='gore_island_map_biomes_v1';
+const LAST_KEY='gore_island_last_waypoint_v1';
+const COLORS={farm:'#b5c98a',city:'#77aeb0',marsh:'#8eaa8c',suburban:'#d4b88c',custom:'#9bbba5'};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const read=(key,fallback)=>{try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback;}catch{return fallback;}};
+const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
+
+export class MapRenderer{
+ constructor(canvas,viewport,model,callbacks={}){
+  this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
+  this.active=false;this.zoom=80;this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
+  this.zones=read(ZONES_KEY,[]);this.biomes=read(BIOMES_KEY,[]);this.draft=[];this.hovered=null;this.selected=null;
+  this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
+  this.ctx=canvas.getContext('2d');
+  this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));this.draw();};
+  this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
+  canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',()=>this.drag=null);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=clamp(this.zoom*Math.exp(e.deltaY*.001),12,1200);viewport.setMapZoom(this.zoom);this.draw();},{passive:false});
+  this.unsubscribe=model.subscribe(()=>this.draw());this.onMutated=()=>this.draw();window.addEventListener('scene:mutated',this.onMutated);
+  this.bindTools();this.bindEntityCard();this.applyLayerState();
+ }
+ bindTools(){
+  document.querySelectorAll('[data-map-layer]').forEach(input=>{input.checked=this.layerState[input.dataset.mapLayer]!==false;input.addEventListener('change',()=>{this.layerState[input.dataset.mapLayer]=input.checked;this.draw();});});
+  document.querySelectorAll('[data-map-tool]').forEach(button=>button.addEventListener('click',()=>this.setTool(button.dataset.mapTool)));
+  document.querySelector('#mapRegionType')?.addEventListener('change',e=>{this.regionType=e.target.value;});
+  document.querySelector('#mapRegionName')?.addEventListener('change',e=>{this.regionName=e.target.value.trim()||'New region';});
+  document.querySelector('#mapBiomeType')?.addEventListener('change',e=>{this.biomeType=e.target.value;});
+  document.querySelector('#mapFinishShape')?.addEventListener('click',()=>this.finishShape());
+  document.querySelector('#mapCancelShape')?.addEventListener('click',()=>{this.draft=[];this.draw();});
+  document.querySelector('#mapClearPins')?.addEventListener('click',()=>{this.pins=[];write(WAYPOINT_KEY,this.pins);this.draw();});
+  document.querySelector('#mapResetLayers')?.addEventListener('click',()=>{for(const key of Object.keys(this.layerState))this.layerState[key]=true;this.applyLayerState();this.draw();});
+ }
+ applyLayerState(){document.querySelectorAll('[data-map-layer]').forEach(input=>{input.checked=this.layerState[input.dataset.mapLayer]!==false;});}
+ setTool(tool){
+  if(!['waypoint','select','zone','biome'].includes(tool))return;
+  this.tool=tool;this.draft=[];
+  document.querySelectorAll('[data-map-tool]').forEach(b=>b.classList.toggle('active',b.dataset.mapTool===tool));
+  const label=document.querySelector('#mapToolStatus');
+  if(label)label.textContent=({waypoint:'WAYPOINT MODE · TAP MAP TO DROP A PIN',select:'INSPECT MODE · TAP A LANDMARK',zone:'REGION ZONING · TAP POINTS, THEN FINISH SHAPE',biome:'BIOME BOUNDARY · TAP POINTS, THEN FINISH SHAPE'})[tool];
+  this.draw();
+ }
+ setActive(value){this.active=value;if(value)this.loop();else cancelAnimationFrame(this.frame);}
+ loop(){if(!this.active)return;this.draw();this.frame=requestAnimationFrame(()=>this.loop());}
+ dpr(){return Math.min(devicePixelRatio||1,1.5);}
+ worldAt(clientX,clientY){
+  const r=this.canvas.getBoundingClientRect(),d=this.dpr(),camera=this.viewport.mapCamera;
+  if(!camera?.camera)return null;
+  const p=camera.camera.screenToWorld((clientX-r.left)*d,(clientY-r.top)*d,1000),o=camera.getPosition(),dir=p.sub(o).normalize();
+  if(Math.abs(dir.y)<1e-6)return null;
+  const t=-o.y/dir.y;
+  return {x:o.x+dir.x*t,y:0,z:o.z+dir.z*t};
+ }
+ project(point){const p=this.viewport.mapCamera.camera.worldToScreen(point),d=this.dpr();return{x:p.x/d,y:p.y/d};}
+ hitEntity(x,y){
+  const camera=this.viewport.mapCamera?.camera;if(!camera)return null;
+  let best=null,distance=22;
+  for(const entity of this.model.entities){
+   if(!entity.visible)continue;const node=this.viewport.nodes.get(entity.id);if(!node)continue;
+   const p=this.project(node.getPosition()),dist=Math.hypot(p.x-x,p.y-y);
+   if(dist<distance){distance=dist;best=entity;}
+  }
+  return best;
+ }
+ down(e){this.canvas.setPointerCapture(e.pointerId);this.drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};}
+ move(e){
+  if(this.drag){
+   const dx=e.clientX-this.drag.lx,dy=e.clientY-this.drag.ly;
+   if(Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)>4)this.drag.moved=true;
+   if(this.drag.moved){const p=this.viewport.mapCamera.getPosition(),s=this.zoom/Math.max(1,this.canvas.clientHeight);this.viewport.setMapCenter(p.x-dx*s,p.z-dy*s);this.draw();}
+   this.drag.lx=e.clientX;this.drag.ly=e.clientY;return;
+  }
+  const r=this.canvas.getBoundingClientRect(),entity=this.hitEntity(e.clientX-r.left,e.clientY-r.top);
+  if(entity?.id!==this.hovered?.id){this.hovered=entity;this.renderEntityCard(entity);}
+ }
+ up(e){
+  if(!this.drag)return;const moved=this.drag.moved;this.drag=null;if(moved)return;
+  const r=this.canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,entity=this.hitEntity(x,y),point=this.worldAt(e.clientX,e.clientY);
+  if(entity&&this.tool!=='zone'&&this.tool!=='biome'){this.selected=entity;this.model.select(entity.id);this.renderEntityCard(entity);this.draw();return;}
+  if(!point)return;
+  if(this.tool==='zone'||this.tool==='biome'){this.draft.push(point);this.draw();return;}
+  if(this.tool==='select')return;
+  this.addWaypoint(point);
+ }
+ addWaypoint(point){
+  const y=this.groundHeight(point.x,point.z);const pin={x:point.x,y,z:point.z,id:'wp-'+Date.now()};
+  this.pins.push(pin);this.pins=this.pins.slice(-100);write(WAYPOINT_KEY,this.pins);write(LAST_KEY,pin);
+  this.viewport.setMapCenter(point.x,point.z);window.dispatchEvent(new CustomEvent('map:waypoint',{detail:pin}));this.draw();
+ }
+ groundHeight(x,z){
+  const terrain=this.model.entities.find(e=>e.kind==='terrain'&&e.visible&&e.terrainData);
+  if(!terrain)return 0;const td=terrain.terrainData,scale=terrain.scale||[1,1,1],pos=terrain.position||[0,0,0];
+  const gx=clamp(Math.round(((x-pos[0])/scale[0]+td.width/2)/td.width*td.segments),0,td.segments);
+  const gz=clamp(Math.round(((z-pos[2])/scale[2]+td.depth/2)/td.depth*td.segments),0,td.segments);
+  return pos[1]+(td.heights[gz*(td.segments+1)+gx]||0)*scale[1];
+ }
+ finishShape(){
+  if(this.draft.length<3){const label=document.querySelector('#mapToolStatus');if(label)label.textContent='ADD AT LEAST THREE POINTS TO FINISH THE SHAPE';return;}
+  const isZone=this.tool==='zone',target=isZone?this.zones:this.biomes,key=isZone?ZONES_KEY:BIOMES_KEY;
+  const shape={id:'shape-'+Date.now(),name:isZone?this.regionName:(this.biomeType.toUpperCase()+' BIOME'),type:isZone?this.regionType:this.biomeType,color:isZone?(COLORS[this.regionType]||COLORS.custom):({temperate:'#8dbb86',swamp:'#7ca99b',urban:'#91a9b7',farm:'#c8b77b',coastal:'#79c2c2'}[this.biomeType]||'#8dbb86'),points:this.draft.map(p=>({x:p.x,z:p.z}))};
+  target.push(shape);while(target.length>60)target.shift();write(key,target);this.draft=[];this.draw();
+  const label=document.querySelector('#mapToolStatus');if(label)label.textContent=(isZone?'REGION SAVED · ':'BIOME BOUNDARY SAVED · ')+shape.name;
+ }
+ bindEntityCard(){
+  this.card=document.querySelector('#mapEntityCard');
+  this.card?.addEventListener('click',e=>{const button=e.target.closest('[data-map-action]');if(!button||!this.selected)return;const action=button.dataset.mapAction,position=this.selected.position||[0,0,0];if(action==='focus'){window.dispatchEvent(new CustomEvent('map:focus',{detail:{x:position[0],z:position[2]}}));}else if(action==='drop'){const y=this.groundHeight(position[0],position[2])+1.7;write(LAST_KEY,{x:position[0],y:y-1.7,z:position[2]});window.dispatchEvent(new CustomEvent('map:drop',{detail:{x:position[0],y,z:position[2]}}));}});
+ }
+ triangleCount(entity){
+  if(entity.kind==='terrain')return Math.max(0,(entity.terrainData?.segments||0)**2*2);
+  const node=this.viewport.nodes.get(entity.id);
+  if(node?.render?.meshInstances)return node.render.meshInstances.reduce((sum,mi)=>sum+(mi.mesh?.primitive?.reduce((n,p)=>n+(p.count||0)/3,0)||0),0);
+  return ({box:12,sphere:224,cylinder:64,capsule:128,cone:32,plane:2})[entity.kind]||0;
+ }
+ renderEntityCard(entity){
+  if(!this.card)return;
+  this.card.hidden=!entity;if(!entity)return;
+  const p=entity.position||[0,0,0],tri=this.triangleCount(entity);
+  this.card.querySelector('[data-map-name]').textContent=entity.name;
+  this.card.querySelector('[data-map-coords]').textContent='X '+p[0].toFixed(2)+' · Y '+p[1].toFixed(2)+' · Z '+p[2].toFixed(2);
+  this.card.querySelector('[data-map-elevation]').textContent='ELEVATION '+this.groundHeight(p[0],p[2]).toFixed(2)+' M';
+  this.card.querySelector('[data-map-triangles]').textContent=tri.toLocaleString()+' TRIANGLES';
+ }
+ drawTerrain(c,entity,cam,d,w,h){
+  const td=entity.terrainData;if(!td?.heights?.length)return;
+  const pos=entity.position||[0,0,0],scale=entity.scale||[1,1,1],step=Math.max(1,Math.ceil(td.segments/36));
+  const world=(gx,gz)=>({x:pos[0]+(-td.width/2+gx*td.width/td.segments)*scale[0],y:pos[1]+(td.heights[gz*(td.segments+1)+gx]||0)*scale[1],z:pos[2]+(-td.depth/2+gz*td.depth/td.segments)*scale[2]});
+  if(this.layerState.heatmap){
+   for(let z=0;z<td.segments;z+=step)for(let x=0;x<td.segments;x+=step){
+    const a=world(x,z),b=world(Math.min(td.segments,x+step),z),cc=world(Math.min(td.segments,x+step),Math.min(td.segments,z+step)),dd=world(x,Math.min(td.segments,z+step));
+    const avg=(a.y+b.y+cc.y+dd.y)/4,t=clamp((avg+10)/30,0,1),rgb=t<.5?[80+Math.round(t*80),145+Math.round(t*70),115]:[120+Math.round((t-.5)*90),180-Math.round((t-.5)*90),115-Math.round((t-.5)*70)];
+    const pts=[a,b,cc,dd].map(p=>this.project(p));c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)c.lineTo(pts[i].x,pts[i].y);c.closePath();c.fillStyle='rgba('+rgb.join(',')+',.20)';c.fill();
+   }
+  }
+  if(this.layerState.contours){
+   const min=Math.min(...td.heights),max=Math.max(...td.heights),interval=5,first=Math.ceil((min+1e-4)/interval)*interval;
+   const edge=(a,b,ha,hb,level)=>{if((ha<level&&hb>=level)||(hb<level&&ha>=level)){const t=(level-ha)/(hb-ha);return{x:a.x+(b.x-a.x)*t,y: a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t};}return null;};
+   for(let level=first;level<=max;level+=interval){
+    for(let z=0;z<td.segments;z+=step)for(let x=0;x<td.segments;x+=step){
+     const x1=Math.min(td.segments,x+step),z1=Math.min(td.segments,z+step),p=[world(x,z),world(x1,z),world(x1,z1),world(x,z1)],v=p.map(q=>q.y),hits=[];
+     for(let e=0;e<4;e++){const q=edge(p[e],p[(e+1)%4],v[e],v[(e+1)%4],pos[1]+level*scale[1]);if(q)hits.push(q);}
+     if(hits.length>=2){const a=this.project(hits[0]),b=this.project(hits[1]);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle='rgba(247,255,235,.82)';c.lineWidth=1.1;c.stroke();}
+    }
+   }
+  }
+ }
+ drawFootprint(c,entity){
+  const p=entity.position||[0,0,0],s=entity.scale||[1,1,1],angle=(entity.rotation?.[1]||0)*Math.PI/180,hw=Math.max(.35,Math.abs(s[0]))/2,hd=Math.max(.35,Math.abs(s[2]))/2;
+  const pts=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,z])=>({x:p[0]+x*Math.cos(angle)-z*Math.sin(angle),y:p[1],z:p[2]+x*Math.sin(angle)+z*Math.cos(angle)})).map(q=>this.project(q));
+  c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)c.lineTo(pts[i].x,pts[i].y);c.closePath();c.fillStyle=entity.id===this.selected?.id?'rgba(255,255,255,.34)':'rgba(64,120,84,.28)';c.fill();c.strokeStyle='rgba(245,255,238,.9)';c.lineWidth=1;c.stroke();
+ }
+ drawShape(c,shape,alpha=.28){
+  if(!shape.points?.length)return;const pts=shape.points.map(p=>this.project({x:p.x,y:0,z:p.z}));
+  c.beginPath();c.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)c.lineTo(pts[i].x,pts[i].y);if(pts.length>2)c.closePath();
+  c.fillStyle=shape.color;c.globalAlpha=alpha;c.fill();c.globalAlpha=1;c.strokeStyle=shape.color;c.lineWidth=2;c.setLineDash([7,4]);c.stroke();c.setLineDash([]);
+  if(pts.length>2){c.fillStyle='#203b2a';c.font='bold 10px Segoe UI, sans-serif';c.fillText(shape.name,pts[0].x+6,pts[0].y-6);}
+ }
+ draw(){
+  const c=this.ctx;if(!c||!this.canvas.width)return;const d=this.dpr(),w=this.canvas.clientWidth,h=this.canvas.clientHeight;
+  c.clearRect(0,0,this.canvas.width,this.canvas.height);c.save();c.scale(d,d);
+  if(this.layerState.grid){c.strokeStyle='rgba(255,255,255,.20)';c.lineWidth=1;for(let x=0;x<w;x+=32){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}for(let y=0;y<h;y+=32){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}}
+  const cam=this.viewport.mapCamera?.camera;
+  if(cam){
+   for(const entity of this.model.entities){
+    if(!entity.visible)continue;
+    if(entity.kind==='terrain'){this.drawTerrain(c,entity,cam,d,w,h);continue;}
+    const node=this.viewport.nodes.get(entity.id);if(!node)continue;
+    if(entity.kind==='foliage'){
+     if(!this.layerState.foliage)continue;
+     const instances=entity.foliageData?.instances||[];for(let i=0;i<instances.length;i+=Math.max(1,Math.ceil(instances.length/700))){const item=instances[i],p=node.getPosition().clone().add(new this.viewport.pc.Vec3(item.position[0],0,item.position[1]??item.position[2]??0)),q=this.project(p);c.beginPath();c.arc(q.x,q.y,1.6,0,Math.PI*2);c.fillStyle='#5b9a58';c.fill();}continue;
+    }
+    if(!['group','model'].includes(entity.kind)&&this.layerState.structures)this.drawFootprint(c,entity);
+    const p=this.project(node.getPosition());if(p.x<0||p.y<0||p.x>w||p.y>h)continue;
+    if(entity.kind==='light'){c.beginPath();c.arc(p.x,p.y,7,0,Math.PI*2);c.fillStyle='#ffe58b';c.fill();}
+    else if(entity.kind==='camera'){c.fillStyle='#b8ddff';c.fillRect(p.x-4,p.y-4,8,8);}
+    else if(this.layerState.structures){c.beginPath();c.arc(p.x,p.y,entity.id===this.selected?.id?6:3.5,0,Math.PI*2);c.fillStyle=entity.id===this.selected?.id?'#ffffff':'#39885d';c.fill();c.strokeStyle='#fff';c.stroke();}
+    if(this.layerState.navmesh&&['terrain','plane'].includes(entity.kind)){c.beginPath();c.arc(p.x,p.y,Math.max(8,(entity.scale?.[0]||1)*2),0,Math.PI*2);c.strokeStyle='rgba(87,255,173,.8)';c.setLineDash([4,3]);c.stroke();c.setLineDash([]);}
+   }
+   if(this.layerState.zones)for(const zone of this.zones)this.drawShape(c,zone,.22);
+   if(this.layerState.biomes)for(const biome of this.biomes)this.drawShape(c,biome,.16);
+   if(this.draft.length){const temp={name:'DRAFT',color:this.tool==='zone'?'#e3c978':'#8dd6c2',points:this.draft};this.drawShape(c,temp,.22);const last=this.project({x:this.draft.at(-1).x,y:0,z:this.draft.at(-1).z});c.beginPath();c.arc(last.x,last.y,5,0,Math.PI*2);c.fillStyle='#fff';c.fill();}
+   if(this.layerState.waypoints)for(const pin of this.pins){const p=this.project({x:pin.x,y:pin.y||0,z:pin.z});c.save();c.translate(p.x,p.y);c.shadowColor='#b9ffe0';c.shadowBlur=12;c.fillStyle='#e9fff2';c.beginPath();c.moveTo(0,-10);c.bezierCurveTo(10,-8,9,5,0,11);c.bezierCurveTo(-9,5,-10,-8,0,-10);c.fill();c.restore();c.beginPath();c.arc(p.x,p.y-3,2,0,Math.PI*2);c.fillStyle='#278d62';c.fill();}
+  }
+  c.restore();
+ }
+ dispose(){cancelAnimationFrame(this.frame);this.observer?.disconnect();this.unsubscribe?.();window.removeEventListener('scene:mutated',this.onMutated);}
+}
