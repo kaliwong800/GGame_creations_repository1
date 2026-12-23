@@ -5,6 +5,7 @@ export function buildCreatorScenePayload(entities) {
   if (!Array.isArray(entities)) throw new TypeError('Creator scene entities must be an array.');
   const synced = [];
   const unsupported = new Set();
+  let unsupportedCount = 0;
   for (const entity of entities) {
     if (!entity || typeof entity !== 'object') continue;
     const kind = String(entity.kind || 'unknown');
@@ -37,12 +38,13 @@ export function buildCreatorScenePayload(entities) {
       synced.push({...common, modelData: entity.modelData});
       continue;
     }
+    unsupportedCount += 1;
     unsupported.add(kind === 'model' ? 'model (missing or exceeds sync size limit)' : kind);
   }
   return {
     payload: {format: 'GoreIslandCreatorScene', version: 1, entities: synced},
     syncedCount: synced.length,
-    unsupportedCount: unsupported.size ? entities.filter(entity => entity && typeof entity === 'object' && !synced.some(item => item.id === entity.id)).length : 0,
+    unsupportedCount,
     unsupportedKinds: [...unsupported].sort()
   };
 }
