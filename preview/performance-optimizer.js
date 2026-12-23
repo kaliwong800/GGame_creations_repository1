@@ -107,11 +107,16 @@ export class PerformanceOptimizer {
         this.chunks.delete(key);
       } else this.updateBounds(chunk);
       this.registerObject(object);
-      return;
-    }
-    this.updateBounds(chunk);
+    } else this.updateBounds(chunk);
     const lod = this.lods.find(entry => entry.high === object);
-    if (lod) { this.refreshObject(lod.medium); this.refreshObject(lod.low); }
+    if (lod) {
+      if (lod.isTree) lod.high.getWorldPosition(lod.position);
+      else new this.THREE.Box3().setFromObject(lod.high).getCenter(lod.position);
+      lod.medium.position.copy(lod.position);
+      lod.low.position.copy(lod.position);
+      this.refreshObject(lod.medium);
+      this.refreshObject(lod.low);
+    }
   }
   updateBounds(chunk) {
     chunk.bounds.makeEmpty(); chunk.group.updateMatrixWorld(true);
