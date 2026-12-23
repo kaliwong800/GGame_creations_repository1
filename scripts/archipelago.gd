@@ -31,7 +31,8 @@ func _ready() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
-	player.position = FARM * WORLD_SCALE + Vector3(0, 2.0 * WORLD_SCALE, 0)
+	# Spawn outside the farmhouse porch, facing the actual farm entrance and island landscape.
+	player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
 	add_child(player)
 
 func environment_setup() -> void:
