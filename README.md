@@ -42,3 +42,9 @@ Verified web build/deploy: [Actions run #51271556848](https://github.com/kaliwon
 - Deployment output confirmed the Pages URL: https://kaliwong800.github.io/GGame_creations_repository1/ . Playable Godot build is published under /game/.
 - The preview was deployed successfully, but this session's browser viewer could not render the external GitHub Pages URLs; visual appearance on the live page is therefore not independently confirmed in-browser here.
 - Remaining known warning: PlayCanvas JS bundle is about 1.25 MB minified (333.78 kB gzip); physical Android performance and visual QA remain unverified.
+
+
+## First-person runtime connection — 2026-12-23
+- The Creator Studio FIRST-PERSON tab now embeds the same Godot Web export published at `/game/`; it no longer moves the isolated PlayCanvas editor canvas into the inspection panel.
+- The game iframe uses the project's relative Pages path, so it works under the repository subpath and retains the Godot first-person camera and mobile controls.
+- The deployment workflow asserts the runtime iframe and its target are present in the built Creator Studio output before publishing.
