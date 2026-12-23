@@ -1,6 +1,6 @@
 name: Build and publish gore_island live web preview
 # Keep this workflow eligible for explicit and branch-push validation.
-# Validate the latest shared-scene and waypoint persistence refinements.
+# Validate shared-scene, cartography layers, zoning, waypoint actions and the 26-pass / 10-pass UI audit.
 
 on:
   push:
