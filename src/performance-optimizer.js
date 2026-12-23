@@ -4,7 +4,7 @@ export class PerformanceOptimizer {
   constructor(viewport,{chunkSize=64,maxPixelRatio=1.5,lodDistances=[70,180],stats=true}={}) {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
     this.chunkSize=chunkSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
-    this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;
+    this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;
     this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.visibleChunkCount=0;
     this.configureDevice();this.createStaticBatchGroup();
   }
@@ -39,7 +39,7 @@ export class PerformanceOptimizer {
     if(!this.staticGroup||!this.app.batcher)return;
     const next=new Map();
     for(const data of this.model.entities){
-      if(!data.static||['terrain','foliage','group','light','camera'].includes(data.kind))continue;
+      if(!data.static||['terrain','foliage','group','light','camera','model'].includes(data.kind))continue;
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
       const components=this.getRenderComponents(node);
       if(!components.length)continue;
@@ -85,9 +85,9 @@ export class PerformanceOptimizer {
       entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);const dx=cameraPosition.x-center.x,dz=cameraPosition.z-center.z;entry.low.setEulerAngles(90,Math.atan2(dx,dz)*180/Math.PI,0);
       const distance=center.distance(cameraPosition),selected=this.model.selectedId===id;
       const level=selected||distance<this.lodDistances[0]?0:distance<this.lodDistances[1]?1:2;
-      if(level===entry.level)continue;
-      for(const component of entry.renderComponents)component.enabled=level===0;
-      entry.medium.enabled=level===1;entry.low.enabled=level===2;entry.level=level;
+      const visible=entry.node.enabled;
+      for(const component of entry.renderComponents)component.enabled=visible&&level===0;
+      entry.medium.enabled=visible&&level===1;entry.low.enabled=visible&&level===2;entry.level=level;
     }
   }
   buildRootChunks() {
@@ -129,7 +129,7 @@ export class PerformanceOptimizer {
         for(const name of ['high','medium','low'])for(const mi of chunk.sets[name].meshes)mi.visible=name===level;
       }
     }
-    this.worldTools.updateBillboards(cameraPosition);
+    const last=this.lastBillboardPosition;if(!last||last.distance(cameraPosition)>.35){this.worldTools.updateBillboards(cameraPosition);this.lastBillboardPosition=cameraPosition.clone();}
   }
   estimateTriangles() {
     let total=0;
