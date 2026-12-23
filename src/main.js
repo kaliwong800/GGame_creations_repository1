@@ -45,4 +45,59 @@ document.addEventListener('visibilitychange',()=>{viewport.setActive(!document.h
 boot();
 const workspace=$('#creatorView');
 document.querySelectorAll('[data-dock]').forEach(button=>button.addEventListener('click',()=>{const dock=button.dataset.dock,open=workspace.classList.contains('show-'+dock);workspace.classList.remove('show-outliner','show-inspector');document.querySelectorAll('[data-dock]').forEach(item=>item.setAttribute('aria-expanded','false'));if(!open){workspace.classList.add('show-'+dock);button.setAttribute('aria-expanded','true');}}));
-document.querySelectorAll('[data-shelf]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-shelf]').forEach(item=>item.classList.toggle('active',item===button));$('#mobileShelfBody').textContent=button.dataset.shelf==='assets'?'CONTENT BROWSER · NOT CONNECTED YET — GLB import is available from the Outliner.':'BLUEPRINT NODE GRAPH · NOT IMPLEMENTED — visual scripting and runtime compilation are not available in this build.';}));
+let shelfCategory='all',shelfSearch='';
+const shelfAssets=[
+ {kind:'box',label:'Cube',category:'geometry',detail:'Editable primitive'},
+ {kind:'sphere',label:'Sphere',category:'geometry',detail:'Editable primitive'},
+ {kind:'cylinder',label:'Cylinder',category:'geometry',detail:'Editable primitive'},
+ {kind:'capsule',label:'Capsule',category:'geometry',detail:'Editable primitive'},
+ {kind:'cone',label:'Cone',category:'geometry',detail:'Editable primitive'},
+ {kind:'plane',label:'Plane',category:'geometry',detail:'Editable primitive'},
+ {kind:'terrain',label:'Terrain',category:'world',detail:'Sculptable heightfield'},
+ {kind:'tree',label:'Tree Scatter',category:'nature',detail:'Instanced foliage batch'},
+ {kind:'grass',label:'Grass Scatter',category:'nature',detail:'Instanced ground cover'},
+ {kind:'rock',label:'Rock Scatter',category:'nature',detail:'Instanced rock batch'},
+ {kind:'light',label:'Omni Light',category:'lighting',detail:'Point light actor'},
+ {kind:'model',label:'Import GLB',category:'models',detail:'Bring in a 3D model'}
+];
+function addFoliageAsset(type){
+ const count=type==='tree'?120:type==='rock'?70:220,instances=[];
+ for(let i=0;i<count;i++){
+  const angle=i*2.399963229728653,rad=2.5+Math.sqrt((i+1)/count)*17;
+  const scale=type==='tree'?.75+(i%7)*.09:type==='rock'?.35+(i%5)*.13:.55+(i%6)*.12;
+  instances.push({position:[Math.cos(angle)*rad,0,Math.sin(angle)*rad],scale,rotation:(i*0.61803398875)%6.28318530718,normal:[0,1,0]});
+ }
+ model.add({name:type[0].toUpperCase()+type.slice(1)+' Scatter',kind:'foliage',position:[0,0,0],foliageData:{type,revision:1,instances}});
+ status(type.toUpperCase()+' SCATTER ADDED · '+count+' INSTANCES');
+}
+function createShelfAsset(kind){
+ if(kind==='model'){$('#importModel').click();return;}
+ if(kind==='terrain'){if(!viewport.worldBuilderTools)return status('ENGINE STARTING');viewport.worldBuilderTools.createTerrain();return;}
+ if(['tree','grass','rock'].includes(kind)){addFoliageAsset(kind);return;}
+ create(kind);
+ status(kind.toUpperCase()+' ADDED TO SCENE');
+}
+function renderAssetShelf(){
+ const body=$('#mobileShelfBody');body.replaceChildren();
+ const toolbar=document.createElement('div');toolbar.className='asset-shelf-toolbar';
+ const search=document.createElement('input');search.type='search';search.placeholder='Search content…';search.value=shelfSearch;search.setAttribute('aria-label','Search content');search.addEventListener('input',()=>{shelfSearch=search.value;renderAssetShelf();const next=body.querySelector('input[type=search]');next?.focus();next?.setSelectionRange(shelfSearch.length,shelfSearch.length);});
+ toolbar.append(search);body.append(toolbar);
+ const categories=[['all','ALL'],['geometry','GEOMETRY'],['world','WORLD'],['nature','NATURE'],['lighting','LIGHTING'],['models','MODELS']];
+ const filters=document.createElement('div');filters.className='asset-category-row';
+ for(const [key,label] of categories){const b=document.createElement('button');b.type='button';b.className='asset-category'+(shelfCategory===key?' active':'');b.textContent=label;b.addEventListener('click',()=>{shelfCategory=key;renderAssetShelf();});filters.append(b);}body.append(filters);
+ const grid=document.createElement('div');grid.className='asset-card-grid';
+ const visible=shelfAssets.filter(item=>(shelfCategory==='all'||item.category===shelfCategory)&&(item.label+' '+item.detail).toLowerCase().includes(shelfSearch.toLowerCase()));
+ for(const item of visible){const b=document.createElement('button');b.type='button';b.className='asset-card';const glyph=document.createElement('span');glyph.className='asset-card-glyph';glyph.textContent=({box:'▣',sphere:'◉',cylinder:'▤',capsule:'⬭',cone:'△',plane:'▱',terrain:'⌁',tree:'♣',grass:'⁙',rock:'◆',light:'☼',model:'⬡'})[item.kind]||'◇';const title=document.createElement('strong');title.textContent=item.label;const detail=document.createElement('small');detail.textContent=item.detail;b.append(glyph,title,detail);b.addEventListener('click',()=>createShelfAsset(item.kind));grid.append(b);}
+ body.append(grid);
+ if(!visible.length){const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='No matching assets.';body.append(empty);}
+ const footer=document.createElement('div');footer.className='asset-shelf-footer';footer.textContent='LOCAL CONTENT LIBRARY · '+visible.length+' ITEMS · GLB IMPORT LIMIT 50 MB';body.append(footer);
+}
+function renderBlueprintShelf(){
+ const body=$('#mobileShelfBody');body.replaceChildren();
+ const heading=document.createElement('div');heading.className='blueprint-heading';heading.textContent='MOBILE BLUEPRINTS · VISUAL SCRIPTING';body.append(heading);
+ const note=document.createElement('p');note.className='blueprint-note';note.textContent='The visual graph and runtime execution are being connected as a separate engine feature. This panel will not claim a graph is compiled until the game runtime can execute it.';body.append(note);
+ const link=document.createElement('button');link.type='button';link.className='asset-category active';link.textContent='OPEN GAME SYNC STATUS';link.addEventListener('click',()=>syncToGame(true));body.append(link);
+ const statusLine=document.createElement('div');statusLine.className='world-tool-status';statusLine.textContent='NEXT ENGINE MODULE · EVENT NODES / FLOW LINKS / RUNTIME INTERPRETER';body.append(statusLine);
+}
+document.querySelectorAll('[data-shelf]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-shelf]').forEach(item=>item.classList.toggle('active',item===button));if(button.dataset.shelf==='assets')renderAssetShelf();else renderBlueprintShelf();}));
+renderAssetShelf();
