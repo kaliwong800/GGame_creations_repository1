@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: gore-island-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -105,6 +105,7 @@ jobs:
           sed -n '/<script type="module">/,/<\/script>/p' preview/index.html | sed '1d;$d' > /tmp/preview-inline.mjs
           node --check /tmp/preview-inline.mjs
           npm test
+          printf '{"commit":"%s","run_id":"%s","run_number":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" > public/build-info.json
           npm run build
           grep -q '<title>gore_island Studio</title>' dist/index.html
           grep -q 'mobileShelfBody' dist/assets/*.js
@@ -131,6 +132,7 @@ jobs:
           test -s site/preview/world-builder-tools.js
           test -s site/preview/performance-optimizer.js
           test -s site/index.html
+          test -s site/build-info.json
           test -s site/game/index.html
 
       - name: Configure GitHub Pages
