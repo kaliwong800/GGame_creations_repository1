@@ -174,7 +174,7 @@ export class MapRenderer{
     const node=this.viewport.nodes.get(entity.id);if(!node)continue;
     if(entity.kind==='foliage'){
      if(!this.layerState.foliage)continue;
-     const instances=entity.foliageData?.instances||[];for(let i=0;i<instances.length;i+=Math.max(1,Math.ceil(instances.length/700))){const item=instances[i],p=node.getPosition().clone().add(new this.viewport.pc.Vec3(item.position[0],0,item.position[1]??item.position[2]??0)),q=this.project(p);c.beginPath();c.arc(q.x,q.y,1.6,0,Math.PI*2);c.fillStyle='#5b9a58';c.fill();}continue;
+     const instances=entity.foliageData?.instances||[];for(let i=0;i<instances.length;i+=Math.max(1,Math.ceil(instances.length/700))){const item=instances[i],root=node.getPosition(),p={x:root.x+(item.position?.[0]||0),y:root.y+(item.position?.[1]||0),z:root.z+(item.position?.[2]||0)},q=this.project(p);c.beginPath();c.arc(q.x,q.y,1.6,0,Math.PI*2);c.fillStyle='#5b9a58';c.fill();}continue;
     }
     if(entity.kind!=='group'&&this.layerState.structures)this.drawFootprint(c,entity,node);
     const p=this.project(node.getPosition());if(p.x<0||p.y<0||p.x>w||p.y>h)continue;
