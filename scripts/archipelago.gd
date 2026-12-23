@@ -1248,7 +1248,7 @@ func _creator_import_glb(data_url: String, node_name: String) -> Node3D:
 	if error != OK:
 		push_warning("Creator Studio GLB import failed: %s" % error_string(error))
 		return null
-	var imported := document.generate_scene(state)
+	var imported := document.generate_scene(state) as Node3D
 	if imported == null:
 		return null
 	imported.name = node_name.validate_node_name()
