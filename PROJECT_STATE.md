@@ -38,10 +38,15 @@
 4. Confirm the exact successful Actions run and verify both live URLs before reporting completion.
 5. Report each requested feature as implemented, incomplete or unverified; do not blur those states.
 
-## 2026-12-23 UI pass
+
+## 2026-12-23 UI pass — verified
 - Additive Dark Emerald Frutiger Aero / Y2K theme applied to Creator Studio.
 - Mobile navigation adds collapsible Outliner and Inspector overlays plus a Content / Blueprints bottom shelf.
 - The Content Browser and Blueprint graph are labeled as not connected / not implemented; no fake functionality is exposed.
 - PlayCanvas editor core, existing scene state, mascots, map and first-person view are preserved.
 - Actual engine stack is PlayCanvas/Vite for the Creator Studio and Godot 4.4.1 for the separate game. Unreal/Lumen/Blueprint/APK features remain future architecture work.
-- Previous branch head `fd9f577e18b97a909143e85ea5769d3b28bfa5a8` had successful web deploy and Godot validation runs: #51094648407 and #51094648428. New UI revision requires fresh CI and preview verification.
+- Web build/deploy #51271556848 succeeded for code commit `82d1a1cc62a50700fb499b3459c12ac50fc08bef`; 16/16 tests passed, syntax checks passed, Vite production build passed, Godot import/startup and web export passed, Pages deployment reported success.
+- Godot validation #51271454550 succeeded on `e490a634f439aa755850a1eb22883720193a54df`.
+- Published Creator Studio: https://kaliwong800.github.io/GGame_creations_repository1/
+- Published playable world: https://kaliwong800.github.io/GGame_creations_repository1/game/
+- Vite still warns the PlayCanvas bundle exceeds 500 kB (about 1.25 MB minified); optimization and physical Android performance testing remain open.
