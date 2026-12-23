@@ -31,8 +31,12 @@ func _ready() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
-	# Spawn outside the farmhouse porch, facing the actual farm entrance and island landscape.
-	player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
+	# Use a map-selected drop point when one exists; otherwise start at the farmhouse.
+	var selected_spawn = _creator_read_player_spawn()
+	if selected_spawn is Vector3:
+		player.position = selected_spawn + Vector3(0, 1.7, 0)
+	else:
+		player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
 	add_child(player)
 
 func environment_setup() -> void:
@@ -91,6 +95,23 @@ func _creator_read_world_lighting() -> Dictionary:
 		if parsed.has(key):
 			defaults[key] = parsed[key]
 	return defaults
+
+
+func _creator_read_player_spawn() -> Variant:
+	if not OS.has_feature("web"):
+		return null
+	var storage := JavaScriptBridge.get_interface("localStorage")
+	if storage == null:
+		return null
+	var raw = storage.getItem("gore_island_last_waypoint_v1")
+	if typeof(raw) != TYPE_STRING or raw.is_empty():
+		return null
+	var parsed = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return null
+	if not parsed.has("x") or not parsed.has("z"):
+		return null
+	return Vector3(float(parsed.get("x", 0.0)), float(parsed.get("y", 0.0)), float(parsed.get("z", 0.0)))
 
 func archipelago() -> void:
 	var water := MeshInstance3D.new()
@@ -682,7 +703,7 @@ func crash_marsh() -> void:
 	reeds.material_override = _foliage_material(Color(0.34, 0.39, 0.20), 0.24)
 	reeds.position = MARSH
 	reeds.visibility_range_end = 95.0
-	world_root.world_root.add_child(reeds)
+	world_root.add_child(reeds)
 	# Stylized broken fuselage and separated wings at the infection source.
 	aircraft_wreck(MARSH + Vector3(5, 1.4, -8))
 	var rng := RandomNumberGenerator.new()
