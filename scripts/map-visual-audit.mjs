@@ -22,7 +22,7 @@ const checks=[
  ['persistent Creator and Map PlayCanvas canvas',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}],
  ['First-Person separate Godot runtime is tracked as an integration gap',()=>{assert.ok(html.includes('<iframe id="playableIslandFrame"'));assert.ok(main.includes('frame.src=runtimeUrl.href'));assert.ok(main.includes('syncToGame(true)'));}]
 ];
-checks.push(['first-person runtime loads even if Creator sync fails',()=>{assert.match(main,/if\(view==='inspect'\)\{try\{syncToGame\(true\);\}catch\(error\)/);assert.match(main,/new URL\(frame\.dataset\.src,document\.baseURI\)/);assert.match(main,/frame\.addEventListener\('load'/);assert.ok(html.includes('playableIslandFrame'));}]);
+checks.push(['first-person runtime loads even if Creator sync fails',()=>{assert.match(main,/if\(view==='inspect'\)\{try\{syncToGame\(true\);\}catch\(error\)/);assert.match(main,/new URL\(frame\.dataset\.src,document\.baseURI\)/);assert.match(main,/frame\.addEventListener\('load'/);assert.match(main,/attempts\+\+<80/);assert.match(main,/GODOT WEB RUNTIME · CANVAS READY/);assert.match(main,/GODOT CANVAS NOT READY AFTER 20 SECONDS/);assert.ok(html.includes('playableIslandFrame'));}]);
 const lookChecks=[
  ['sage shell palette',()=>{assert.ok(aero.includes('#8A9A86'));assert.ok(aero.includes('#A3B19B'));assert.ok(aero.includes('--aero-ink:#1A261C'));}],
  ['emerald selected glass states',()=>{assert.ok(aero.includes('rgba(152,235,185,.55)'));assert.ok(aero.includes('rgba(232,255,239'));}],
