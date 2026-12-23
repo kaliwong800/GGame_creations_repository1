@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js');
+const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd');
 const checks=[
+ ['mobile foliage shadow budget',()=>{assert.ok(world.includes('instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF'));assert.ok(world.includes('sun.shadow_enabled = quality == "high" and not OS.has_feature("web")'));}],
+ ['distant horde physics sleep',()=>assert.match(zombie,/Distant horde members sleep instead of running physics/)],
  ['visible map authoring tools',()=>assert.match(html,/data-map-tool="waypoint"[\s\S]*data-map-tool="select"[\s\S]*data-map-tool="zone"[\s\S]*data-map-tool="biome"/)],
  ['independent map layer toggles',()=>{for(const k of ['grid','contours','heatmap','structures','foliage','water','navmesh','waypoints','zones','biomes'])assert.match(html,new RegExp('data-map-layer="'+k+'"'));}],
  ['island draw receives its viewport bounds',()=>{assert.match(map,/drawIsland\(c,island,w,h\)/);assert.match(map,/drawIsland\(c,\{\.\.\.central[\s\S]*?,w,h\)/);}],
