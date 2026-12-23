@@ -1,8 +1,8 @@
 // First-person Godot runtime is loaded independently of Creator scene-sync success.
 import{SceneDocument}from'./document.js';import{buildCreatorScenePayload}from'./game-sync.js';import{ProjectStore}from'./store.js';import{EngineViewport}from'./viewport.js';import{EngineBridge}from'./EngineBridge.js';import{ViewportManager}from'./ViewportManager.js';import{MapRenderer}from'./MapRenderer.js';import{mountAeroOrnaments}from'./UIComponents.js';import'./style.css';import{mountMascotTag}from'./mascots.js';
-const $=s=>document.querySelector(s);mountMascotTag($('#mascotArena'));mountAeroOrnaments();const model=new SceneDocument(),store=new ProjectStore(),viewport=new EngineViewport($('#viewport'),model),engineBridge=new EngineBridge(model,viewport);let dirty=false,saveTimer=0,map,viewportManager,mapRenderer,activeView='creator';const collapsed=new Set();
+const $=s=>document.querySelector(s);mountMascotTag($('#mascotArena'));mountAeroOrnaments();const model=new SceneDocument(),store=new ProjectStore(),viewport=new EngineViewport($('#viewport'),model),engineBridge=new EngineBridge(model,viewport);let dirty=false,saveTimer=0,map,viewportManager,mapRenderer,activeView='creator',publishedBuildCommit='',runtimeWatchdog=0,runtimePoll=0;const collapsed=new Set();
 function status(message,state='ready'){$('#saveState').textContent=message;$('#saveState').dataset.state=state;}
-const buildStamp=$('#buildStamp');if(buildStamp)fetch('./build-info.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(info=>{if(!info?.commit)return;buildStamp.textContent='BUILD #'+info.run_number+' · '+info.commit.slice(0,8);buildStamp.title='Published commit '+info.commit+' · GitHub Actions run '+info.run_id;}).catch(()=>{if(buildStamp)buildStamp.textContent='BUILD ID UNAVAILABLE';});
+const buildStamp=$('#buildStamp');if(buildStamp)fetch('./build-info.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(info=>{if(!info?.commit)return;publishedBuildCommit=String(info.commit);buildStamp.textContent='BUILD #'+info.run_number+' · '+info.commit.slice(0,8);buildStamp.title='Published commit '+info.commit+' · GitHub Actions run '+info.run_id;}).catch(()=>{if(buildStamp)buildStamp.textContent='BUILD ID UNAVAILABLE';});
 model.subscribe(()=>{if(document.querySelector('[data-shelf=materials]')?.classList.contains('active'))renderMaterialShelf();if(document.querySelector('[data-shelf=physics]')?.classList.contains('active'))renderPhysicsShelf();});
 function renderHierarchy(){const root=$('#hierarchy');root.replaceChildren();$('#entityCount').textContent=String(model.entities.length);const children=id=>model.entities.filter(x=>(x.parentId||null)===(id||null));const draw=(parent,depth=0)=>{for(const entity of children(parent)){const row=document.createElement('div');row.className='hierarchy-row';row.style.setProperty('--depth',depth);const b=document.createElement('button');b.className='hierarchy-item'+(entity.id===model.selectedId?' selected':'');b.type='button';b.draggable=true;b.title='Select actor · drag onto another actor to nest';const glyph=document.createElement('span');glyph.className='tree-glyph';glyph.textContent=entity.kind==='group'?'▣':'◇';const name=document.createElement('span');name.className='tree-name';name.textContent=entity.name;const kind=document.createElement('small');kind.textContent=entity.kind.toUpperCase();b.append(glyph,name,kind);b.addEventListener('click',()=>model.select(entity.id));b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',entity.id);e.dataTransfer.effectAllowed='move';});b.addEventListener('dragover',e=>{e.preventDefault();b.classList.add('drop-target');});b.addEventListener('dragleave',()=>b.classList.remove('drop-target'));b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('drop-target');const moving=e.dataTransfer.getData('text/plain');if(moving&&!viewport.setParent(moving,entity.id))status('INVALID PARENT · CYCLE BLOCKED','error');});row.append(b);if(entity.kind==='group'){const t=document.createElement('button');t.className='tree-toggle';t.type='button';t.textContent=collapsed.has(entity.id)?'+':'−';t.addEventListener('click',()=>{collapsed.has(entity.id)?collapsed.delete(entity.id):collapsed.add(entity.id);renderHierarchy();});row.append(t);}root.append(row);if(!collapsed.has(entity.id))draw(entity.id,depth+1);}};draw(null);root.ondragover=e=>e.preventDefault();root.ondrop=e=>{if(e.target===root){const id=e.dataTransfer.getData('text/plain');if(id)viewport.setParent(id,null);}};$('#undo').disabled=model.historyIndex<=0;$('#redo').disabled=model.historyIndex>=model.history.length-1;renderAlignTargets();}
 function renderAlignTargets(){const select=$('#alignTarget');if(!select)return;const previous=select.value;select.replaceChildren(new Option('CHOOSE TARGET',''));for(const item of model.entities){if(item.id===model.selectedId||['terrain','foliage','light','camera'].includes(item.kind))continue;select.append(new Option(item.name+' · '+item.kind.toUpperCase(),item.id));}if([...select.options].some(option=>option.value===previous))select.value=previous;}
@@ -42,6 +42,7 @@ $('#entityStatic').addEventListener('change',e=>{if(model.selectedId)model.updat
 $('#syncGame').addEventListener('click',()=>syncToGame(true));$('#exportProject').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(model.serialize(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gore_island-project.json';a.click();URL.revokeObjectURL(url);});$('#importProject').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const p=JSON.parse(await f.text());if(!['GoreIslandProject','IslandfallCreatorProject'].includes(p.format)||p.version!==1)throw new Error('Unsupported project format.');model.replace(p.entities);status('PROJECT IMPORTED');}catch(err){alert('Import failed: '+err.message);}e.target.value='';});
 function switchView(view){
  if(!['creator','map','inspect'].includes(view))return;
+ const previousView=activeView;
  activeView=view;
  $('#creatorView').hidden=view!=='creator';
  $('#mapView').hidden=view!=='map';
@@ -58,11 +59,13 @@ function switchView(view){
   const host=$('#inspectGameHost');
   if(host&&frame.parentElement!==host)host.append(frame);
   const runtimeLabel=$('.inspect-runtime-label');
-  if(!frame.dataset.runtimeState||frame.dataset.runtimeState==='failed'){
-   frame.dataset.runtimeState='loading';
-   let attempt=0,finished=false,watchdog=0,poll=0;
+  if(previousView!=='inspect'){
+   clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);
+   frame.dataset.runtimeState='loading';frame.dataset.loaded='false';
+   let attempt=0,finished=false;
+   const runtimePath=publishedBuildCommit?'./game/builds/'+publishedBuildCommit+'/index.html':frame.dataset.src;
    const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
-   const cleanup=()=>{clearTimeout(watchdog);clearTimeout(poll);};
+   const cleanup=()=>{clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);};
    const retry=reason=>{
     if(finished)return;
     cleanup();
@@ -70,10 +73,10 @@ function switchView(view){
      attempt++;
      frame.dataset.runtimeState='loading';
      if(runtimeLabel)runtimeLabel.textContent='RETRYING GODOT WEB RUNTIME · '+attempt+'/2';
-     const url=new URL(frame.dataset.src,document.baseURI);
+     const url=new URL(runtimePath,document.baseURI);
      url.searchParams.set('build',buildStamp?.textContent||'latest');
      url.searchParams.set('attempt',String(attempt));
-     watchdog=setTimeout(()=>{if(frame.dataset.runtimeState==='loading')retry('startup timeout');},30000);
+     runtimeWatchdog=setTimeout(()=>{if(frame.dataset.runtimeState==='loading')retry('startup timeout');},30000);
      frame.src=url.href;
     }else{
      frame.dataset.runtimeState='failed';
@@ -94,13 +97,13 @@ function switchView(view){
       status('FIRST-PERSON GRAPHICS CONTEXT READY');return;
      }
     }catch(error){console.warn('First-Person runtime inspection failed',error);}
-    poll=setTimeout(inspectRuntime,250);
+    runtimePoll=setTimeout(inspectRuntime,250);
    };
    frame.onload=()=>{if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING GRAPHICS';inspectRuntime();};
    frame.onerror=()=>retry('iframe load error');
-   const url=new URL(frame.dataset.src,document.baseURI);
+   const url=new URL(runtimePath,document.baseURI);
    url.searchParams.set('build',buildStamp?.textContent||'latest');
-   watchdog=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
+   runtimeWatchdog=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
    frame.src=url.href;
   }else if(frame.dataset.runtimeState==='ready'){
    try{frame.contentWindow?.dispatchEvent(new Event('resize'));}catch(error){console.warn('First-Person resize signal failed',error);}

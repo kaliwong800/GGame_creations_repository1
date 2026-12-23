@@ -92,6 +92,11 @@ try {
   const frame = page.frameLocator('#playableIslandFrame');
   const canvas = frame.locator('canvas');
   await canvas.waitFor({ state: 'visible', timeout: 60000 });
+  const expectedBuild = await page.evaluate(async () => (await (await fetch('./build-info.json', { cache: 'no-store' })).json()).commit);
+  await page.waitForFunction(commit => {
+    const iframe = document.querySelector('#playableIslandFrame');
+    return !!iframe?.src && iframe.src.includes('/game/builds/' + commit + '/index.html');
+  }, expectedBuild, { timeout: 10000 });
   await page.waitForFunction(() => {
     const iframe = document.querySelector('#playableIslandFrame');
     const gameCanvas = iframe?.contentDocument?.querySelector('canvas');

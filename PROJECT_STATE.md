@@ -76,3 +76,11 @@ First-person integration verification: Actions run #51273223824 succeeded and pu
 - Distant zombies stop moving beyond 60m.
 - 60 FPS is a target, not a guarantee across unknown mobile devices. These changes reduce rendering/simulation work but require device profiling for measured FPS claims.
 - The world remains instantiated at startup; visibility/frustum culling reduces what is drawn, but this is not yet asynchronous asset streaming.
+
+
+## 2026-12-23 — First-Person runtime pinning and scene refresh
+- The embedded First-Person view now loads the genuine Godot 4.4.1 Web export from the same GitHub Pages deployment, using a commit-addressed snapshot at `/game/builds/<commit>/` rather than a stale or separately simulated viewport.
+- The Pages workflow publishes the same exact Godot export both at the stable direct-play URL `/game/` and at the immutable build snapshot path; the Creator Studio reads its deployed `build-info.json` commit and embeds that matching snapshot.
+- Leaving First-Person and returning to it re-syncs the current supported Creator scene payload and reloads the matching Godot snapshot, so edits made in Creator are applied on the next entry instead of leaving an old runtime scene alive.
+- Browser smoke coverage verifies the iframe URL is pinned to the deployed commit and samples the composited Godot canvas for visible world pixels, not merely a non-black WebGL context.
+- This update is isolated on `build-26-improvements`; protected Build #26 remains untouched. Awaiting CI and live deployment verification before declaring the replacement complete.
