@@ -23,3 +23,6 @@ The current improvement pass adds two green mascots that play tag inside a clipp
 - Playable world: https://kaliwong800.github.io/GGame_creations_repository1/game/
 
 Only treat these URLs as updated after the exact Build #26 improvement workflow completes successfully and the live content is verified.
+
+## 2026-12-23 editor UI update
+The Creator Studio now has a Dark Emerald Frutiger Aero / Y2K visual layer and mobile Outliner/Inspector drawers with a bottom Content / Blueprints shelf. The shelf accurately marks its asset catalog and visual scripting graph as not yet implemented. The PlayCanvas editor and Godot runtime remain separate; this does not add Unreal 5 rendering, a Blueprint compiler or an APK build pipeline.

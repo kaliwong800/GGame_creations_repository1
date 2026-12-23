@@ -41,3 +41,11 @@
 
 ## Verification gate
 No improvement is considered complete until the branch CI passes, both published URLs resolve to the new deployment, and the actual preview is visually checked. CI success alone does not establish mobile FPS or final AAA visual quality.
+
+## 2026-12-23 audit update — Dark Emerald UI pass
+- Confirmed current source stack: Vite 7 + PlayCanvas 2.25.0 for Creator Studio; Godot 4.4.1 for the separate game runtime.
+- Confirmed branch head before this pass: `fd9f577e18b97a909143e85ea5769d3b28bfa5a8`, descendant of canonical Build #26.
+- Existing creator features were retained. Mobile Outliner/Inspector drawers and Content/Blueprints bottom shelf are UI navigation only; the content catalog and visual scripting graph are explicitly marked unimplemented.
+- Dark Emerald Frutiger Aero/Y2K styling is an additive stylesheet layer. The existing PlayCanvas scene/selection/transform code is not replaced.
+- No Unreal 5, Lumen, mobile Vulkan renderer, executable Blueprint graph compiler, connected Godot/PlayCanvas scene bridge, or Android APK packager is delivered by this UI pass. These require separately designed and tested runtime/export work.
+- Verification at the prior head: web build/deploy run #51094648407 and Godot validation run #51094648428 passed. The new revision still requires both workflows and a live-page check.

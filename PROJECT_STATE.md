@@ -37,3 +37,11 @@
 3. Run Godot headless import/startup, JavaScript syntax checks, automated tests and production builds.
 4. Confirm the exact successful Actions run and verify both live URLs before reporting completion.
 5. Report each requested feature as implemented, incomplete or unverified; do not blur those states.
+
+## 2026-12-23 UI pass
+- Additive Dark Emerald Frutiger Aero / Y2K theme applied to Creator Studio.
+- Mobile navigation adds collapsible Outliner and Inspector overlays plus a Content / Blueprints bottom shelf.
+- The Content Browser and Blueprint graph are labeled as not connected / not implemented; no fake functionality is exposed.
+- PlayCanvas editor core, existing scene state, mascots, map and first-person view are preserved.
+- Actual engine stack is PlayCanvas/Vite for the Creator Studio and Godot 4.4.1 for the separate game. Unreal/Lumen/Blueprint/APK features remain future architecture work.
+- Previous branch head `fd9f577e18b97a909143e85ea5769d3b28bfa5a8` had successful web deploy and Godot validation runs: #51094648407 and #51094648428. New UI revision requires fresh CI and preview verification.
