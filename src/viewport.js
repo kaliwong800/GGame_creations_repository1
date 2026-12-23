@@ -41,7 +41,7 @@ export class EngineViewport {
   if(data.kind==='model'&&data.modelData)this.loadModel(data,node);
   return node;
 }
- loadModel(data,node){if(this.modelLoads.has(data.id))return;this.modelLoads.add(data.id);try{const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));this.app.assets.loadFromUrl(url,'container',(error,asset)=>{URL.revokeObjectURL(url);if(error||!asset?.resource){console.error('GLB import failed',error);return;}if(!this.nodes.has(data.id))return;const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync();});}catch(error){this.modelLoads.delete(data.id);console.error('GLB import failed',error);}}
+ loadModel(data,node){if(this.modelLoads.has(data.id))return;this.modelLoads.add(data.id);try{const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));this.app.assets.loadFromUrl(url,'container',(error,asset)=>{URL.revokeObjectURL(url);if(error||!asset?.resource){console.error('GLB import failed',error);return;}if(!this.nodes.has(data.id))return;const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);});}catch(error){this.modelLoads.delete(data.id);console.error('GLB import failed',error);}}
  sync(){
   if(!this.app)return;
   const live=new Set(this.model.entities.map(x=>x.id));
