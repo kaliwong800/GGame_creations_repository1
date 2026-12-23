@@ -45,7 +45,9 @@ func environment_setup() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color(0.58, 0.59, 0.43)
-	e.fog_density = 0.0008
+	e.fog_density = 0.0015
+	e.fog_depth_begin = 52.0
+	e.fog_depth_end = 145.0
 	# Keep the Compatibility renderer lean; rely on authored geometry and material detail.
 	e.ssao_enabled = false
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -305,7 +307,7 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 		frame_node.position = Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
 		frame_node.multimesh = frame_mm
 		frame_node.material_override = frame_material
-		frame_node.visibility_range_end = 235.0
+		frame_node.visibility_range_end = 135.0
 		world_root.add_child(frame_node)
 	var pane_mesh := BoxMesh.new()
 	pane_mesh.size = Vector3(1.15, 1.65, 0.075)
@@ -328,7 +330,7 @@ func city(origin: Vector3, grid: int, spacing: float, radius: float, seed_value:
 		pane_node.position = Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
 		pane_node.multimesh = multimesh
 		pane_node.material_override = glass
-		pane_node.visibility_range_end = 235.0
+		pane_node.visibility_range_end = 135.0
 		pane_node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		world_root.add_child(pane_node)
 
@@ -354,9 +356,9 @@ func _add_city_streets(origin: Vector3, grid: int, spacing: float, radius: float
 				continue
 			marking_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(3.0, 0.025, 0.11)), Vector3(along, 0.255, offset)))
 			marking_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.11, 0.025, 3.0)), Vector3(offset, 0.255, along)))
-	_add_city_batch("CityAsphaltRoads", road_transforms, _world_material(Color(0.075, 0.085, 0.087), 0.96, 0.32, 0.0), origin, radius * WORLD_SCALE + 55.0)
-	_add_city_batch("CityRaisedSidewalks", sidewalk_transforms, _world_material(Color(0.34, 0.35, 0.32), 0.94, 0.22, 0.0), origin, radius * WORLD_SCALE + 55.0)
-	_add_city_batch("CityLaneMarkings", marking_transforms, _world_material(Color(0.72, 0.68, 0.51), 0.88, 0.12, 0.0), origin, radius * WORLD_SCALE + 55.0)
+	_add_city_batch("CityAsphaltRoads", road_transforms, _world_material(Color(0.075, 0.085, 0.087), 0.96, 0.32, 0.0), origin, radius * WORLD_SCALE + 35.0)
+	_add_city_batch("CityRaisedSidewalks", sidewalk_transforms, _world_material(Color(0.34, 0.35, 0.32), 0.94, 0.22, 0.0), origin, radius * WORLD_SCALE + 35.0)
+	_add_city_batch("CityLaneMarkings", marking_transforms, _world_material(Color(0.72, 0.68, 0.51), 0.88, 0.12, 0.0), origin, radius * WORLD_SCALE + 35.0)
 
 func _add_city_batch(node_name: String, transforms: Array[Transform3D], material: Material, origin: Vector3, range_end: float) -> void:
 	if transforms.is_empty():
@@ -397,20 +399,20 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	visual.name = "PrimaryBuildingMass"
 	visual.mesh = _architectural_shell_mesh(size, variation)
 	visual.material_override = _world_material(shell_color, 0.42, 0.34, 0.24 + variation * 0.20)
-	visual.visibility_range_end = 320.0
+	visual.visibility_range_end = 105.0
 	body.add_child(visual)
 	# A broad podium and tapered crown create a stepped silhouette with rounded transitions.
 	var podium := MeshInstance3D.new()
 	podium.mesh = rounded_box_mesh(Vector3(size.x * 1.07, maxf(0.55, size.y * 0.075), size.z * 1.07), 0.28)
 	podium.position.y = -size.y * 0.44
 	podium.material_override = trim
-	podium.visibility_range_end = 190.0
+	podium.visibility_range_end = 125.0
 	body.add_child(podium)
 	var roof_volume := MeshInstance3D.new()
 	roof_volume.mesh = rounded_box_mesh(Vector3(size.x * 0.68, maxf(0.8, size.y * 0.10), size.z * 0.72), 0.32)
 	roof_volume.position.y = size.y * 0.49
 	roof_volume.material_override = trim
-	roof_volume.visibility_range_end = 190.0
+	roof_volume.visibility_range_end = 125.0
 	body.add_child(roof_volume)
 	var pier_mesh := rounded_box_mesh(Vector3(0.19, maxf(2.0, size.y * 0.82), 0.19), 0.07)
 	for sx in [-1.0, 1.0]:
@@ -419,13 +421,13 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 			pier.mesh = pier_mesh
 			pier.position = Vector3(sx * size.x * 0.43, 0.0, sz * size.z * 0.43)
 			pier.material_override = accent
-			pier.visibility_range_end = 190.0
+			pier.visibility_range_end = 125.0
 			body.add_child(pier)
 	var roof_rail := MeshInstance3D.new()
 	roof_rail.mesh = rounded_box_mesh(Vector3(size.x * 0.74, 0.16, size.z * 0.78), 0.07)
 	roof_rail.position.y = size.y * 0.5 + 0.08
 	roof_rail.material_override = accent
-	roof_rail.visibility_range_end = 190.0
+	roof_rail.visibility_range_end = 125.0
 	body.add_child(roof_rail)
 	var floor_band_mesh := rounded_box_mesh(Vector3(size.x * 1.025, 0.11, size.z * 1.025), 0.045)
 	for floor_index in range(1, maxi(1, int(size.y / 3.8))):
@@ -433,7 +435,7 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 		floor_band.mesh = floor_band_mesh
 		floor_band.position.y = -size.y * 0.5 + float(floor_index) * 3.8
 		floor_band.material_override = trim
-		floor_band.visibility_range_end = 180.0
+		floor_band.visibility_range_end = 120.0
 		body.add_child(floor_band)
 	if variation > 0.42 and size.y > 12.0:
 		var balcony_mesh := rounded_box_mesh(Vector3(size.x * 0.58, 0.18, 1.0), 0.07)
@@ -442,32 +444,32 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 			balcony.mesh = balcony_mesh
 			balcony.position = Vector3(0.0, -size.y * 0.5 + float(floor_index) * 7.6, size.z * 0.5 + 0.46)
 			balcony.material_override = trim
-			balcony.visibility_range_end = 150.0
+			balcony.visibility_range_end = 105.0
 			body.add_child(balcony)
 	# Recessed entrance surround, dark door, canopy and approach step at street level.
 	var door_frame := MeshInstance3D.new()
 	door_frame.mesh = rounded_box_mesh(Vector3(1.95, 3.15, 0.20), 0.12)
 	door_frame.position = Vector3(0.0, -size.y * 0.5 + 1.62, size.z * 0.5 + 0.08)
 	door_frame.material_override = trim
-	door_frame.visibility_range_end = 145.0
+	door_frame.visibility_range_end = 100.0
 	body.add_child(door_frame)
 	var door_panel := MeshInstance3D.new()
 	door_panel.mesh = rounded_box_mesh(Vector3(1.48, 2.72, 0.10), 0.10)
 	door_panel.position = Vector3(0.0, -size.y * 0.5 + 1.60, size.z * 0.5 + 0.19)
 	door_panel.material_override = _world_material(Color(0.07, 0.12, 0.13), 0.36, 0.24, 0.42)
-	door_panel.visibility_range_end = 145.0
+	door_panel.visibility_range_end = 100.0
 	body.add_child(door_panel)
 	var entrance_canopy := MeshInstance3D.new()
 	entrance_canopy.mesh = rounded_box_mesh(Vector3(2.65, 0.22, 1.25), 0.10)
 	entrance_canopy.position = Vector3(0.0, -size.y * 0.5 + 3.30, size.z * 0.5 + 0.58)
 	entrance_canopy.material_override = accent
-	entrance_canopy.visibility_range_end = 145.0
+	entrance_canopy.visibility_range_end = 100.0
 	body.add_child(entrance_canopy)
 	var step := MeshInstance3D.new()
 	step.mesh = rounded_box_mesh(Vector3(2.3, 0.22, 0.72), 0.09)
 	step.position = Vector3(0.0, -size.y * 0.5 + 0.12, size.z * 0.5 + 0.43)
 	step.material_override = trim
-	step.visibility_range_end = 145.0
+	step.visibility_range_end = 100.0
 	body.add_child(step)
 	var rooftop_mesh := rounded_box_mesh(Vector3(size.x * 0.22, maxf(0.55, size.y * 0.045), size.z * 0.20), 0.14)
 	var rooftop_mm := MultiMesh.new()
@@ -482,7 +484,7 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	rooftop.name = "RooftopMechanicalPlant"
 	rooftop.multimesh = rooftop_mm
 	rooftop.material_override = trim
-	rooftop.visibility_range_end = 145.0
+	rooftop.visibility_range_end = 100.0
 	body.add_child(rooftop)
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -649,7 +651,7 @@ func crash_marsh() -> void:
 	reeds.multimesh = reed_mm
 	reeds.material_override = _foliage_material(Color(0.34, 0.39, 0.20), 0.24)
 	reeds.position = MARSH
-	reeds.visibility_range_end = 130.0
+	reeds.visibility_range_end = 95.0
 	world_root.add_child(reeds)
 	# Stylized broken fuselage and separated wings at the infection source.
 	aircraft_wreck(MARSH + Vector3(5, 1.4, -8))
@@ -1022,13 +1024,13 @@ func dense_farm_forest() -> void:
 	for key in chunks:
 		var data: Dictionary = chunks[key]
 		var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
-		_add_foliage_multimesh("TreeTrunks", trunk_mesh, data["trunks"], bark, center, 0.0, 165.0)
-		_add_foliage_multimesh("TreeBranches", branch_mesh, data["branches"], bark, center, 0.0, 165.0)
-		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 115.0)
-		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 115.0, 260.0)
-		_add_foliage_multimesh("TreeDistantTrunks", trunk_mesh, data["far_trunks"], bark, center, 115.0, 260.0)
-		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 95.0)
-		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 42.0)
+		_add_foliage_multimesh("TreeTrunks", trunk_mesh, data["trunks"], bark, center, 0.0, 120.0)
+		_add_foliage_multimesh("TreeBranches", branch_mesh, data["branches"], bark, center, 0.0, 120.0)
+		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 85.0)
+		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 85.0, 145.0)
+		_add_foliage_multimesh("TreeDistantTrunks", trunk_mesh, data["far_trunks"], bark, center, 85.0, 145.0)
+		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 70.0)
+		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 32.0)
 
 
 func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, material: Material, chunk_center: Vector3, range_begin: float, range_end: float) -> void:
