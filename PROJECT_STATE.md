@@ -64,3 +64,6 @@
 
 ## First-person runtime integration — 2026-12-23
 The FIRST-PERSON tab is connected to the actual Godot 4.4.1 island web export at `./game/index.html`. The prior tab only moved the PlayCanvas editor canvas (default starter ground/cube) and was not the game runtime. The editor scene and playable game remain separate authoring/runtime systems, but the inspection tab now displays the playable runtime. Deployment assertions verify the iframe markup and target path in the generated Creator Studio HTML.
+
+
+First-person integration verification: Actions run #51273223824 succeeded and published the Creator Studio with the iframe target `./game/index.html`. The direct playable game export is deployed at `/game/`. Browser-viewer visual inspection of the external Pages URL remains unavailable; deployment and built-output assertions are confirmed.
