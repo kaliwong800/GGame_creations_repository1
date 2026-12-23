@@ -41,7 +41,7 @@ const lookChecks=[
  ['custom translucent glass scrollbars',()=>{assert.ok(aero.includes('scrollbar-color'));assert.ok(aero.includes('::-webkit-scrollbar-thumb'));}],
  ['build identity displayed in the header',()=>{assert.ok(html.includes('id="buildStamp"'));assert.ok(main.includes("fetch('./build-info.json'"));}],
  ['service worker refreshes app and Godot binary assets',()=>{assert.ok(sw.includes('gore-island-studio-v4'));assert.ok(sw.includes("cache:'no-store'"));assert.match(sw,/html\|js\|css\|json\|wasm\|pck/);}],
- ['deployment is serialized and stamped',()=>{assert.ok(workflow.includes('cancel-in-progress: false'));assert.ok(workflow.includes('GITHUB_SHA'));assert.ok(workflow.includes('build/site/build-info.json'));}],
+ ['deployment is serialized and stamped',()=>{assert.ok(workflow.includes('cancel-in-progress: false'));assert.ok(workflow.includes('GITHUB_SHA'));assert.ok(workflow.includes('site/build-info.json')&&workflow.includes('cp -a dist/. site/'));}],
  ['portrait and desktop glass treatment',()=>{assert.ok(aero.includes('@media(max-width:680px)'));assert.ok(aero.includes('backdrop-filter:blur(18px)'));}]
 ]
 let assertions=0;
