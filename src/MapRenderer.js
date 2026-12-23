@@ -10,7 +10,7 @@ const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 export class MapRenderer{
  constructor(canvas,viewport,model,callbacks={}){
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
-  this.active=false;this.lastDraw=0;this.zoom=80;this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.active=false;this.lastDraw=0;this.zoom=80;this.zoomTarget=80;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:true,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
   this.zones=read(ZONES_KEY,[]);this.biomes=read(BIOMES_KEY,[]);this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
@@ -18,7 +18,7 @@ export class MapRenderer{
   this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));this.draw();};
   this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
   canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',()=>this.drag=null);
-  canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=clamp(this.zoom*Math.exp(e.deltaY*.001),12,1200);viewport.setMapZoom(this.zoom);this.draw();},{passive:false});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoomTarget=clamp(this.zoomTarget*Math.exp(e.deltaY*.001),12,1200);},{passive:false});
   this.unsubscribe=model.subscribe(()=>this.draw());this.onMutated=()=>this.draw();window.addEventListener('scene:mutated',this.onMutated);
   this.bindTools();this.bindEntityCard();this.applyLayerState();
  }
@@ -43,7 +43,7 @@ export class MapRenderer{
   this.draw();
  }
  setActive(value){if(this.active===value)return;this.active=value;if(value)this.loop();else cancelAnimationFrame(this.frame);}
- loop(now=0){if(!this.active)return;if(now-this.lastDraw>66){this.draw();this.lastDraw=now;}this.frame=requestAnimationFrame(t=>this.loop(t));}
+ loop(now=0){if(!this.active)return;if(Math.abs(this.zoomTarget-this.zoom)>.05){this.zoom+=(this.zoomTarget-this.zoom)*.22;this.viewport.setMapZoom(this.zoom);}if(!this.drag&&(Math.abs(this.panVelocity.x)+Math.abs(this.panVelocity.z)>.002)){const p=this.viewport.mapCamera.getPosition();this.viewport.setMapCenter(p.x+this.panVelocity.x,p.z+this.panVelocity.z);this.panVelocity.x*=.88;this.panVelocity.z*=.88;}if(now-this.lastDraw>66){this.draw();this.lastDraw=now;}this.frame=requestAnimationFrame(t=>this.loop(t));}
  dpr(){return Math.min(devicePixelRatio||1,1.5);}
  worldAt(clientX,clientY){
   const r=this.canvas.getBoundingClientRect(),d=this.dpr(),camera=this.viewport.mapCamera;
@@ -64,19 +64,19 @@ export class MapRenderer{
   }
   return best;
  }
- down(e){this.canvas.setPointerCapture(e.pointerId);this.drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};}
+ down(e){this.canvas.setPointerCapture(e.pointerId);this.panVelocity={x:0,z:0};this.drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};}
  move(e){
   if(this.drag){
    const dx=e.clientX-this.drag.lx,dy=e.clientY-this.drag.ly;
    if(Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)>4)this.drag.moved=true;
-   if(this.drag.moved){const p=this.viewport.mapCamera.getPosition(),s=this.zoom/Math.max(1,this.canvas.clientHeight);this.viewport.setMapCenter(p.x-dx*s,p.z-dy*s);this.draw();}
+   if(this.drag.moved){const p=this.viewport.mapCamera.getPosition(),s=this.zoom/Math.max(1,this.canvas.clientHeight);this.viewport.setMapCenter(p.x-dx*s,p.z-dy*s);this.panVelocity={x:-dx*s*.8,z:-dy*s*.8};this.draw();}
    this.drag.lx=e.clientX;this.drag.ly=e.clientY;return;
   }
   const r=this.canvas.getBoundingClientRect(),entity=this.hitEntity(e.clientX-r.left,e.clientY-r.top);
   if(entity?.id!==this.hovered?.id){this.hovered=entity;if(entity)this.selected=entity;this.renderEntityCard(entity);}
  }
  up(e){
-  if(!this.drag)return;const moved=this.drag.moved;this.drag=null;if(moved)return;
+  if(!this.drag)return;const moved=this.drag.moved;this.drag=null;if(moved)return;this.panVelocity={x:0,z:0};
   const r=this.canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,entity=this.hitEntity(x,y),point=this.worldAt(e.clientX,e.clientY);
   if(entity&&this.tool!=='zone'&&this.tool!=='biome'){this.selected=entity;this.model.select(entity.id);this.renderEntityCard(entity);this.draw();return;}
   if(!point)return;
