@@ -148,7 +148,7 @@ export class PerformanceOptimizer {
   }
   removeEntity(id) {
     const entry=this.propLods.get(id);if(entry){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}
-    const entry=this.staticMembers.get(id);if(entry){for(const component of entry.components){try{component.batchGroupId=0;}catch{}}this.staticMembers.delete(id);}
+    const staticEntry=this.staticMembers.get(id);if(staticEntry){for(const component of staticEntry.components){try{component.batchGroupId=0;}catch{}}this.staticMembers.delete(id);}
   }
   update() {
     const cameraPosition=this.camera.getPosition().clone();
