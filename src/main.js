@@ -99,7 +99,17 @@ function switchView(view){
     }catch(error){console.warn('First-Person runtime inspection failed',error);}
     runtimePoll=setTimeout(inspectRuntime,250);
    };
-   frame.onload=()=>{if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING GRAPHICS';inspectRuntime();};
+   frame.onload=()=>{
+    if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING GRAPHICS';
+    try{
+     frame.contentWindow?.focus();
+     const canvas=frame.contentDocument?.querySelector('canvas');
+     if(canvas){canvas.setAttribute('tabindex','0');canvas.focus({preventScroll:true});}
+     frame.contentWindow?.dispatchEvent(new Event('resize'));
+     requestAnimationFrame(()=>frame.contentWindow?.dispatchEvent(new Event('resize')));
+    }catch(error){console.warn('Godot iframe activation failed',error);}
+    inspectRuntime();
+   };
    frame.onerror=()=>retry('iframe load error');
    const url=new URL(runtimePath,document.baseURI);
    url.searchParams.set('build',buildStamp?.textContent||'latest');
