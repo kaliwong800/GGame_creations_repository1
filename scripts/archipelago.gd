@@ -812,21 +812,21 @@ func _architectural_shell_mesh(size: Vector3, variation: float) -> ArrayMesh:
 		for corner in range(8):
 			var next := (corner + 1) % 8
 			surface.add_vertex(rings[ring][corner])
-			surface.add_vertex(rings[ring + 1][next])
 			surface.add_vertex(rings[ring + 1][corner])
-			surface.add_vertex(rings[ring][corner])
-			surface.add_vertex(rings[ring][next])
 			surface.add_vertex(rings[ring + 1][next])
+			surface.add_vertex(rings[ring][corner])
+			surface.add_vertex(rings[ring + 1][next])
+			surface.add_vertex(rings[ring][next])
 	var top_center := Vector3(offsets[3].x, size.y * 0.5, offsets[3].y)
 	var bottom_center := Vector3.ZERO
 	for corner in range(8):
 		var next := (corner + 1) % 8
 		surface.add_vertex(top_center)
-		surface.add_vertex(rings[3][corner])
 		surface.add_vertex(rings[3][next])
+		surface.add_vertex(rings[3][corner])
 		surface.add_vertex(bottom_center)
-		surface.add_vertex(rings[0][next])
 		surface.add_vertex(rings[0][corner])
+		surface.add_vertex(rings[0][next])
 	surface.generate_normals()
 	return surface.commit()
 
@@ -859,21 +859,21 @@ func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh
 		for i in range(8):
 			var next := (i + 1) % 8
 			surface.add_vertex(rings[ring_index][i])
-			surface.add_vertex(rings[ring_index + 1][next])
 			surface.add_vertex(rings[ring_index + 1][i])
-			surface.add_vertex(rings[ring_index][i])
-			surface.add_vertex(rings[ring_index][next])
 			surface.add_vertex(rings[ring_index + 1][next])
+			surface.add_vertex(rings[ring_index][i])
+			surface.add_vertex(rings[ring_index + 1][next])
+			surface.add_vertex(rings[ring_index][next])
 	var top_center := Vector3(0, half.y, 0)
 	var bottom_center := Vector3(0, -half.y, 0)
 	for i in range(8):
 		var next := (i + 1) % 8
 		surface.add_vertex(top_center)
-		surface.add_vertex(rings[3][i])
 		surface.add_vertex(rings[3][next])
+		surface.add_vertex(rings[3][i])
 		surface.add_vertex(bottom_center)
-		surface.add_vertex(rings[0][next])
 		surface.add_vertex(rings[0][i])
+		surface.add_vertex(rings[0][next])
 	surface.generate_normals()
 	return surface.commit()
 
