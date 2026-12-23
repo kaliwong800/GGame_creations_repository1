@@ -1137,6 +1137,14 @@ func apply_creator_scene() -> void:
 				"plane": visual.mesh = PlaneMesh.new()
 			var material := StandardMaterial3D.new()
 			material.albedo_color = Color.from_string(str(item.get("color", "#91ad82")), Color(0.57, 0.68, 0.51))
+			var surface: Dictionary = item.get("materialData", {})
+			material.roughness = clampf(float(surface.get("roughness", 0.72)), 0.0, 1.0)
+			material.metallic = clampf(float(surface.get("metallic", 0.0)), 0.0, 1.0)
+			var glow := clampf(float(surface.get("emission", 0.0)), 0.0, 2.0)
+			if glow > 0.0:
+				material.emission_enabled = true
+				material.emission = material.albedo_color
+				material.emission_energy_multiplier = glow
 			visual.material_override = material
 			node = Node3D.new()
 			node.add_child(visual)
