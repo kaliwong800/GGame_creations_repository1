@@ -2,6 +2,7 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? 'entity-' + Date.now() + '-' + Math.random().toString(16).slice(2);
 const kinds = ['box','sphere','cylinder','capsule','cone','plane','light','camera','group','model','terrain','foliage'];
 const vector = (value,fallback) => Array.isArray(value)&&value.length===3&&value.every(Number.isFinite)?value.map(Number):fallback;
+const normalizePhysicsData = value => {const data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};const bodyType=['none','static','rigid','area'].includes(data.bodyType)?data.bodyType:'static';const bit=value=>{const n=Math.floor(Number(value));return Number.isFinite(n)&&n>=1&&n<=128&&(n&(n-1))===0?n:1;};return {bodyType,mass:Math.max(.05,Math.min(1000,Number.isFinite(Number(data.mass))?Number(data.mass):1)),collision:data.collision!==false,layer:bit(data.layer),mask:bit(data.mask)};};
 const normalizeMaterialData = value => {const data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};return {roughness:Math.max(0,Math.min(1,Number.isFinite(Number(data.roughness))?Number(data.roughness):.72)),metallic:Math.max(0,Math.min(1,Number.isFinite(Number(data.metallic))?Number(data.metallic):0)),emission:Math.max(0,Math.min(2,Number.isFinite(Number(data.emission))?Number(data.emission):0))};};
 
 function normalizeTerrainData(value={}) {
@@ -39,7 +40,7 @@ export class SceneDocument {
   const id=String(data.id||makeId());if(this.entities.some(x=>x.id===id))throw new Error('Entity IDs must be unique.');
   const color=/^#[0-9a-f]{6}$/i.test(data.color||'')?data.color:'#91ad82';
   const parentId=data.parentId&&this.entities.some(x=>x.id===data.parentId)?data.parentId:null;
-  const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector(data.position,[0,.5,0]),rotation:vector(data.rotation,[0,0,0]),scale:vector(data.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,materialData:normalizeMaterialData(data.materialData),visible:data.visible!==false,static:data.static===true,lodEligible:data.lodEligible===true||kind==='model',
+  const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector(data.position,[0,.5,0]),rotation:vector(data.rotation,[0,0,0]),scale:vector(data.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,materialData:normalizeMaterialData(data.materialData),physicsData:normalizePhysicsData(data.physicsData),visible:data.visible!==false,static:data.static===true,lodEligible:data.lodEligible===true||kind==='model',
    ...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{}),
    ...(kind==='terrain'?{terrainData:normalizeTerrainData(data.terrainData)}:{}),
    ...(kind==='foliage'?{foliageData:normalizeFoliageData(data.foliageData)}:{})};
@@ -55,7 +56,7 @@ export class SceneDocument {
  }
  applyPatch(id,patch,record=true,notify=true){
   const entity=this.entities.find(x=>x.id===id);if(!entity)return false;
-  const allowed=new Set(['name','position','rotation','scale','color','visible','static','lodEligible','terrainData','foliageData','materialData']);
+  const allowed=new Set(['name','position','rotation','scale','color','visible','static','lodEligible','terrainData','foliageData','materialData','physicsData']);
   for(const key of Object.keys(patch))if(!allowed.has(key))throw new Error('Unsupported entity property: '+key);
   const clean={};
   if(Object.hasOwn(patch,'name'))clean.name=String(patch.name||'Entity').trim().slice(0,64)||'Entity';
@@ -64,6 +65,7 @@ export class SceneDocument {
   if(Object.hasOwn(patch,'visible')){if(typeof patch.visible!=='boolean')throw new Error('Visibility must be boolean.');clean.visible=patch.visible;}
   if(Object.hasOwn(patch,'static')){if(typeof patch.static!=='boolean')throw new Error('Static flag must be boolean.');clean.static=patch.static;}
   if(Object.hasOwn(patch,'lodEligible')){if(typeof patch.lodEligible!=='boolean')throw new Error('LOD flag must be boolean.');clean.lodEligible=patch.lodEligible;}
+  if(Object.hasOwn(patch,'physicsData')){if(!['box','sphere','cylinder','capsule','cone','plane'].includes(entity.kind))throw new Error('This entity does not support physics components.');clean.physicsData=normalizePhysicsData(patch.physicsData);}
   if(Object.hasOwn(patch,'materialData')){if(!['box','sphere','cylinder','capsule','cone','plane','model'].includes(entity.kind))throw new Error('This entity does not support surface materials.');clean.materialData=normalizeMaterialData(patch.materialData);}
   if(Object.hasOwn(patch,'terrainData')){if(entity.kind!=='terrain')throw new Error('Only terrain entities accept terrain data.');clean.terrainData=normalizeTerrainData(patch.terrainData);}
   if(Object.hasOwn(patch,'foliageData')){if(entity.kind!=='foliage')throw new Error('Only foliage entities accept foliage data.');clean.foliageData=normalizeFoliageData(patch.foliageData);}
