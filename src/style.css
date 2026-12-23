@@ -253,7 +253,7 @@ html,body{background:radial-gradient(ellipse at 50% 0%,#a3b19b 0%,#94a28f 58%,#8
 .map-shape-panel[hidden],.map-shape-panel [hidden]{display:none!important}
 
 /* Playable island runtime embedded in the first-person workspace. */
-.inspect-game-frame{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;background:#081b17;touch-action:pan-x pan-y}.inspect-runtime-label{position:absolute;top:14px;left:14px;padding:9px 13px;border:1px solid #b6f0ca55;border-radius:18px;background:#0a261fc9;color:#d9ffe6;font-size:9px;font-weight:850;letter-spacing:.13em;backdrop-filter:blur(14px)}.inspect-stage .inspect-hud{pointer-events:none}
+.inspect-game-frame{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;background:#081b17;touch-action:none!important}.inspect-runtime-label{position:absolute;top:14px;left:14px;padding:9px 13px;border:1px solid #b6f0ca55;border-radius:18px;background:#0a261fc9;color:#d9ffe6;font-size:9px;font-weight:850;letter-spacing:.13em;backdrop-filter:blur(14px)}.inspect-stage .inspect-hud{pointer-events:none}
 
 /* Deep pine / dark emerald glass: no mint or pale-sage surfaces. */
 :root{color-scheme:dark;--deep:#020804;--panel:#07150b;--panel2:#0d2110;--line:rgba(76,99,46,.52);--mint:#263f1d;--glow:#405b2a;--text:#e2dfc9;--muted:#a8a58b}
