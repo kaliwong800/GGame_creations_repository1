@@ -1,0 +1,172 @@
+import * as pc from 'playcanvas';
+
+export class PerformanceOptimizer {
+  constructor(viewport,{chunkSize=64,maxPixelRatio=1.5,lodDistances=[70,180],stats=true}={}) {
+    this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
+    this.chunkSize=chunkSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
+    this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;
+    this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.visibleChunkCount=0;
+    this.configureDevice();this.createStaticBatchGroup();
+  }
+  configureDevice() {
+    const device=this.app.graphicsDevice;
+    device.maxPixelRatio=Math.min(window.devicePixelRatio||1,this.maxPixelRatio);
+    if(this.camera?.camera)this.camera.camera.frustumCulling=true;
+  }
+  createOverlay() {
+    const host=this.viewport.canvas.parentElement||document.body,el=document.createElement('div');
+    el.id='worldPerformanceOverlay';
+    Object.assign(el.style,{position:'absolute',top:'10px',right:'10px',zIndex:'30',padding:'8px 10px',borderRadius:'8px',background:'rgba(5,17,13,.86)',border:'1px solid rgba(135,220,155,.38)',color:'#c9f4d0',font:'11px/1.5 ui-monospace,monospace',pointerEvents:'none',whiteSpace:'pre'});
+    el.textContent='WORLD PERFORMANCE\nStarting…';host.appendChild(el);return el;
+  }
+  createStaticBatchGroup() {
+    if(!this.app.batcher?.addGroup)return;
+    this.staticGroup=this.app.batcher.addGroup('World Builder Static Props',false,this.chunkSize);
+  }
+  collectMeshInstances(node) {
+    const result=[];
+    node.forEach(current=>{if(current.render)result.push(...current.render.meshInstances);});
+    return result;
+  }
+  boundsForNode(node) {
+    const instances=this.collectMeshInstances(node);if(!instances.length)return null;
+    const min=new pc.Vec3(Infinity,Infinity,Infinity),max=new pc.Vec3(-Infinity,-Infinity,-Infinity);
+    for(const mi of instances){const b=mi.aabb,c=b.center,h=b.halfExtents;min.x=Math.min(min.x,c.x-h.x);min.y=Math.min(min.y,c.y-h.y);min.z=Math.min(min.z,c.z-h.z);max.x=Math.max(max.x,c.x+h.x);max.y=Math.max(max.y,c.y+h.y);max.z=Math.max(max.z,c.z+h.z);}
+    if(!Number.isFinite(min.x))return null;
+    return new pc.BoundingBox(min.clone().add(max).mulScalar(.5),max.clone().sub(min).mulScalar(.5));
+  }
+  sync() {
+    this.syncStaticBatches();this.syncPropLods();this.buildRootChunks();
+  }
+  syncStaticBatches() {
+    if(!this.staticGroup||!this.app.batcher)return;
+    const next=new Map();
+    for(const data of this.model.entities){
+      if(!data.static||['terrain','foliage','group','light','camera'].includes(data.kind))continue;
+      const node=this.viewport.nodes.get(data.id);if(!node)continue;
+      const components=node.findComponents('render');
+      if(!components.length)continue;
+      next.set(data.id,components);
+    }
+    let changed=next.size!==this.staticMembers.size;
+    for(const [id,components] of next){
+      if(!this.staticMembers.has(id))changed=true;
+      for(const component of components)component.batchGroupId=this.staticGroup.id;
+    }
+    for(const [id,components] of this.staticMembers){
+      if(!next.has(id)){changed=true;for(const component of components)component.batchGroupId=0;}
+    }
+    this.staticMembers=next;
+    if(changed)this.app.batcher.generate([this.staticGroup.id]);
+    else if(next.size)this.app.batcher.markGroupDirty(this.staticGroup.id);
+  }
+  syncPropLods() {
+    const alive=new Set();
+    for(const data of this.model.entities){
+      if(data.kind!=='model'&&!data.lodEligible)continue;
+      const node=this.viewport.nodes.get(data.id);if(!node)continue;
+      alive.add(data.id);
+      if(!this.propLods.has(data.id))this.createPropLod(data,node);
+    }
+    for(const [id,entry] of this.propLods){if(!alive.has(id)){entry.medium.destroy();entry.low.destroy();this.propLods.delete(id);}}
+  }
+  createProxy(name,type,material) {
+    const entity=new pc.Entity(name);entity.addComponent('render',{type,material});this.app.root.addChild(entity);entity.enabled=false;return entity;
+  }
+  createPropLod(data,node) {
+    const bounds=this.boundsForNode(node);if(!bounds)return;
+    const material=new pc.StandardMaterial();material.diffuse.fromString(data.color||'#8b938b');material.roughness=.95;material.update();
+    const medium=this.createProxy('Prop LOD · Simplified','box',material);
+    const low=this.createProxy('Prop LOD · Billboard','plane',material);
+    this.propLods.set(data.id,{node,medium,low,renderComponents:node.findComponents('render'),level:-1,data});
+  }
+  updatePropLods(cameraPosition) {
+    for(const [id,entry] of this.propLods){
+      const bounds=this.boundsForNode(entry.node);if(!bounds)continue;
+      const center=bounds.center,size=bounds.halfExtents.clone().mulScalar(2);
+      entry.medium.setPosition(center);entry.medium.setLocalScale(Math.max(.1,size.x),Math.max(.1,size.y),Math.max(.1,size.z));
+      entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);entry.low.lookAt(cameraPosition);
+      const distance=center.distance(cameraPosition),selected=this.model.selectedId===id;
+      const level=selected||distance<this.lodDistances[0]?0:distance<this.lodDistances[1]?1:2;
+      if(level===entry.level)continue;
+      for(const component of entry.renderComponents)component.enabled=level===0;
+      entry.medium.enabled=level===1;entry.low.enabled=level===2;entry.level=level;
+    }
+  }
+  buildRootChunks() {
+    this.rootChunks.clear();
+    for(const data of this.model.entities){
+      if(data.parentId||['terrain','foliage','light','camera'].includes(data.kind))continue;
+      const node=this.viewport.nodes.get(data.id);if(!node)continue;
+      const bounds=this.boundsForNode(node);if(!bounds)continue;
+      const center=bounds.center,key=Math.floor(center.x/this.chunkSize)+','+Math.floor(center.z/this.chunkSize);
+      if(!this.rootChunks.has(key))this.rootChunks.set(key,{bounds:bounds.clone(),items:[]});
+      const chunk=this.rootChunks.get(key);chunk.items.push({data,node});
+      const minA=chunk.bounds.center.clone().sub(chunk.bounds.halfExtents),maxA=chunk.bounds.center.clone().add(chunk.bounds.halfExtents);
+      const minB=bounds.center.clone().sub(bounds.halfExtents),maxB=bounds.center.clone().add(bounds.halfExtents);
+      minA.x=Math.min(minA.x,minB.x);minA.y=Math.min(minA.y,minB.y);minA.z=Math.min(minA.z,minB.z);
+      maxA.x=Math.max(maxA.x,maxB.x);maxA.y=Math.max(maxA.y,maxB.y);maxA.z=Math.max(maxA.z,maxB.z);
+      chunk.bounds.center.copy(minA).add(maxA).mulScalar(.5);chunk.bounds.halfExtents.copy(maxA).sub(minA).mulScalar(.5);
+    }
+  }
+  updateChunkCulling() {
+    const frustum=this.camera.camera.frustum;let visible=0;
+    for(const chunk of this.rootChunks.values()){
+      const show=frustum.containsAabb(chunk.bounds);if(show)visible++;
+      for(const item of chunk.items)item.node.enabled=item.data.visible!==false&&show;
+    }
+    for(const record of this.worldTools.terrainRecords.values())for(const chunk of record.chunks.values()){
+      const bounds=chunk.meshInstances[0].aabb;chunk.node.enabled=frustum.containsAabb(bounds);if(chunk.node.enabled)visible++;
+    }
+    for(const record of this.worldTools.foliageRecords.values())for(const chunk of record.chunks.values()){
+      const bounds=chunk.sets.high.meshes[0].aabb;chunk.node.enabled=frustum.containsAabb(bounds);if(chunk.node.enabled)visible++;
+    }
+    this.visibleChunkCount=visible;
+  }
+  updateFoliageLod(cameraPosition) {
+    for(const record of this.worldTools.foliageRecords.values()){
+      const worldTransform=record.root.getWorldTransform();
+      for(const chunk of record.chunks.values()){
+        const center=worldTransform.transformPoint(chunk.center.clone()),distance=center.distance(cameraPosition);
+        const level=distance<this.lodDistances[0]?'high':distance<this.lodDistances[1]?'medium':'low';
+        for(const name of ['high','medium','low'])for(const mi of chunk.sets[name].meshes)mi.visible=name===level;
+      }
+    }
+    this.worldTools.updateBillboards(cameraPosition);
+  }
+  estimateTriangles() {
+    let total=0;
+    this.app.root.forEach(node=>{
+      if(!node.render||!node.enabled)return;
+      for(const mi of node.render.meshInstances){if(!mi.visible||!mi.mesh)continue;
+        for(const primitive of mi.mesh.primitive||[]){if(primitive.type===pc.PRIMITIVE_TRIANGLES)total+=Math.floor(primitive.count/3)*Math.max(1,mi.instancingCount||1);}
+      }
+    });
+    return total;
+  }
+  update() {
+    const cameraPosition=this.camera.getPosition().clone();
+    this.updateChunkCulling();this.updateFoliageLod(cameraPosition);this.updatePropLods(cameraPosition);
+    const now=performance.now();
+    if(this.overlay&&now-this.lastStats>400){
+      this.lastStats=now;const stats=this.app.stats;
+      const triangles=stats.primitiveCount||this.estimateTriangles();
+      this.overlay.textContent=[
+        'FPS '+Math.round(stats.fps||0),
+        'DRAW CALLS '+Math.round(stats.drawCallCount||0),
+        'TRIANGLES '+Math.round(triangles).toLocaleString(),
+        'VISIBLE CHUNKS '+this.visibleChunkCount,
+        'PROP LOD '+this.propLods.size,
+        'GPU MEMORY '+((stats.vramTotalBytes||0)/1048576).toFixed(1)+' MB',
+        'PIXEL RATIO '+Math.min(window.devicePixelRatio||1,this.maxPixelRatio).toFixed(2)
+      ].join('\n');
+    }
+  }
+  setActive(active) {if(this.overlay)this.overlay.style.display=active?'block':'none';}
+  dispose() {
+    this.overlay?.remove();
+    for(const entry of this.propLods.values()){entry.medium.destroy();entry.low.destroy();}
+    this.propLods.clear();
+    if(this.staticGroup&&this.app.batcher)this.app.batcher.removeGroup(this.staticGroup.id);
+  }
+}
