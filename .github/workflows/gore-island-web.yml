@@ -104,6 +104,8 @@ jobs:
           grep -q 'mobileShelfBody' dist/assets/*.js
           grep -q 'mobile-shelf' dist/assets/*.css
           grep -q 'mascotArena' dist/assets/*.js
+          grep -q 'src="./game/index.html"' dist/index.html
+          grep -q 'gore_island playable Godot world' dist/index.html
           mkdir -p site/game
           cp -a dist/. site/
           cp -a build/web/. site/game/
