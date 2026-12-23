@@ -9,7 +9,7 @@ test('terrain data has a complete finite height grid and bounded resolution',()=
   assert.ok(data.heights.every(value=>value===0));
   assert.equal(data.width,128);
   assert.equal(data.depth,96);
-  assert.throws(()=>createTerrainData({segments:0}),{name:'RangeError'}); // default resolution is used for invalid zero.
+  assert.equal(createTerrainData({segments:0}).segments,64);
 });
 
 test('brush falloff supports smooth, linear and sharp curves',()=>{
