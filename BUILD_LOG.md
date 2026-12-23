@@ -42,4 +42,7 @@
 - Replaced the PlayCanvas editor-canvas inspection in FIRST-PERSON with an embedded iframe loading the published Godot game export at `./game/index.html`.
 - Updated view switching to leave the editor canvas in the Creator workspace; Godot now owns first-person movement/look and touch controls in the inspection tab.
 - Added a direct-open fallback link and deployment assertions for the iframe source and accessible title.
-- Pending: CI build/export/deploy and post-deployment browser verification.
+- Verified: GitHub Actions run [#51273223824](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51273223824) completed successfully. Godot import/startup and Web export passed; Creator Studio syntax/tests/build passed; built HTML assertions confirmed the iframe source `./game/index.html` and title; Pages artifact upload and deployment succeeded. The external Pages site remains inaccessible to this session's browser viewer, so visual rendering inside the live page is not independently confirmed.
+
+
+First-person integration verification: Actions run #51273223824 succeeded and published the Creator Studio with the iframe target `./game/index.html`. The direct playable game export is deployed at `/game/`. Browser-viewer visual inspection of the external Pages URL remains unavailable; deployment and built-output assertions are confirmed.
