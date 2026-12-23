@@ -41,22 +41,21 @@ $('#alignSelected').addEventListener('click',()=>{if(!viewport.worldBuilderTools
 $('#entityStatic').addEventListener('change',e=>{if(model.selectedId)model.update(model.selectedId,{static:e.target.checked});});
 $('#syncGame').addEventListener('click',()=>syncToGame(true));$('#exportProject').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(model.serialize(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gore_island-project.json';a.click();URL.revokeObjectURL(url);});$('#importProject').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const p=JSON.parse(await f.text());if(!['GoreIslandProject','IslandfallCreatorProject'].includes(p.format)||p.version!==1)throw new Error('Unsupported project format.');model.replace(p.entities);status('PROJECT IMPORTED');}catch(err){alert('Import failed: '+err.message);}e.target.value='';});
 function switchView(view){
- if(!['creator','map','inspect','play'].includes(view))return;
+ if(!['creator','map','inspect'].includes(view))return;
  activeView=view;
  $('#creatorView').hidden=view!=='creator';
  $('#mapView').hidden=view!=='map';
  $('#inspectView').hidden=view!=='inspect';
- $('#playView').hidden=view!=='play';
  document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===view));
  if(view==='creator'||view==='map')viewportManager?.show(view);
- const gameView=view==='inspect'||view==='play';
+ const gameView=view==='inspect';
  viewport.setActive(!document.hidden&&!gameView);
  mapRenderer?.setActive(!document.hidden&&view==='map');
  if(view==='creator')viewport.resize();
  if(view==='inspect'){try{syncToGame(true);}catch(error){status('GAME SYNC FAILED · '+error.message,'error');}}
  const frame=$('#playableIslandFrame');
  if(gameView&&frame){
-  const host=$(view==='inspect'?'#inspectGameHost':'#playGameHost');
+  const host=$('#inspectGameHost');
   if(host&&frame.parentElement!==host)host.append(frame);
   if(!frame.dataset.loaded){
    const runtimeUrl=new URL(frame.dataset.src,document.baseURI);
@@ -92,7 +91,7 @@ function switchView(view){
 
 window.addEventListener('map:focus',event=>{const p=event.detail||{};viewport.focusWorld(Number(p.x)||0,Number(p.z)||0);switchView('creator');});
 window.addEventListener('map:drop',event=>{const p=event.detail||{};viewport.setFirstPersonSpawn(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);switchView('inspect');});
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));$('#mapQuick').addEventListener('click',()=>switchView('map'));$('#miniMapButton').addEventListener('click',()=>switchView('map'));$('#mapClose').addEventListener('click',()=>switchView('creator'));$('#inspectBack').addEventListener('click',()=>switchView('creator'));$('#inspectMiniMapButton').addEventListener('click',()=>switchView('map'));$('#playBack').addEventListener('click',()=>switchView('creator'));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));$('#mapQuick').addEventListener('click',()=>switchView('map'));$('#miniMapButton').addEventListener('click',()=>switchView('map'));$('#mapClose').addEventListener('click',()=>switchView('creator'));$('#inspectBack').addEventListener('click',()=>switchView('creator'));$('#inspectMiniMapButton').addEventListener('click',()=>switchView('map'));
 document.querySelectorAll('[data-move]').forEach(b=>{const move=b.dataset.move,start=e=>{e.preventDefault();viewport.setMoveInput(move,true);},stop=()=>viewport.setMoveInput(move,false);b.addEventListener('pointerdown',start);b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('pointerleave',stop);});
 async function boot(){try{const type=await viewport.start();applyBrushControls();applyScatterControls();viewport.worldBuilderTools.setGrid(Number($('#gridSize').value),$('#gridSnap').checked);viewportManager=new ViewportManager(viewport,{creator:$('.viewport-wrap'),map:$('#mapViewportHost')});mapRenderer=new MapRenderer($('#worldMap'),viewport,model);viewport.onCameraChange=()=>{if(!$('#mapView').hidden)mapRenderer?.draw();};$('#engineStatus').textContent=type==='webgpu'?'PLAYCANVAS · WEBGPU':'PLAYCANVAS · WEBGL2';const saved=await store.load();if(['GoreIslandProject','IslandfallCreatorProject'].includes(saved?.format)&&saved.version===1&&Array.isArray(saved.entities)){model.replace(saved.entities);syncToGame(false);}else{model.add({name:'Ground',kind:'plane',position:[0,-.1,0],scale:[20,1,20],color:'#344d3d'});model.add({name:'Starter Cube',kind:'box',position:[0,.5,0],color:'#91ad82'});dirty=false;}status(saved?'LOCAL PROJECT LOADED':'NEW LOCAL PROJECT');if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});mapRenderer.draw();}catch(error){console.error(error);$('#engineStatus').textContent='ENGINE FAILED TO START';$('#sceneStatus').textContent=error.message;}}
 document.addEventListener('visibilitychange',()=>{viewport.setActive(!document.hidden&&activeView!=='inspect');mapRenderer?.setActive(!document.hidden&&activeView==='map');});
