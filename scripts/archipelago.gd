@@ -1051,3 +1051,5 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 	if node_name == "GroundCover" or node_name == "Understory":
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world_root.add_child(instance)
+
+# CI: revalidate the Build #26 world runtime alongside the editor UI pass.
