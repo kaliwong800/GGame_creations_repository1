@@ -36,3 +36,10 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 - The Android workflow is manually dispatched and produces a development-signed ARM64 APK artifact; its temporary debug key is not suitable for Play Store release signing.
 - Verify the current published preview after each deployment. Do not present an old deployment URL as the latest build when the current deployment is not confirmed.
 - The exact original 30-point wording has not been recovered; do not invent a numbered list or claim all 30 items are complete.
+
+## Shared Creator / Map / First-Person viewport overhaul
+
+- Creator, Map and First-Person now reparent one persistent PlayCanvas canvas and one `AppBase`; tab changes do not create a second WebGL context.
+- `EngineBridge.js` publishes serializable `scene:mutated` snapshots; `ViewportManager.js` owns canvas placement and resize observation; `MapRenderer.js` overlays live entity telemetry on an orthographic camera rendering the same scene; `UIComponents.js` adds low-cost animated Y2K ornaments; `aero-theme.css` defines the sage / glass UI skin.
+- Map panning, orthographic zoom and waypoint placement are wired to the shared scene. First-Person currently provides a basic gravity/jump, acceleration, sprint and head-bob controller. Production collision/step solving, slope handling, navmesh, terrain contour post-processing, true physics capsule, advanced transform gizmos, SSAO/bloom and full editor command coverage remain outstanding; this is not yet the complete AAA specification.
+- Engine remains PlayCanvas-only at this stage. Three.js is not installed or used; a redundant second renderer is intentionally avoided while a shared scene is established.
