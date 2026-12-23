@@ -4,7 +4,7 @@ export class PerformanceOptimizer {
   constructor(viewport,{chunkSize=64,maxPixelRatio=1.5,lodDistances=[70,180],stats=true}={}) {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
     this.chunkSize=chunkSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
-    this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;
+    this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
     this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.visibleChunkCount=0;
     this.configureDevice();this.createStaticBatchGroup();
   }
@@ -32,7 +32,10 @@ export class PerformanceOptimizer {
     if(!Number.isFinite(min.x))return null;
     return new pc.BoundingBox(min.clone().add(max).mulScalar(.5),max.clone().sub(min).mulScalar(.5));
   }
-  sync() {
+  sync(force=false) {
+    const signature=this.model.entities.map(data=>[data.id,data.parentId||'',data.kind,data.visible!==false,data.static===true,data.lodEligible===true,data.color||'',...data.position,...data.rotation,...data.scale].join(',')).join(';');
+    if(!force&&signature===this.lastSyncSignature)return;
+    this.lastSyncSignature=signature;
     this.syncStaticBatches();this.syncPropLods();this.buildRootChunks();
   }
   syncStaticBatches() {
