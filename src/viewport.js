@@ -54,8 +54,8 @@ export class EngineViewport {
    if(node.parent!==(parent||this.app.root))node.reparent(parent||this.app.root);
    node.setLocalPosition(...data.position);node.setLocalEulerAngles(...data.rotation);node.setLocalScale(...data.scale);
    if(node.render?.meshInstances?.length){const material=node.render.meshInstances[0].material;if(material?.diffuse){material.diffuse.fromString(data.color);material.emissive.copy(data.id===this.model.selectedId?new pc.Color(.08,.22,.1):pc.Color.BLACK);material.update();}}
-   this.worldBuilderTools?.syncEntity(data,node);
   }
+  for(const data of this.model.entities){const node=this.nodes.get(data.id);if(node)this.worldBuilderTools?.syncEntity(data,node);}
   this.performanceOptimizer?.sync();
   this.drawGizmo();
  }
