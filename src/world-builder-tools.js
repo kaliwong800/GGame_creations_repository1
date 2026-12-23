@@ -434,19 +434,32 @@ export class WorldBuilderTools {
     visit(node);if(!Number.isFinite(mins.x))return null;
     return {min:mins,max:maxs,center:mins.clone().add(maxs).mulScalar(.5),half: maxs.clone().sub(mins).mulScalar(.5)};
   }
+  worldDeltaToParentLocal(node,delta) {
+    if(!node.parent||node.parent===this.app.root)return delta.clone();
+    return node.parent.getWorldTransform().clone().invert().transformVector(delta.clone());
+  }
   snapSelectedToSurface(targetId=null) {
     const id=this.model.selectedId,data=this.model.entities.find(e=>e.id===id),node=this.viewport.nodes.get(id);if(!data||!node)return false;
     const bounds=this.getNodeBounds(node);if(!bounds)return false;
-    let topY=null;
-    if(targetId){const target=this.viewport.nodes.get(targetId),b=target&&this.getNodeBounds(target);if(b)topY=b.max.y;}
-    if(topY===null){const terrain=this.getTerrainEntity();if(!terrain)return false;const record=this.terrainRecords.get(terrain.id),local=record.root.getWorldTransform().clone().invert().transformPoint(new pc.Vec3(bounds.center.x,0,bounds.center.z));topY=this.sampleHeight(record.data,local.x,local.z)+record.root.getPosition().y;}
-    const position=[...data.position];position[1]+=topY-bounds.min.y;this.model.update(id,{position:this.gridSnap?this.snapPosition(position):position});return true;
+    let surfaceY=null;
+    if(targetId){const target=this.viewport.nodes.get(targetId),b=target&&this.getNodeBounds(target);if(b)surfaceY=b.max.y;}
+    if(surfaceY===null){
+      const terrain=this.getTerrainEntity();if(!terrain)return false;
+      const record=this.terrainRecords.get(terrain.id),inverse=record.root.getWorldTransform().clone().invert();
+      const local=inverse.transformPoint(new pc.Vec3(bounds.center.x,0,bounds.center.z));
+      const localSurface=new pc.Vec3(local.x,this.sampleHeight(record.data,local.x,local.z),local.z);
+      surfaceY=record.root.getWorldTransform().transformPoint(localSurface).y;
+    }
+    const localDelta=this.worldDeltaToParentLocal(node,new pc.Vec3(0,surfaceY-bounds.min.y,0));
+    const position=[data.position[0]+localDelta.x,data.position[1]+localDelta.y,data.position[2]+localDelta.z];
+    this.model.update(id,{position:this.gridSnap?this.snapPosition(position):position});return true;
   }
   alignSelected(targetId,axis='y') {
     const sourceId=this.model.selectedId,source=this.viewport.nodes.get(sourceId),target=this.viewport.nodes.get(targetId),data=this.model.entities.find(e=>e.id===sourceId);
     if(!source||!target||!data||!['x','y','z'].includes(axis))return false;
     const a=this.getNodeBounds(source),b=this.getNodeBounds(target);if(!a||!b)return false;
-    const index='xyz'.indexOf(axis),position=[...data.position];position[index]+=b.center[axis]-a.center[axis];
+    const delta=new pc.Vec3();delta[axis]=b.center[axis]-a.center[axis];
+    const localDelta=this.worldDeltaToParentLocal(source,delta),position=data.position.map((value,index)=>value+localDelta[['x','y','z'][index]]);
     this.model.update(sourceId,{position:this.gridSnap?this.snapPosition(position):position});return true;
   }
   destroyNode(id) {
