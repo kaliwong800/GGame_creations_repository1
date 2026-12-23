@@ -57,35 +57,55 @@ function switchView(view){
  if(gameView&&frame){
   const host=$('#inspectGameHost');
   if(host&&frame.parentElement!==host)host.append(frame);
-  if(!frame.dataset.loaded){
-   const runtimeUrl=new URL(frame.dataset.src,document.baseURI);
-   runtimeUrl.searchParams.set('build',buildStamp?.textContent||String(Date.now()));
-   const runtimeLabel=$('.inspect-runtime-label');
-   frame.addEventListener('load',()=>{
-    let attempts=0;
-    const confirmCanvas=()=>{
-     let canvas=null;
-     try{canvas=frame.contentDocument?.querySelector('canvas');}catch(error){}
-     if(canvas&&canvas.getBoundingClientRect().width>0&&canvas.getBoundingClientRect().height>0){
-      if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · CANVAS READY';
-      status('FIRST-PERSON RUNTIME READY');return;
+  const runtimeLabel=$('.inspect-runtime-label');
+  if(!frame.dataset.runtimeState||frame.dataset.runtimeState==='failed'){
+   frame.dataset.runtimeState='loading';
+   let attempt=0,finished=false,timer=0;
+   const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
+   const cleanup=()=>{clearTimeout(timer);frame.onload=null;frame.onerror=null;};
+   const retry=reason=>{
+    if(finished)return;
+    cleanup();
+    if(attempt<2){
+     attempt++;
+     frame.dataset.runtimeState='loading';
+     if(runtimeLabel)runtimeLabel.textContent='RETRYING GODOT WEB RUNTIME · '+attempt+'/2';
+     const url=new URL(frame.dataset.src,document.baseURI);
+     url.searchParams.set('build',buildStamp?.textContent||'latest');
+     url.searchParams.set('attempt',String(attempt));
+     timer=setTimeout(()=>{if(frame.dataset.runtimeState==='loading')retry('startup timeout');},30000);
+     frame.src=url.href;
+    }else{
+     frame.dataset.runtimeState='failed';
+     report('GODOT RUNTIME FAILED · '+reason,'FIRST-PERSON FAILED · '+reason);
+    }
+   };
+   const inspectRuntime=()=>{
+    if(finished||frame.dataset.runtimeState!=='loading')return;
+    try{
+     const doc=frame.contentDocument,canvas=doc?.querySelector('canvas');
+     const rect=canvas?.getBoundingClientRect();
+     const gl=canvas&&(canvas.getContext('webgl2')||canvas.getContext('webgl'));
+     const sized=!!rect&&rect.width>=2&&rect.height>=2&&canvas.width>=2&&canvas.height>=2;
+     const contextReady=!!gl&&!gl.isContextLost();
+     if(sized&&contextReady){
+      finished=true;cleanup();frame.dataset.runtimeState='ready';frame.dataset.loaded='true';
+      if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · GRAPHICS CONTEXT READY';
+      status('FIRST-PERSON GRAPHICS CONTEXT READY');return;
      }
-     if(attempts++<80){
-      if(runtimeLabel)runtimeLabel.textContent='STARTING GODOT WEB RUNTIME · '+Math.min(99,Math.round(attempts/80*100))+'%';
-      setTimeout(confirmCanvas,250);return;
-     }
-     if(runtimeLabel)runtimeLabel.textContent='GODOT RUNTIME DID NOT CREATE A VISIBLE CANVAS';
-     status('FIRST-PERSON FAILED · GODOT CANVAS NOT READY AFTER 20 SECONDS','error');
-    };
-    confirmCanvas();
-   },{once:true});
-   frame.addEventListener('error',()=>{
-    if(runtimeLabel)runtimeLabel.textContent='GODOT RUNTIME FAILED TO LOAD';
-    status('FIRST-PERSON RUNTIME FAILED TO LOAD','error');
-   },{once:true});
-   frame.src=runtimeUrl.href;
-   frame.dataset.loaded='true';
+    }catch(error){console.warn('First-Person runtime inspection failed',error);}
+    timer=setTimeout(inspectRuntime,250);
+   };
+   frame.onload=()=>{if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING GRAPHICS';inspectRuntime();};
+   frame.onerror=()=>retry('iframe load error');
+   const url=new URL(frame.dataset.src,document.baseURI);
+   url.searchParams.set('build',buildStamp?.textContent||'latest');
+   timer=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
+   frame.src=url.href;
+  }else if(frame.dataset.runtimeState==='ready'){
+   try{frame.contentWindow?.dispatchEvent(new Event('resize'));}catch(error){console.warn('First-Person resize signal failed',error);}
   }
+ }
  }
 }
 
