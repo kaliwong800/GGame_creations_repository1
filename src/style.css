@@ -285,3 +285,14 @@ input,select,textarea,.inspector input:not([type=checkbox]),.inspector select,.m
 .mini-map-button span{color:#e2dfc9!important}
 .bottom-bar{border-top:1px solid #344326!important}
 #worldPerformanceOverlay{background:rgba(3,9,4,.92)!important;border-color:#455b30!important;color:#d5d0b5!important}
+
+/* Active/selected states retain the same dark forest-glass palette. */
+.menu-tab.active,.shelf-tab.active,.hierarchy-item.selected,.viewport-modebar button.active,
+.map-tool-group button.active,.map-tool-group button:hover,.map-layer-panel button:hover,
+.map-shape-panel button:hover,.map-entity-card button:hover{
+ background:linear-gradient(180deg,#304522,#1b2b15 58%,#0b160a)!important;
+ color:#f0ead4!important;border-color:#617344!important;
+ box-shadow:inset 0 1px rgba(225,220,185,.14),0 5px 13px #0009!important;
+}
+.hierarchy-item.selected small,.hierarchy-item.selected .tree-glyph{color:#d4c99e!important}
+.map-tool-status{color:#c0b997!important}
