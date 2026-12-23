@@ -105,11 +105,11 @@ func archipelago() -> void:
 	water.material_override = wm
 	world_root.add_child(water)
 	# The shared world root scales every landmass, bridge and biome to three times its former footprint.
-	blob("CentralCityIsland", Vector3.ZERO, 98.0, 84.0, 1)
-	blob("FarmTownIsland", FARM, 76.0, 66.0, 2)
-	blob("FutureCityIsland", FUTURE, 76.0, 66.0, 3)
-	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 76.0, 66.0, 4)
-	blob("CrashMarshIsland", MARSH, 76.0, 66.0, 5)
+	blob("CentralCityIsland", Vector3.ZERO, 98.0, 98.0, 1)
+	blob("FarmTownIsland", FARM, 76.0, 76.0, 2)
+	blob("FutureCityIsland", FUTURE, 76.0, 76.0, 3)
+	blob("DragonIsland_LOCKED_UNDESIGNED", DRAGON, 76.0, 76.0, 4)
+	blob("CrashMarshIsland", MARSH, 76.0, 76.0, 5)
 	# Broad natural land bridges retain shoreline overlap after the 3x world expansion.
 	land_bridge(FARM, 180.0, 38.0)
 	land_bridge(FUTURE, 180.0, 38.0)
