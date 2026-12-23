@@ -18,6 +18,7 @@ export function buildCreatorScenePayload(entities) {
       rotation: entity.rotation,
       scale: entity.scale,
       color: entity.color,
+      materialData: entity.materialData || {roughness:.72,metallic:0,emission:0},
       visible: entity.visible !== false
     };
     if (PRIMITIVE_KINDS.has(kind)) {
