@@ -30,7 +30,7 @@ export class PerformanceOptimizer {
     medium.visible=false; low.visible=false; this.lods.push(entry); return entry;
   }
   makePropLOD(object, near=70, far=170) {
-    if (!object?.isMesh || object.userData.lodSource || object.userData.foliageBatch) return null;
+    if (!object || object.userData.lodSource || object.userData.foliageBatch) return null;
     object.updateMatrixWorld(true); const box=new this.THREE.Box3().setFromObject(object); if(box.isEmpty())return null;
     const T=this.THREE,size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),material=object.material;
     if(!material || Array.isArray(material))return null;
@@ -51,6 +51,39 @@ export class PerformanceOptimizer {
     for(const object of originals)assign(object);
     for(const chunk of this.chunks.values())this.updateBounds(chunk);
     return this.chunks.size;
+  }
+  registerObject(object) {
+    if (!object || object.userData.optimizationChunk) return false;
+    const p = object.getWorldPosition(new this.THREE.Vector3());
+    const key = Math.floor(p.x / this.chunkSize) + "," + Math.floor(p.z / this.chunkSize);
+    let chunk = this.chunks.get(key);
+    if (!chunk) {
+      const group = new this.THREE.Group();
+      group.name = "World Chunk " + key;
+      group.userData.worldChunk = true;
+      this.world.add(group);
+      chunk = { key, group, bounds: new this.THREE.Box3(), objects: [], visible: true };
+      this.chunks.set(key, chunk);
+    }
+    chunk.objects.push(object);
+    chunk.group.add(object);
+    object.userData.optimizationChunk = key;
+    this.updateBounds(chunk);
+    return true;
+  }
+  unregisterObject(object) {
+    const key = object?.userData?.optimizationChunk;
+    if (!key) return false;
+    const chunk = this.chunks.get(key);
+    if (!chunk) return false;
+    chunk.objects = chunk.objects.filter(item => item !== object);
+    object.parent?.remove(object);
+    delete object.userData.optimizationChunk;
+    if (!chunk.objects.length) {
+      this.world.remove(chunk.group);
+      this.chunks.delete(key);
+    } else this.updateBounds(chunk);
+    return true;
   }
   updateBounds(chunk) {
     chunk.bounds.makeEmpty(); chunk.group.updateMatrixWorld(true);
