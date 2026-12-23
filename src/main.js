@@ -10,7 +10,7 @@ function syncToGame(showStatus=true){
  const {payload,syncedCount,unsupportedCount,unsupportedKinds}=buildCreatorScenePayload(model.entities);
  try{
   const encoded=JSON.stringify(payload);
-  if(encoded.length>4000000)throw new Error('Scene exceeds the safe browser sync size.');
+  if(encoded.length>4000000)throw new Error('Scene exceeds the safe browser sync size. Reduce GLB or foliage data and try again.');
   localStorage.setItem('gore_island_creator_scene_v1',encoded);
   if(showStatus)status(unsupportedCount?'GAME SYNC PARTIAL · '+syncedCount+' OBJECTS · NOT YET SUPPORTED: '+unsupportedKinds.join(', '):'GAME SYNCED · '+syncedCount+' OBJECTS',unsupportedCount?'error':'ready');
   return unsupportedCount===0;
