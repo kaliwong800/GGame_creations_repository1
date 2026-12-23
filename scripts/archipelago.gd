@@ -1120,6 +1120,13 @@ func apply_creator_scene() -> void:
 		elif kind == "light":
 			node = OmniLight3D.new()
 		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane"]:
+			var physics: Dictionary = item.get("physicsData", {})
+			var body_type := str(physics.get("bodyType", "static"))
+			match body_type:
+				"rigid": node = RigidBody3D.new()
+				"static": node = StaticBody3D.new()
+				"area": node = Area3D.new()
+				_: node = Node3D.new()
 			var visual := MeshInstance3D.new()
 			match kind:
 				"box":
@@ -1146,8 +1153,24 @@ func apply_creator_scene() -> void:
 				material.emission = material.albedo_color
 				material.emission_energy_multiplier = glow
 			visual.material_override = material
-			node = Node3D.new()
 			node.add_child(visual)
+			if bool(physics.get("collision", true)) and body_type != "none":
+				var shape_node := CollisionShape3D.new()
+				match kind:
+					"box": shape_node.shape = BoxShape3D.new()
+					"sphere": shape_node.shape = SphereShape3D.new()
+					"cylinder": shape_node.shape = CylinderShape3D.new()
+					"capsule": shape_node.shape = CapsuleShape3D.new()
+					"cone": shape_node.shape = CylinderShape3D.new()
+					"plane": shape_node.shape = BoxShape3D.new()
+				if kind == "plane":
+					shape_node.shape.size = Vector3(1.0, 0.1, 1.0)
+				node.add_child(shape_node)
+			if node is CollisionObject3D:
+				node.collision_layer = int(physics.get("layer", 1))
+				node.collision_mask = int(physics.get("mask", 1))
+			if node is RigidBody3D:
+				node.mass = maxf(0.05, float(physics.get("mass", 1.0)))
 		elif kind == "terrain":
 			node = _creator_build_terrain(item.get("terrainData", {}), str(item.get("name", "Terrain")))
 		elif kind == "foliage":
