@@ -100,7 +100,7 @@ export class WorldBuilderTools {
 
   createTerrainNode(data) {
     const root=new pc.Entity(data.name),terrainData=data.terrainData||createTerrainData();
-    const record={id:data.id,root,data:terrainData,chunks:new Map(),revision:-1};
+    const record={id:data.id,root,data:terrainData,color:data.color||'#536d42',chunks:new Map(),revision:-1};
     this.terrainRecords.set(data.id,record);
     this.rebuildTerrain(record);
     root._worldBuilderKind='terrain';root._worldBuilderId=data.id;
@@ -120,7 +120,7 @@ export class WorldBuilderTools {
       indices.push(a,c,b,b,c,d);
     }
     const mesh=this.createMesh(positions,indices),node=new pc.Entity('Terrain Chunk '+cx+','+cz);
-    const material=this.createMaterial(record.data.color||'#536d42',1);
+    const material=this.createMaterial(record.color||'#536d42',1);
     const mi=new pc.MeshInstance(mesh,material,node);mi.castShadows=false;mi.receiveShadows=true;mi.cull=true;
     node.addComponent('render',{meshInstances:[mi]});node._worldChunk={kind:'terrain',key:cx+','+cz};
     record.root.addChild(node);
@@ -143,6 +143,7 @@ export class WorldBuilderTools {
   syncTerrain(data) {
     let record=this.terrainRecords.get(data.id);
     if(!record)return;
+    if(data.color&&data.color!==record.color){record.color=data.color;for(const chunk of record.chunks.values())for(const mi of chunk.meshInstances){mi.material.diffuse.fromString(record.color);mi.material.update();}}
     const td=data.terrainData;
     if((td.revision||0)===record.revision)return;
     const backwards=(td.revision||0)<record.revision;record.data=td;
