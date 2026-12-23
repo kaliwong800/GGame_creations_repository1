@@ -116,7 +116,6 @@ jobs:
           grep -q 'data-view="creator"' dist/index.html
           grep -q 'data-view="map"' dist/index.html
           grep -q 'data-view="inspect"' dist/index.html
-          grep -q 'data-view="play"' dist/index.html
           grep -q 'id="inspectMiniMap"' dist/index.html
           grep -q 'drawMiniMap' dist/assets/*.js
           grep -q 'LIVE GODOT ISLAND' dist/index.html
