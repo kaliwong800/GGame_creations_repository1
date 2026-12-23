@@ -67,7 +67,7 @@ func environment_setup() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-12.0 - daylight * 48.0, (time_of_day - 12.0) * 12.0, 0)
 	sun.light_energy = (0.35 + daylight * 0.9) * (0.62 if weather == "storm" else 1.0)
-	sun.shadow_enabled = quality != "low"
+	sun.shadow_enabled = quality == "high" and not OS.has_feature("web")
 	sun.directional_shadow_max_distance = 55.0 if quality == "low" else (125.0 if quality == "high" else 90.0)
 	sun.shadow_bias = 0.035
 	sun.shadow_blur = 1.1
@@ -632,7 +632,7 @@ func aircraft_wreck(origin: Vector3) -> void:
 		engine_node.position = origin + Vector3(side * 6.2, 0.35, -5.0)
 		engine_node.rotation_degrees.x = 90.0
 		engine_node.material_override = _world_material(Color(0.13, 0.15, 0.14), 0.84, 0.3, 0.32)
-		add_child(engine_node)
+		world_root.add_child(engine_node)
 
 func farm_town() -> void:
 	box(FARM + Vector3(0, 0.15, 0), Vector3(68, 0.3, 7), Color(0.24, 0.23, 0.18))
@@ -665,7 +665,7 @@ func crash_marsh() -> void:
 		pond.scale = Vector3(8.0 + float(i % 3), 0.025, 4.5 + float(i % 2))
 		pond.position = MARSH + Vector3(-34 + i * 10.5, 0.08, 12 + sin(float(i)) * 15)
 		pond.material_override = pond_mat
-		add_child(pond)
+		world_root.add_child(pond)
 	var reed_mesh := _make_grass_clump_mesh()
 	var reed_mm := MultiMesh.new()
 	reed_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -682,7 +682,7 @@ func crash_marsh() -> void:
 	reeds.material_override = _foliage_material(Color(0.34, 0.39, 0.20), 0.24)
 	reeds.position = MARSH
 	reeds.visibility_range_end = 95.0
-	world_root.add_child(reeds)
+	world_root.world_root.add_child(reeds)
 	# Stylized broken fuselage and separated wings at the infection source.
 	aircraft_wreck(MARSH + Vector3(5, 1.4, -8))
 	var rng := RandomNumberGenerator.new()
@@ -692,7 +692,7 @@ func crash_marsh() -> void:
 		zombie.name = "MarshHorde_%02d" % i
 		zombie.set_script(ZOMBIE_SCRIPT)
 		zombie.position = MARSH + Vector3(rng.randf_range(-43, 43), 1, rng.randf_range(-38, 38))
-		add_child(zombie)
+		world_root.add_child(zombie)
 
 func large_farmhouse(pos: Vector3) -> void:
 	# Main white farmhouse landmark: broader footprint, deep porch, gabled roof and chimney.
@@ -964,7 +964,7 @@ func dense_farm_forest() -> void:
 	rng.seed = 483920
 	var chunk_size := 36.0
 	var chunks: Dictionary = {}
-	for i in range(440):
+	for i in range(300):
 		var px := rng.randf_range(-57.0, 57.0)
 		var pz := rng.randf_range(-54.0, 57.0)
 		var normalized := Vector2(px / 58.0, pz / 57.0).length()
@@ -991,8 +991,8 @@ func dense_farm_forest() -> void:
 		var scale := rng.randf_range(0.82, 1.34)
 		var rotation := Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0.0, TAU))
 		data["trunks"].append(Transform3D(rotation.scaled(Vector3(0.34 * scale, 5.8 * scale, 0.34 * scale)), local_p + Vector3(0, 2.9 * scale, 0)))
-		for branch_index in range(4):
-			var angle := TAU * float(branch_index) / 4.0 + rng.randf_range(-0.16, 0.16)
+		for branch_index in range(3):
+			var angle := TAU * float(branch_index) / 3.0 + rng.randf_range(-0.16, 0.16)
 			var direction := Vector3(cos(angle) * 0.72, rng.randf_range(0.36, 0.58), sin(angle) * 0.72).normalized()
 			var branch_basis := Basis(Quaternion(Vector3.UP, direction)).scaled(Vector3(0.14 * scale, rng.randf_range(1.75, 2.35) * scale, 0.14 * scale))
 			var branch_offset := Vector3(cos(angle) * 0.82 * scale, rng.randf_range(3.8, 4.5) * scale, sin(angle) * 0.82 * scale)
@@ -1002,8 +1002,7 @@ func dense_farm_forest() -> void:
 			[Vector3(1.0, 7.4, -0.35), Vector3(1.75, 1.85, 1.55)],
 			[Vector3(-0.3, 8.2, -0.8), Vector3(1.5, 1.65, 1.4)],
 			[Vector3(0.35, 6.6, 0.85), Vector3(1.5, 1.55, 1.4)],
-			[Vector3(-0.15, 7.75, 1.35), Vector3(1.55, 1.7, 1.35)],
-			[Vector3(0.12, 7.85, -1.4), Vector3(1.5, 1.65, 1.35)]
+			[Vector3(-0.15, 7.75, 1.35), Vector3(1.55, 1.7, 1.35)]
 		]:
 			var leaf_offset: Vector3 = clump[0] * scale
 			var leaf_scale: Vector3 = clump[1] * scale
@@ -1011,7 +1010,7 @@ func dense_farm_forest() -> void:
 		data["far"].append(Transform3D(rotation.scaled(Vector3(2.25 * scale, 2.65 * scale, 2.2 * scale)), local_p + Vector3(0, 7.1 * scale, 0)))
 		data["far_trunks"].append(Transform3D(rotation.scaled(Vector3(0.22 * scale, 5.8 * scale, 0.22 * scale)), local_p + Vector3(0, 2.9 * scale, 0)))
 	# Shrubs and grass use the same chunk grid and shorter draw ranges.
-	for i in range(300):
+	for i in range(160):
 		var keys: Array = chunks.keys()
 		if keys.is_empty():
 			break
@@ -1019,7 +1018,7 @@ func dense_farm_forest() -> void:
 		var data: Dictionary = chunks[key]
 		var sc := rng.randf_range(0.8, 1.7)
 		data["shrubs"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(sc * 1.2, sc, sc)), Vector3(rng.randf_range(-15, 15), 0.7, rng.randf_range(-15, 15))))
-	for i in range(760):
+	for i in range(360):
 		var gx := rng.randf_range(-55, 55)
 		var gz := rng.randf_range(-53, 55)
 		if Vector2(gx / 58.0, gz / 57.0).length() > 1.0:
@@ -1054,13 +1053,13 @@ func dense_farm_forest() -> void:
 	for key in chunks:
 		var data: Dictionary = chunks[key]
 		var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
-		_add_foliage_multimesh("TreeTrunks", trunk_mesh, data["trunks"], bark, center, 0.0, 120.0)
-		_add_foliage_multimesh("TreeBranches", branch_mesh, data["branches"], bark, center, 0.0, 120.0)
-		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 85.0)
-		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 85.0, 145.0)
-		_add_foliage_multimesh("TreeDistantTrunks", trunk_mesh, data["far_trunks"], bark, center, 85.0, 145.0)
-		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 70.0)
-		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 32.0)
+		_add_foliage_multimesh("TreeTrunks", trunk_mesh, data["trunks"], bark, center, 0.0, 105.0)
+		_add_foliage_multimesh("TreeBranches", branch_mesh, data["branches"], bark, center, 0.0, 105.0)
+		_add_foliage_multimesh("TreeCanopy", leaf_mesh, data["leaves"], foliage, center, 0.0, 75.0)
+		_add_foliage_multimesh("TreeDistantSilhouette", far_mesh, data["far"], distant_foliage, center, 75.0, 115.0)
+		_add_foliage_multimesh("TreeDistantTrunks", trunk_mesh, data["far_trunks"], bark, center, 75.0, 115.0)
+		_add_foliage_multimesh("Understory", shrub_mesh, data["shrubs"], shrub_mat, center, 0.0, 60.0)
+		_add_foliage_multimesh("GroundCover", grass_mesh, data["grass"], grass_mat, center, 0.0, 26.0)
 
 
 func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, material: Material, chunk_center: Vector3, range_begin: float, range_end: float) -> void:
@@ -1080,8 +1079,8 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 	instance.visibility_range_begin = range_begin
 	instance.visibility_range_end = range_end
 	instance.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-	if node_name == "GroundCover" or node_name == "Understory":
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Mobile/web foliage batches do not cast shadows; the sun shadow map stays for major architecture only.
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world_root.add_child(instance)
 
 # CI: revalidate the Build #26 world runtime alongside the editor UI pass.
