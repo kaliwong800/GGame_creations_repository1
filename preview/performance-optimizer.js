@@ -151,7 +151,9 @@ export class PerformanceOptimizer {
       if(!object?.isMesh||object.isSkinnedMesh||object.userData.dynamic||object.userData.foliageBatch||object.userData.isSculptTerrain)continue;
       const material=object.material;if(!material||Array.isArray(material)||material.transparent)continue;
       object.updateWorldMatrix(true,false);const geometry=object.geometry.clone();geometry.applyMatrix4(object.matrixWorld);
-      const signature=Object.keys(geometry.attributes).sort().join(",")+":"+Boolean(geometry.index),key=material.uuid+":"+signature;
+      const signature=Object.keys(geometry.attributes).sort().join(",")+":"+Boolean(geometry.index);
+      const materialKey=[material.type,material.color?.getHexString?.()||"",material.roughness,material.metalness,material.emissive?.getHexString?.()||"",material.opacity,material.side,material.map?.uuid||"",material.vertexColors].join(":");
+      const key=materialKey+":"+signature;
       if(!groups.has(key))groups.set(key,{material,geometries:[],sources:[]});
       groups.get(key).geometries.push(geometry);groups.get(key).sources.push(object);
     }
