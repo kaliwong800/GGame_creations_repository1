@@ -104,7 +104,11 @@ try {
   const deadline = Date.now() + 45000;
   let pixels = null;
   while (Date.now() < deadline) {
-    const screenshot = await canvas.screenshot({ timeout: 60000 });
+    // Capture through the page compositor, not the WebGL canvas element itself.
+    // Godot's WebGL context may not preserve its drawing buffer for element-level screenshots.
+    const bounds = await canvas.boundingBox();
+    if (!bounds || bounds.width < 2 || bounds.height < 2) throw new Error('Godot canvas has no composited bounds');
+    const screenshot = await page.screenshot({ clip: bounds, timeout: 60000 });
     pixels = await inspectCanvas(page, screenshot.toString('base64'));
     if (pixels.distinctScenePixels >= 8 && pixels.lumaRange >= 12 && pixels.coloredSamples >= 3) break;
     await delay(500);
