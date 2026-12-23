@@ -90,7 +90,7 @@ export class WorldBuilderTools {
   }
 
   createMaterial(hex,roughness=1) {
-    const material=new pc.StandardMaterial();material.diffuse.fromString(hex||'#536d42');material.roughness=roughness;material.update();return material;
+    const material=new pc.StandardMaterial();material.diffuse.fromString(hex||'#536d42');material.roughness=roughness;material.cull=pc.CULLFACE_NONE;material.update();return material;
   }
   createMesh(positions,indices) {
     const mesh=new pc.Mesh(this.app.graphicsDevice);
@@ -239,7 +239,7 @@ export class WorldBuilderTools {
     record.chunks.set(key,{key,node,origin,points,sets,center:new pc.Vec3(origin[0]+size/2,0,origin[2]+size/2)});
   }
   rebuildFoliage(record) {
-    for(const chunk of record.chunks.values()){for(const set of Object.values(chunk.sets))set.vb.destroy();chunk.node.destroy();}
+    for(const chunk of record.chunks.values()){chunk.node.destroy();for(const set of Object.values(chunk.sets)){set.vb.destroy();for(const mi of set.meshes){mi.mesh?.destroy();mi.material?.destroy();}}}
     record.chunks.clear();
     const groups=new Map(),size=32;
     for(const point of record.data.instances||[]){const key=Math.floor(point.position[0]/size)+','+Math.floor(point.position[2]/size);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(point);}
@@ -266,9 +266,20 @@ export class WorldBuilderTools {
     }
     record.revision=fd.revision||0;
   }
+  refreshFoliageBounds(record) {
+    for(const chunk of record.chunks.values()) {
+      const xs=chunk.points.map(p=>p.position[0]-chunk.origin[0]),ys=chunk.points.map(p=>p.position[1]),zs=chunk.points.map(p=>p.position[2]-chunk.origin[2]);
+      if(!xs.length)continue;
+      const min=new pc.Vec3(Math.min(...xs)-2,Math.min(...ys)-1,Math.min(...zs)-2),max=new pc.Vec3(Math.max(...xs)+2,Math.max(...ys)+14,Math.max(...zs)+2);
+      const center=min.clone().add(max).mulScalar(.5),half=max.clone().sub(min).mulScalar(.5),transform=chunk.node.getWorldTransform();
+      const worldCenter=transform.transformPoint(center),worldScale=new pc.Vec3(transform.transformVector(new pc.Vec3(1,0,0)).length(),transform.transformVector(new pc.Vec3(0,1,0)).length(),transform.transformVector(new pc.Vec3(0,0,1)).length());
+      const bounds=new pc.BoundingBox(worldCenter,new pc.Vec3(half.x*worldScale.x,half.y*worldScale.y,half.z*worldScale.z));
+      for(const set of Object.values(chunk.sets))for(const mi of set.meshes)mi.aabb=bounds;
+    }
+  }
   syncEntity(data,node) {
     if(data.kind==='terrain')this.syncTerrain(data);
-    else if(data.kind==='foliage')this.syncFoliage(data);
+    else if(data.kind==='foliage'){this.syncFoliage(data);const record=this.foliageRecords.get(data.id);if(record)this.refreshFoliageBounds(record);}
   }
   getTerrainEntity() {return this.model.entities.find(e=>e.kind==='terrain')||null;}
   getTerrainRecord() {const data=this.getTerrainEntity();return data?this.terrainRecords.get(data.id):null;}
