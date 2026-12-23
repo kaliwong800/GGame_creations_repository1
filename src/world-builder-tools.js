@@ -376,7 +376,7 @@ export class WorldBuilderTools {
         let sum=0,count=0;for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]]){const nx=x+dx,nz=z+dz;if(nx<0||nx>s||nz<0||nz>s)continue;sum+=td.heights[nz*(s+1)+nx];count++;}
         if(count)next+=(sum/count-old)*Math.min(1,amount);
       }
-      if(Math.abs(next-old)>1e-7){heights[index]=next;dirty.add(Math.floor(x/(td.chunkCells||16))+','+Math.floor(z/(td.chunkCells||16)));}
+      if(Math.abs(next-old)>1e-7){heights[index]=next;const cells=td.chunkCells||16,maxChunk=Math.ceil(s/cells)-1,cx=Math.min(maxChunk,Math.floor(x/cells)),cz=Math.min(maxChunk,Math.floor(z/cells));dirty.add(cx+','+cz);if(x>0&&x%cells===0)dirty.add((cx-1)+','+cz);if(z>0&&z%cells===0)dirty.add(cx+','+(cz-1));if(x>0&&x%cells===0&&z>0&&z%cells===0)dirty.add((cx-1)+','+(cz-1));}
     }
     if(!dirty.size)return;
     const nextTerrain={...td,heights,revision:(td.revision||0)+1,dirtyChunks:[...dirty]};
