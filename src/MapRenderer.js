@@ -10,7 +10,7 @@ const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 export class MapRenderer{
  constructor(canvas,viewport,model,callbacks={}){
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
-  this.active=false;this.lastDraw=0;this.zoom=1700;this.zoomTarget=1700;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.active=false;this.lastDraw=0;this.zoom=2000;this.zoomTarget=2000;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
   this.zones=read(ZONES_KEY,[]);this.biomes=read(BIOMES_KEY,[]);this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='custom';this.biomeType='temperate';
@@ -143,7 +143,7 @@ export class MapRenderer{
   path(1.09);c.fillStyle='rgba(0,0,0,.38)';c.fill();
   path(1.035);c.fillStyle='#33463e';c.fill();
   path(.985);c.fillStyle=type==='marsh'?'#8a9a72':'#c4b28a';c.fill();
-  path(.935);const grad=c.createRadialGradient(center.x-center.x*.025,center.y-center.y*.025,4,center.x,center.y,Math.max(rx,rz)*this.zoom/Math.max(1,c.canvas.clientHeight));grad.addColorStop(0,type==='city'?'#72917c':type==='marsh'?'#586f52':type==='farm'?'#8d9a64':'#68856c');grad.addColorStop(.72,type==='marsh'?'#435f49':'#56734f');grad.addColorStop(1,'#334d3c');c.fillStyle=grad;c.fill();
+  path(.935);const grad=c.createRadialGradient(center.x-center.x*.025,center.y-center.y*.025,4,center.x,center.y,Math.max(rx,rz)*h/Math.max(1,this.zoom));grad.addColorStop(0,type==='city'?'#72917c':type==='marsh'?'#586f52':type==='farm'?'#8d9a64':'#68856c');grad.addColorStop(.72,type==='marsh'?'#435f49':'#56734f');grad.addColorStop(1,'#334d3c');c.fillStyle=grad;c.fill();
   if(this.layerState.contours){for(const scale of [.82,.68,.53]){path(scale);c.strokeStyle='rgba(222,231,183,.20)';c.lineWidth=1;c.setLineDash([4,7]);c.stroke();}c.setLineDash([]);}
   const inside=(a,t)=>t<radius(a,.91);
   if((type==='city'||type==='future')&&this.layerState.structures){
@@ -161,8 +161,8 @@ export class MapRenderer{
   if(this.layerState.water)for(let i=0;i<9;i++){c.beginPath();c.ellipse(w*(.12+(i*0.113)%0.78),h*(.16+(i*.173)%0.68),w*(.08+(i%3)*.018),h*(.035+(i%2)*.018),-.24,0,Math.PI*2);c.strokeStyle='rgba(115,185,176,.075)';c.lineWidth=1;c.stroke();}
   const central={x:0,z:0},farm={x:-720,z:-660},future={x:720,z:-660},outer={x:-720,z:660},marsh={x:720,z:660};
   this.drawBridge(c,central,farm,2);this.drawBridge(c,central,future,3);this.drawBridge(c,central,outer,4);this.drawBridge(c,central,marsh,5);
-  this.drawIsland(c,{...central,rx:294,rz:252,seed:1,label:'CENTRAL CITY',type:'city'});
-  this.drawIsland(c,{...farm,rx:228,rz:198,seed:2,label:'FARM / SUBURBAN',type:'farm'});
+  this.drawIsland(c,{...central,rx:294,rz:294,seed:1,label:'CENTRAL CITY',type:'city'});
+  this.drawIsland(c,{...farm,rx:228,rz:228,seed:2,label:'FARM / SUBURBAN',type:'farm'});
   this.drawIsland(c,{...future,rx:228,rz:198,seed:3,label:'FUTURE DISTRICT',type:'future'});
   this.drawIsland(c,{...outer,rx:228,rz:198,seed:4,label:'OUTER ISLAND',type:'farm'});
   this.drawIsland(c,{...marsh,rx:228,rz:198,seed:5,label:'CRASH MARSH',type:'marsh'});
