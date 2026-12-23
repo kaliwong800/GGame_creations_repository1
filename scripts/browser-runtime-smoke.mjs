@@ -186,8 +186,25 @@ try {
         renderer: gl?.getParameter(gl.RENDERER) || null, version: gl?.getParameter(gl.VERSION) || null };
     });
 
+    const bareFramePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html"></iframe></body></html>');
+    await delay(12000);
+    const bareFrame = bareFramePage.locator('#bareGodot');
+    const bareBounds = await bareFrame.boundingBox();
+    let barePixels = null;
+    if (bareBounds) {
+      const bareShot = await bareFramePage.screenshot({ clip: bareBounds, timeout: 60000 });
+      fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
+      barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
+    }
+    const bareDiagnostic = await bareFrame.contentFrame().evaluate(() => {
+      const c=document.querySelector('canvas'), gl=c?.getContext('webgl2');
+      return {title:document.title,canvas:c?[c.width,c.height]:null,css:c?[c.getBoundingClientRect().width,c.getBoundingClientRect().height]:null,
+        renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
+    }).catch(error=>({error:error.message}));
+    await bareFramePage.close();
     throw new Error('Godot scene did not produce visible world pixels. ' + JSON.stringify({
-      embedded: embeddedFailure, cssFixProbe, cssProbePixels, standalone: { ...standalonePixels, ...standaloneDiagnostic }, browserErrors: errors
+      embedded: embeddedFailure, cssFixProbe, cssProbePixels, standalone: { ...standalonePixels, ...standaloneDiagnostic }, bareIframe: { ...barePixels, ...bareDiagnostic }, browserErrors: errors
     }));
   }
 
