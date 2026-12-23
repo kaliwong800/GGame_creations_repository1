@@ -45,24 +45,51 @@ func environment_setup() -> void:
 	e.ambient_light_energy = 0.78
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.fog_enabled = true
-	e.fog_light_color = Color(0.58, 0.59, 0.43)
-	e.fog_density = 0.0015
+	var lighting := _creator_read_world_lighting()
+	var time_of_day := clampf(float(lighting.get("timeOfDay", 14.0)), 6.0, 20.0)
+	var weather := str(lighting.get("weather", "mist"))
+	var quality := str(lighting.get("quality", "balanced"))
+	e.fog_enabled = weather != "clear"
+	e.fog_light_color = Color(0.58, 0.59, 0.43) if weather != "storm" else Color(0.31, 0.39, 0.42)
+	e.fog_density = 0.0015 if weather == "clear" else (0.0042 if weather == "storm" else 0.0024)
 	e.fog_depth_begin = 52.0
-	e.fog_depth_end = 145.0
+	e.fog_depth_end = 145.0 if quality != "low" else 105.0
 	# Keep the Compatibility renderer lean; rely on authored geometry and material detail.
 	e.ssao_enabled = false
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if weather == "storm":
+		e.ambient_light_color = Color(0.31, 0.40, 0.43)
+		e.ambient_light_energy = 0.58
 	env.environment = e
 	world_root.add_child(env)
+	var daylight := clampf(sin((time_of_day - 6.0) / 14.0 * PI), 0.08, 1.0)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.05
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 105.0
+	sun.rotation_degrees = Vector3(-12.0 - daylight * 48.0, (time_of_day - 12.0) * 12.0, 0)
+	sun.light_energy = (0.35 + daylight * 0.9) * (0.62 if weather == "storm" else 1.0)
+	sun.shadow_enabled = quality != "low"
+	sun.directional_shadow_max_distance = 55.0 if quality == "low" else (125.0 if quality == "high" else 90.0)
 	sun.shadow_bias = 0.035
 	sun.shadow_blur = 1.1
 	world_root.add_child(sun)
+
+
+func _creator_read_world_lighting() -> Dictionary:
+	var defaults := {"timeOfDay": 14.0, "weather": "mist", "quality": "balanced"}
+	if not OS.has_feature("web"):
+		return defaults
+	var storage := JavaScriptBridge.get_interface("localStorage")
+	if storage == null:
+		return defaults
+	var raw = storage.getItem("gore_island_world_lighting_v1")
+	if typeof(raw) != TYPE_STRING or raw.is_empty():
+		return defaults
+	var parsed = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_DICTIONARY or int(parsed.get("version", 0)) != 1:
+		return defaults
+	for key in ["timeOfDay", "weather", "quality"]:
+		if parsed.has(key):
+			defaults[key] = parsed[key]
+	return defaults
 
 func archipelago() -> void:
 	var water := MeshInstance3D.new()
