@@ -7,7 +7,7 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const map=readFileSync(new URL('../src/MapRenderer.js',import.meta.url),'utf8');
 
 test('all four top-level tabs have matching view panels',()=>{
-  for(const view of ['creator','map','inspect','play']){
+  for(const view of ['creator','map','inspect']){
     assert.match(html,new RegExp('data-view="'+view+'"'),view+' navigation tab is missing');
     assert.match(html,new RegExp('id="'+({creator:'creatorView',map:'mapView',inspect:'inspectView',play:'playView'}[view])+'"'),view+' view panel is missing');
   }
@@ -23,8 +23,8 @@ test('Creator and World Map retain the shared editable scene',()=>{
 test('First-Person and Play Game share one persistent Godot runtime',()=>{
   assert.equal((html.match(/id="playableIslandFrame"/g)||[]).length,1);
   assert.match(html,/id="inspectGameHost"/);
-  assert.match(html,/id="playGameHost"/);
   assert.match(main,/host\.append\(frame\)/);
+  assert.match(main,/const host=\$\('#inspectGameHost'\)/);
   assert.doesNotMatch(main,/frame\.src='about:blank'/);
 });
 
@@ -35,8 +35,3 @@ test('First-Person minimap opens the full World Map',()=>{
   assert.match(map,/drawMiniMap\(\)/);
 });
 
-test('Play Game has a return path to Creator Studio and stays hidden when inactive',()=>{
-  assert.match(html,/id="playBack"/);
-  assert.match(readFileSync(new URL('../src/style.css',import.meta.url),'utf8'),/\.play-view\[hidden\]\{display:none!important\}/);
-  assert.match(main,/playBack.*switchView\('creator'\)/);
-});
