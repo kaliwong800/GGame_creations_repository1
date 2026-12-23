@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),ui=read('src/UIComponents.js'),workflow=read('.github/workflows/gore-island-web.yml'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd');
+const html=read('index.html'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),ui=read('src/UIComponents.js'),workflow=read('.github/workflows/gore-island-web.yml'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd'),vite=read('vite.config.js');
 const checks=[
  ['mobile foliage shadow budget',()=>{assert.ok(world.includes('instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF'));assert.ok(world.includes('sun.shadow_enabled = quality == "high" and not OS.has_feature("web")'));}],
  ['distant horde physics sleep',()=>assert.match(zombie,/Distant horde members sleep instead of running physics/)],
  ['visible map authoring tools',()=>assert.match(html,/data-map-tool="waypoint"[\s\S]*data-map-tool="select"[\s\S]*data-map-tool="zone"[\s\S]*data-map-tool="biome"/)],
  ['independent map layer toggles',()=>{for(const k of ['grid','contours','heatmap','structures','foliage','water','navmesh','waypoints','zones','biomes'])assert.match(html,new RegExp('data-map-layer="'+k+'"'));}],
  ['island draw receives its viewport bounds',()=>{assert.match(map,/drawIsland\(c,island,w,h\)/);assert.match(map,/drawIsland\(c,\{\.\.\.central[\s\S]*?,w,h\)/);}],
- ['all five island map silhouettes are circular',()=>assert.ok(!map.includes('rz:198'))],
+ ['island silhouettes use irregular organic shorelines',()=>{assert.match(map,/const radius=\(a,m=1\)=>m\*\(1\+\.13\*Math\.sin\(a\*3/);assert.match(map,/i<=160/);}],
  ['first-person iframe preserves touch gestures',()=>assert.match(css,/\.inspect-game-frame\{touch-action:none!important/)],
  ['5 metre terrain contour generation',()=>{assert.match(map,/interval=5/);assert.match(map,/drawTerrain/);}],
  ['terrain elevation heatmap',()=>{assert.match(map,/layerState\.heatmap/);assert.match(map,/rgba\('\+rgb/);}],
@@ -17,6 +17,8 @@ const checks=[
  ['persistent waypoints and map navigation',()=>{assert.match(map,/gore_island_waypoints_v1/);assert.match(map,/setMapCenter/);assert.match(map,/setMapZoom/);assert.match(map,/if\(entity&&this\.tool==='select'\)/);}],
  ['landmark detail and triangle telemetry',()=>{for(const t of ['data-map-coords','data-map-elevation','data-map-triangles','triangleCount'])assert.ok(map.includes(t)||html.includes(t));}],
  ['cross-tab focus and player drop',()=>{assert.match(main,/map:focus/);assert.match(main,/map:drop/);assert.match(viewport,/focusWorld\(/);assert.match(viewport,/setFirstPersonSpawn\(/);}],
+ ['clearing waypoints also clears stale player spawn',()=>{assert.match(map,/localStorage\.removeItem\(LAST_KEY\)/);assert.match(map,/WAYPOINTS CLEARED/);}],
+ ['GitHub Pages nested game route resolves from project base',()=>{assert.match(vite,/base:\s*['\"]\.\/['\"]/);assert.match(html,/data-src="\.\/game\/index\.html"/);assert.match(workflow,/cp -a build\/web\/\. site\/game\//);}],
  ['persistent Creator and Map PlayCanvas canvas',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}],
  ['First-Person separate Godot runtime is tracked as an integration gap',()=>{assert.ok(html.includes('<iframe id="playableIslandFrame"'));assert.ok(main.includes('frame.src=frame.dataset.src'));assert.ok(main.includes('syncToGame(true)'));}]
 ];

@@ -30,7 +30,7 @@ export class MapRenderer{
   document.querySelector('#mapBiomeType')?.addEventListener('change',e=>{this.biomeType=e.target.value;});
   document.querySelector('#mapFinishShape')?.addEventListener('click',()=>this.finishShape());
   document.querySelector('#mapCancelShape')?.addEventListener('click',()=>{this.draft=[];this.draw();});
-  document.querySelector('#mapClearPins')?.addEventListener('click',()=>{this.pins=[];write(WAYPOINT_KEY,this.pins);this.draw();});
+  document.querySelector('#mapClearPins')?.addEventListener('click',()=>{this.pins=[];write(WAYPOINT_KEY,this.pins);localStorage.removeItem(LAST_KEY);this.draw();const label=document.querySelector('#mapToolStatus');if(label)label.textContent='WAYPOINTS CLEARED · PLAYER DROP RESET';});
   document.querySelector('#mapResetLayers')?.addEventListener('click',()=>{for(const key of Object.keys(this.layerState))this.layerState[key]=true;this.applyLayerState();this.draw();});
  }
  applyLayerState(){document.querySelectorAll('[data-map-layer]').forEach(input=>{input.checked=this.layerState[input.dataset.mapLayer]!==false;});}
