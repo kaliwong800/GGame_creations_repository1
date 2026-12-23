@@ -225,8 +225,8 @@ export class WorldBuilderTools {
     const xs=points.map(p=>p.position[0]-origin[0]),ys=points.map(p=>p.position[1]-origin[1]),zs=points.map(p=>p.position[2]-origin[2]);
     const min=new pc.Vec3(Math.min(...xs)-2,Math.min(...ys)-1,Math.min(...zs)-2),max=new pc.Vec3(Math.max(...xs)+2,Math.max(...ys)+14,Math.max(...zs)+2);
     const center=min.clone().add(max).mulScalar(.5),half=max.clone().sub(min).mulScalar(.5),bounds=new pc.BoundingBox(center,half);
-    const worldCenter=node.getWorldTransform().transformPoint(center.clone()),worldScale=node.getWorldScale(new pc.Vec3());
-    const worldHalf=new pc.Vec3(half.x*Math.abs(worldScale.x),half.y*Math.abs(worldScale.y),half.z*Math.abs(worldScale.z));
+    const worldTransform=node.getWorldTransform(),worldCenter=worldTransform.transformPoint(center.clone()),worldScale=new pc.Vec3(worldTransform.transformVector(new pc.Vec3(1,0,0)).length(),worldTransform.transformVector(new pc.Vec3(0,1,0)).length(),worldTransform.transformVector(new pc.Vec3(0,0,1)).length());
+    const worldHalf=new pc.Vec3(half.x*worldScale.x,half.y*worldScale.y,half.z*worldScale.z);
     const worldBounds=new pc.BoundingBox(worldCenter,worldHalf);
     for(const mi of meshes){mi.aabb=worldBounds;mi.visible=lod==='high';}
     return {meshes,vb,geometry:meshes.map(m=>m.mesh),lod};
@@ -260,7 +260,7 @@ export class WorldBuilderTools {
         set.vb.setData(matrices);
         const xs=points.map(p=>p.position[0]-chunk.origin[0]),ys=points.map(p=>p.position[1]),zs=points.map(p=>p.position[2]-chunk.origin[2]);
         const min=new pc.Vec3(Math.min(...xs)-2,Math.min(...ys)-1,Math.min(...zs)-2),max=new pc.Vec3(Math.max(...xs)+2,Math.max(...ys)+14,Math.max(...zs)+2),bounds=new pc.BoundingBox(min.clone().add(max).mulScalar(.5),max.clone().sub(min).mulScalar(.5));
-        const worldCenter=chunk.node.getWorldTransform().transformPoint(bounds.center.clone()),worldScale=chunk.node.getWorldScale(new pc.Vec3()),worldHalf=new pc.Vec3(bounds.halfExtents.x*Math.abs(worldScale.x),bounds.halfExtents.y*Math.abs(worldScale.y),bounds.halfExtents.z*Math.abs(worldScale.z)),worldBounds=new pc.BoundingBox(worldCenter,worldHalf);
+        const worldTransform=chunk.node.getWorldTransform(),worldCenter=worldTransform.transformPoint(bounds.center.clone()),worldScale=new pc.Vec3(worldTransform.transformVector(new pc.Vec3(1,0,0)).length(),worldTransform.transformVector(new pc.Vec3(0,1,0)).length(),worldTransform.transformVector(new pc.Vec3(0,0,1)).length()),worldHalf=new pc.Vec3(bounds.halfExtents.x*worldScale.x,bounds.halfExtents.y*worldScale.y,bounds.halfExtents.z*worldScale.z),worldBounds=new pc.BoundingBox(worldCenter,worldHalf);
         for(const mi of set.meshes)mi.aabb=worldBounds;
       }
     }
@@ -272,6 +272,18 @@ export class WorldBuilderTools {
   }
   getTerrainEntity() {return this.model.entities.find(e=>e.kind==='terrain')||null;}
   getTerrainRecord() {const data=this.getTerrainEntity();return data?this.terrainRecords.get(data.id):null;}
+  updateBillboards(cameraWorld) {
+    const cameraLocal = new pc.Vec3();
+    for (const record of this.foliageRecords.values()) {
+      if (record.data.type !== 'tree') continue;
+      const inverse = record.root.getWorldTransform().clone().invert();
+      inverse.transformPoint(cameraWorld, cameraLocal);
+      for (const chunk of record.chunks.values()) {
+        const set = chunk.sets.low;
+        set.vb.setData(this.makeMatrices(chunk.points, chunk.origin, 'tree', 'low', cameraLocal));
+      }
+    }
+  }
   getChunkNodes() {
     const nodes=[];for(const r of this.terrainRecords.values())for(const c of r.chunks.values())nodes.push(c.node);
     for(const r of this.foliageRecords.values())for(const c of r.chunks.values())nodes.push(c.node);
