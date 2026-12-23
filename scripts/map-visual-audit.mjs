@@ -20,7 +20,7 @@ const checks=[
  ['clearing waypoints also clears stale player spawn',()=>{assert.match(map,/localStorage\.removeItem\(LAST_KEY\)/);assert.match(map,/WAYPOINTS CLEARED/);}],
  ['GitHub Pages nested game route ships all Godot runtime assets',()=>{assert.match(vite,/base:\s*['\"]\.\/['\"]/);assert.match(html,/data-src="\.\/game\/index\.html"/);assert.match(workflow,/cp -a build\/web\/\. site\/game\//);for(const file of ['index.html','index.js','index.wasm','index.pck'])assert.match(workflow,new RegExp('test -s site/game/'+file.replace('.','\\.')));}],
  ['persistent Creator and Map PlayCanvas canvas',()=>{assert.match(viewport,/PROJECTION_ORTHOGRAPHIC/);assert.match(viewport,/setPosition\(0,1000,0\)/);assert.match(manager,/this\.canvas\.parentElement!==host/);assert.match(bridge,/scene:mutated/);}],
- ['First-Person separate Godot runtime is tracked as an integration gap',()=>{assert.ok(html.includes('<iframe id="playableIslandFrame"'));assert.ok(main.includes('frame.src=frame.dataset.src'));assert.ok(main.includes('syncToGame(true)'));}]
+ ['First-Person separate Godot runtime is tracked as an integration gap',()=>{assert.ok(html.includes('<iframe id="playableIslandFrame"'));assert.ok(main.includes('frame.src=runtimeUrl.href'));assert.ok(main.includes('syncToGame(true)'));}]
 ];
 checks.push(['first-person runtime loads even if Creator sync fails',()=>{assert.match(main,/if\(view==='inspect'\)\{try\{syncToGame\(true\);\}catch\(error\)/);assert.match(main,/new URL\(frame\.dataset\.src,document\.baseURI\)/);assert.match(main,/frame\.addEventListener\('load'/);assert.ok(html.includes('playableIslandFrame'));}]);
 const lookChecks=[
