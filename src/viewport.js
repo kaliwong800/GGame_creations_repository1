@@ -35,7 +35,7 @@ export class EngineViewport {
     if(data.kind==='group'||data.kind==='model'){}
     else if(data.kind==='light')node.addComponent('light',{type:'omni',color:new pc.Color(1,.84,.62),intensity:2,range:12});
     else if(data.kind==='camera'){node.addComponent('camera',{fov:60,nearClip:.1,farClip:1000});node.camera.enabled=false;}
-    else{const material=new pc.StandardMaterial();material.diffuse.fromString(data.color);material.update();node.addComponent('render',{type:data.kind,material});}
+    else{const material=new pc.StandardMaterial();material.diffuse.fromString(data.color);material.diffuseTint=true;material.glossiness=1-(data.materialData?.roughness??.72);material.metalness=data.materialData?.metallic??0;material.emissive=new pc.Color().fromString(data.color).mulScalar(data.materialData?.emission??0);material.update();node.addComponent('render',{type:data.kind,material});}
   }
   this.app.root.addChild(node);this.nodes.set(data.id,node);
   if(data.kind==='model'&&data.modelData)this.loadModel(data,node);
@@ -53,7 +53,7 @@ export class EngineViewport {
    node.name=data.name;node.enabled=data.visible;
    if(node.parent!==(parent||this.app.root))node.reparent(parent||this.app.root);
    node.setLocalPosition(...data.position);node.setLocalEulerAngles(...data.rotation);node.setLocalScale(...data.scale);
-   if(node.render?.meshInstances?.length){const material=node.render.meshInstances[0].material;if(material?.diffuse){material.diffuse.fromString(data.color);material.emissive.copy(data.id===this.model.selectedId?new pc.Color(.08,.22,.1):pc.Color.BLACK);material.update();}}
+   if(node.render?.meshInstances?.length){const material=node.render.meshInstances[0].material;if(material?.diffuse){material.diffuse.fromString(data.color);material.glossiness=1-(data.materialData?.roughness??.72);material.metalness=data.materialData?.metallic??0;material.emissive=new pc.Color().fromString(data.color).mulScalar(data.materialData?.emission??0);material.update();}}
   }
   for(const data of this.model.entities){const node=this.nodes.get(data.id);if(node)this.worldBuilderTools?.syncEntity(data,node);}
   this.performanceOptimizer?.sync();
