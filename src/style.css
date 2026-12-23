@@ -150,3 +150,13 @@ button:active{transform:scale(.96)}
 .asset-empty,.blueprint-note{padding:10px;border:1px solid rgba(133,190,146,.2);border-radius:8px;background:rgba(0,0,0,.16);color:#a9cdb2;font-size:10px;line-height:1.5}
 .asset-shelf-footer,.blueprint-heading{padding:8px 2px;color:#91c69e;font-size:9px;font-weight:800;letter-spacing:.08em}
 @media(max-width:760px){.asset-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.asset-card{min-height:54px}}
+
+.blueprint-add-row{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.blueprint-graph{display:grid;gap:7px;padding:8px;border:1px solid rgba(123,184,139,.2);border-radius:10px;background:rgba(0,12,9,.25)}
+.blueprint-node{display:grid;gap:5px;padding:9px;border:1px solid rgba(130,191,146,.24);border-left:3px solid #4b9c64;border-radius:8px;background:linear-gradient(120deg,rgba(27,71,49,.88),rgba(7,31,24,.92));color:#e0f1e4}
+.blueprint-node.selected{border-color:#a0e2ae;box-shadow:0 0 0 1px rgba(140,220,158,.25)}
+.blueprint-node-head{font-size:10px;font-weight:900;letter-spacing:.07em}
+.blueprint-node small{font-size:9px;color:#9fc5a7}
+.blueprint-value{width:100%;min-height:32px;padding:6px 8px;border:1px solid rgba(137,197,150,.25);border-radius:6px;background:rgba(0,0,0,.24);color:#e7f6e9;font-size:11px}
+.blueprint-remove{justify-self:end;border:0;background:transparent;color:#c9a5a5;font-size:8px;font-weight:800}
+.blueprint-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
