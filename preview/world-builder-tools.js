@@ -20,6 +20,7 @@ export class WorldBuilderTools {
     this.snapGrid = 1;
     this.batches = [];
     this.strokeChanged = false;
+    this.onObjectAdded = null;
   }
   setBrush(options = {}) {
     Object.assign(this.brush, options);
@@ -167,26 +168,40 @@ export class WorldBuilderTools {
       this.saveHistory?.();
       return points.length;
     }
+    return this.createBatch(type, points, true);
+  }
+  createBatch(type, sourcePoints, save = false) {
+    const points = sourcePoints.map(point => ({ ...point }));
     const T = this.THREE;
     let geometry, material;
     if (type === "rock") {
       geometry = new T.DodecahedronGeometry(0.65, 1);
       material = new T.MeshStandardMaterial({ color: 0x65675d, roughness: 0.95 });
-    } else {
+    } else if (type === "grass") {
       geometry = new T.BufferGeometry();
-      geometry.setAttribute("position", new T.BufferAttribute(new Float32Array([-0.5,0,0,0.5,0,0,0.5,1,0,-0.5,0,0,0.5,1,0,-0.5,1,0,0,0,-0.5,0,0,0.5,0,1,0.5,0,0,-0.5,0,1,0.5,0,1,-0.5]), 3));
+      geometry.setAttribute("position", new T.BufferAttribute(new Float32Array([
+        -0.5,0,0, 0.5,0,0, 0.5,1,0, -0.5,0,0, 0.5,1,0, -0.5,1,0,
+        0,0,-0.5, 0,0,0.5, 0,1,0.5, 0,0,-0.5, 0,1,0.5, 0,1,-0.5
+      ]), 3));
       geometry.computeVertexNormals();
       material = new T.MeshStandardMaterial({ color: 0x536b37, side: T.DoubleSide, roughness: 1 });
+    } else {
+      throw new Error("Unsupported foliage batch type: " + type);
     }
     const mesh = new T.InstancedMesh(geometry, material, points.length);
     mesh.name = type === "rock" ? "Painted Rocks" : "Painted Grass";
-    mesh.castShadow = type === "rock"; mesh.receiveShadow = true;
+    mesh.castShadow = type === "rock";
+    mesh.receiveShadow = true;
     mesh.userData = { creatorName: mesh.name, creatorType: type, foliageBatch: true, foliagePoints: points.map(p => ({ ...p })) };
     const batch = { mesh, points, type };
-    points.forEach((_, i) => this._writeInstance(batch, i));
+    points.forEach((_, index) => this._writeInstance(batch, index));
     mesh.instanceMatrix.needsUpdate = true;
-    this.world.add(mesh); this.track?.(mesh, mesh.name, type); this.onObjectAdded?.(mesh); this.batches.push(batch); this.saveHistory?.();
-    return points.length;
+    this.world.add(mesh);
+    this.track?.(mesh, mesh.name, type);
+    this.onObjectAdded?.(mesh);
+    this.batches.push(batch);
+    if (save) this.saveHistory?.();
+    return mesh;
   }
   snapObjectToSurface(object, targets = []) {
     const box = new this.THREE.Box3().setFromObject(object), center = box.getCenter(new this.THREE.Vector3());
