@@ -1,3 +1,4 @@
+// First-person Godot runtime is loaded independently of Creator scene-sync success.
 import{SceneDocument}from'./document.js';import{buildCreatorScenePayload}from'./game-sync.js';import{ProjectStore}from'./store.js';import{EngineViewport}from'./viewport.js';import{EngineBridge}from'./EngineBridge.js';import{ViewportManager}from'./ViewportManager.js';import{MapRenderer}from'./MapRenderer.js';import{mountAeroOrnaments}from'./UIComponents.js';import'./style.css';import{mountMascotTag}from'./mascots.js';
 const $=s=>document.querySelector(s);mountMascotTag($('#mascotArena'));mountAeroOrnaments();const model=new SceneDocument(),store=new ProjectStore(),viewport=new EngineViewport($('#viewport'),model),engineBridge=new EngineBridge(model,viewport);let dirty=false,saveTimer=0,map,viewportManager,mapRenderer,activeView='creator';const collapsed=new Set();
 function status(message,state='ready'){$('#saveState').textContent=message;$('#saveState').dataset.state=state;}
