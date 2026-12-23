@@ -1329,6 +1329,7 @@ func apply_creator_blueprints() -> void:
 	var steps = program.get("steps", [])
 	if typeof(steps) != TYPE_ARRAY or steps.size() > 100:
 		return
+	var variables: Dictionary = {}
 	for step in steps:
 		if typeof(step) != TYPE_DICTIONARY:
 			continue
@@ -1336,6 +1337,19 @@ func apply_creator_blueprints() -> void:
 		if typeof(data) != TYPE_DICTIONARY:
 			data = {}
 		match str(step.get("type", "")):
+			"set_variable":
+				var variable_key := str(data.get("key", "score"))
+				var variable_value: Variant = data.get("value", "1")
+				match str(data.get("valueType", "number")):
+					"number": variables[variable_key] = float(variable_value)
+					"boolean": variables[variable_key] = str(variable_value).to_lower() in ["true", "1", "yes"]
+					_: variables[variable_key] = str(variable_value)
+			"increment_variable":
+				var increment_key := str(data.get("key", "score"))
+				variables[increment_key] = float(variables.get(increment_key, 0.0)) + float(data.get("amount", 1.0))
+			"print_variable":
+				var output_key := str(data.get("key", "score"))
+				print("[Creator Blueprint] ", output_key, " = ", str(variables.get(output_key, "<unset>")))
 			"print":
 				print("[Creator Blueprint] ", str(data.get("message", "")))
 			"wait":
