@@ -9,12 +9,12 @@ class TouchHud extends Control:
 		var size := get_viewport_rect().size
 		var move_center := Vector2(size.x * 0.17, size.y * 0.78)
 		draw_circle(move_center, 66.0, Color(0.025, 0.075, 0.065, 0.52))
-		draw_arc(move_center, 66.0, 0.0, TAU, 48, Color(0.45, 0.78, 0.64, 0.7), 3.0)
-		draw_circle(move_center + move_vector * 39.0, 26.0, Color(0.35, 0.78, 0.62, 0.78))
+		draw_arc(move_center, 66.0, 0.0, TAU, 48, Color(0.43, 0.39, 0.20, 0.7), 3.0)
+		draw_circle(move_center + move_vector * 39.0, 26.0, Color(0.38, 0.42, 0.19, 0.78))
 		var sprint_center := Vector2(size.x * 0.77, size.y * 0.82)
 		var jump_center := Vector2(size.x * 0.91, size.y * 0.82)
 		draw_circle(sprint_center, 40.0, Color(0.08, 0.16, 0.14, 0.68 if sprint_active else 0.48))
-		draw_arc(sprint_center, 40.0, 0.0, TAU, 40, Color(0.45, 0.78, 0.64, 0.8), 2.5)
+		draw_arc(sprint_center, 40.0, 0.0, TAU, 40, Color(0.43, 0.39, 0.20, 0.8), 2.5)
 		draw_circle(jump_center, 40.0, Color(0.08, 0.16, 0.14, 0.78 if jump_active else 0.48))
 		draw_arc(jump_center, 40.0, 0.0, TAU, 40, Color(0.45, 0.78, 0.64, 0.8), 2.5)
 		var font := ThemeDB.fallback_font
