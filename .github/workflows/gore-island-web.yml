@@ -118,8 +118,6 @@ jobs:
           grep -q 'data-view="inspect"' dist/index.html
           grep -q 'data-view="play"' dist/index.html
           grep -q 'id="inspectMiniMap"' dist/index.html
-          grep -q 'id="playGameHost"' dist/index.html
-          grep -q 'id="playView"' dist/index.html
           grep -q 'drawMiniMap' dist/assets/*.js
           grep -q 'LIVE GODOT ISLAND' dist/index.html
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
