@@ -1094,10 +1094,14 @@ func apply_creator_scene() -> void:
 		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane"]:
 			var visual := MeshInstance3D.new()
 			match kind:
-				"box": visual.mesh = BoxMesh.new()
-				"sphere": visual.mesh = SphereMesh.new()
-				"cylinder": visual.mesh = CylinderMesh.new()
-				"capsule": visual.mesh = CapsuleMesh.new()
+				"box":
+					visual.mesh = BoxMesh.new()
+				"sphere":
+					visual.mesh = SphereMesh.new()
+				"cylinder":
+					visual.mesh = CylinderMesh.new()
+				"capsule":
+					visual.mesh = CapsuleMesh.new()
 				"cone":
 					var cone_mesh := CylinderMesh.new()
 					cone_mesh.top_radius = 0.0
@@ -1163,8 +1167,12 @@ func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
 			var p10 := Vector3(-width * 0.5 + width * float(x + 1) / segments, float(heights[i10]), -depth * 0.5 + depth * float(z) / segments)
 			var p01 := Vector3(-width * 0.5 + width * float(x) / segments, float(heights[i01]), -depth * 0.5 + depth * float(z + 1) / segments)
 			var p11 := Vector3(-width * 0.5 + width * float(x + 1) / segments, float(heights[i11]), -depth * 0.5 + depth * float(z + 1) / segments)
-			st.add_vertex(p00); st.add_vertex(p01); st.add_vertex(p10)
-			st.add_vertex(p10); st.add_vertex(p01); st.add_vertex(p11)
+			st.add_vertex(p00)
+			st.add_vertex(p01)
+			st.add_vertex(p10)
+			st.add_vertex(p10)
+			st.add_vertex(p01)
+			st.add_vertex(p11)
 	st.generate_normals()
 	var visual := MeshInstance3D.new()
 	visual.mesh = st.commit()
