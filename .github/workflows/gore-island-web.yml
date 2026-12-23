@@ -1,6 +1,6 @@
 name: Build and publish gore_island live web preview
 # Keep this workflow eligible for explicit and branch-push validation.
-# Validate shared-scene, cartography layers, zoning, waypoint actions and the 26-pass / 10-pass UI audit.
+# Validate final map layers, waypoint interactions, zoning, 26-pass traceability and 10-pass visual audit in a fresh Pages run.
 
 on:
   push:
