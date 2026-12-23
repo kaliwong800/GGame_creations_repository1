@@ -148,5 +148,19 @@ function renderBlueprintShelf(){
  actions.append(compile,clear);body.append(actions);
  const footer=document.createElement('div');footer.className='blueprint-note';footer.textContent='Runtime nodes: spawn cube, spawn sphere, print message, wait. Execution begins when the playable game loads.';body.append(footer);
 }
-document.querySelectorAll('[data-shelf]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-shelf]').forEach(item=>item.classList.toggle('active',item===button));if(button.dataset.shelf==='assets')renderAssetShelf();else renderBlueprintShelf();}));
+function renderLightingShelf(){
+ const body=$('#mobileShelfBody');body.replaceChildren();
+ let saved={};try{saved=JSON.parse(localStorage.getItem('gore_island_world_lighting_v1')||'{}')||{};}catch{}
+ const heading=document.createElement('div');heading.className='blueprint-heading';heading.textContent='LUMEN-LITE · WORLD LIGHTING';body.append(heading);
+ const panel=document.createElement('div');panel.className='lighting-controls';
+ const makeLabel=(caption,control)=>{const label=document.createElement('label');label.className='lighting-field';const title=document.createElement('span');title.textContent=caption;label.append(title,control);panel.append(label);};
+ const time=document.createElement('input');time.type='range';time.min='6';time.max='20';time.step='.5';time.value=String(Math.max(6,Math.min(20,Number(saved.timeOfDay??14))));time.setAttribute('aria-label','Time of day');
+ const timeValue=document.createElement('output');timeValue.textContent=Number(time.value).toFixed(1)+' : 00';time.addEventListener('input',()=>timeValue.textContent=Number(time.value).toFixed(1)+' : 00');
+ const timeWrap=document.createElement('div');timeWrap.className='lighting-range';timeWrap.append(time,timeValue);makeLabel('TIME OF DAY',timeWrap);
+ const weather=document.createElement('select');for(const [value,label] of [['clear','Clear'],['mist','Island mist'],['storm','Storm haze']]){const option=document.createElement('option');option.value=value;option.textContent=label;weather.append(option);}weather.value=['clear','mist','storm'].includes(saved.weather)?saved.weather:'mist';makeLabel('WEATHER PRESET',weather);
+ const quality=document.createElement('select');for(const [value,label] of [['low','Low · battery saver'],['balanced','Balanced · recommended'],['high','High · visual quality']]){const option=document.createElement('option');option.value=value;option.textContent=label;quality.append(option);}quality.value=['low','balanced','high'].includes(saved.quality)?saved.quality:'balanced';makeLabel('RENDER QUALITY',quality);
+ const apply=document.createElement('button');apply.type='button';apply.className='asset-category active lighting-apply';apply.textContent='APPLY WORLD LIGHTING';apply.addEventListener('click',()=>{const settings={timeOfDay:Number(time.value),weather:weather.value,quality:quality.value,version:1};localStorage.setItem('gore_island_world_lighting_v1',JSON.stringify(settings));status('WORLD LIGHTING SAVED · RELOAD GAME TO APPLY');const runtime=$('#inspectRuntime');if(!$('#inspectView').hidden&&runtime.getAttribute('src'))runtime.contentWindow?.location.reload();});panel.append(apply);body.append(panel);
+ const note=document.createElement('p');note.className='blueprint-note';note.textContent='Controls the playable Godot world on its next load. Low quality reduces shadow cost; the balanced preset keeps the mobile-friendly default.';body.append(note);
+}
+document.querySelectorAll('[data-shelf]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-shelf]').forEach(item=>item.classList.toggle('active',item===button));if(button.dataset.shelf==='assets')renderAssetShelf();else if(button.dataset.shelf==='blueprints')renderBlueprintShelf();else renderLightingShelf();}));
 renderAssetShelf();
