@@ -32,7 +32,9 @@ export class PerformanceOptimizer {
   makePropLOD(object, near=70, far=170) {
     if (!object || object.userData.lodSource || object.userData.foliageBatch) return null;
     object.updateMatrixWorld(true); const box=new this.THREE.Box3().setFromObject(object); if(box.isEmpty())return null;
-    const T=this.THREE,size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),material=object.material;
+    let material = object.material;
+    if (!material) object.traverse?.(child => { if (!material && child.isMesh) material = child.material; });
+    const T=this.THREE,size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
     if(!material || Array.isArray(material))return null;
     const medium=new T.Mesh(new T.BoxGeometry(Math.max(.1,size.x),Math.max(.1,size.y),Math.max(.1,size.z)),material); medium.position.copy(center);
     const low=new T.Mesh(new T.PlaneGeometry(Math.max(1,size.x),Math.max(1,size.y)),new T.MeshBasicMaterial({color:material.color?.clone()||0x888888,side:T.DoubleSide}));
@@ -41,15 +43,12 @@ export class PerformanceOptimizer {
   }
   buildChunks() {
     this.chunks.clear();
-    const assign=object=>{
-      const p=object.getWorldPosition(new this.THREE.Vector3()),key=Math.floor(p.x/this.chunkSize)+","+Math.floor(p.z/this.chunkSize);
-      let chunk=this.chunks.get(key);
-      if(!chunk){const group=new this.THREE.Group();group.name="World Chunk "+key;group.userData.worldChunk=true;this.world.add(group);chunk={key,group,bounds:new this.THREE.Box3(),objects:[],visible:true};this.chunks.set(key,chunk);}
-      chunk.objects.push(object);chunk.group.add(object);
-    };
-    const originals=[...this.world.children].filter(o=>!o.userData.worldChunk&&!o.userData.dynamic);
-    for(const object of originals)assign(object);
-    for(const chunk of this.chunks.values())this.updateBounds(chunk);
+    const originals = [...this.world.children].filter(o =>
+      !o.userData.worldChunk && !o.userData.dynamic &&
+      !(o.userData.behavior && o.userData.behavior !== "none")
+    );
+    for (const object of originals) this.registerObject(object);
+    for (const chunk of this.chunks.values()) this.updateBounds(chunk);
     return this.chunks.size;
   }
   registerObject(object) {
