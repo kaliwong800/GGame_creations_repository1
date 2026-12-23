@@ -21,7 +21,7 @@ const checks=[
 ];
 checks.push(['first-person receives latest Creator snapshot before load',()=>{assert.ok(main.includes("if(view==='inspect'){syncToGame(true);"));assert.ok(html.includes('playableIslandFrame'));}]);
 const lookChecks=[
- ['sage shell palette',()=>{assert.ok(css.includes('#8A9A86'));assert.ok(css.includes('#A3B19B'));assert.ok(aero.includes('--aero-ink:#1A261C'));}],
+ ['sage shell palette',()=>{assert.ok(aero.includes('#8A9A86'));assert.ok(aero.includes('#A3B19B'));assert.ok(aero.includes('--aero-ink:#1A261C'));}],
  ['emerald selected glass states',()=>{assert.ok(aero.includes('rgba(152,235,185,.55)'));assert.ok(aero.includes('rgba(232,255,239'));}],
  ['animated layered Y2K ornaments',()=>{assert.ok(ui.includes('requestAnimationFrame'));assert.ok(ui.includes('Math.sin'));assert.ok(aero.includes('.aero-plane-back'));assert.ok(aero.includes('.aero-plane-front'));assert.ok(aero.includes('mix-blend-mode:soft-light'));}],
  ['frosted glass blur',()=>assert.ok(aero.includes('backdrop-filter:blur(18px) saturate(165%)'))],
