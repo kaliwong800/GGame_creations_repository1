@@ -17,7 +17,8 @@ export class MapRenderer{
   this.ctx=canvas.getContext('2d');this.viewport.setMapZoom(this.zoom);
   this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));const aspect=r.width/Math.max(1,r.height),fit=clamp(1900/Math.max(.42,aspect),1800,4200);if(!this.hasInitialFit){this.zoom=this.zoomTarget=fit;this.hasInitialFit=true;}this.viewport.setMapZoom(this.zoom);this.clampMapCenter();this.draw();};
   this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
-  canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',()=>this.drag=null);
+  this.activePointers=new Map();this.pinch=null;this.suppressTap=false;
+  canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',e=>this.up(e));
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.setZoomTarget(this.zoomTarget*Math.exp(e.deltaY*.001));},{passive:false});
   this.unsubscribe=model.subscribe(()=>this.draw());this.onMutated=()=>this.draw();window.addEventListener('scene:mutated',this.onMutated);
   this.bindTools();this.bindEntityCard();this.applyLayerState();this.bindZoomControls();this.setTool('waypoint');
@@ -73,18 +74,40 @@ export class MapRenderer{
   }
   return best;
  }
- down(e){this.canvas.setPointerCapture(e.pointerId);this.panVelocity={x:0,z:0};this.drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};}
+ down(e){
+  this.canvas.setPointerCapture(e.pointerId);this.activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  this.panVelocity={x:0,z:0};
+  if(this.activePointers.size===2){
+   const points=[...this.activePointers.values()],mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
+   this.pinch={distance:Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),zoom:this.zoomTarget,mid,lastMid:mid};
+   this.drag=null;this.suppressTap=true;return;
+  }
+  this.drag={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,moved:false};
+ }
  move(e){
+  if(this.activePointers.has(e.pointerId))this.activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(this.activePointers.size>=2){
+   const points=[...this.activePointers.values()].slice(0,2),distance=Math.max(1,Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y)),mid={x:(points[0].x+points[1].x)/2,y:(points[0].y+points[1].y)/2};
+   if(!this.pinch)this.pinch={distance,zoom:this.zoomTarget,mid,lastMid:mid};
+   this.setZoomTarget(this.pinch.zoom*this.pinch.distance/distance);
+   const dx=mid.x-this.pinch.lastMid.x,dy=mid.y-this.pinch.lastMid.y,p=this.viewport.mapCamera.getPosition(),scale=this.zoom/Math.max(1,this.canvas.clientHeight);
+   this.setMapCenter(p.x-dx*scale,p.z-dy*scale);this.pinch.lastMid=mid;this.draw();this.suppressTap=true;return;
+  }
   if(this.drag){
    const dx=e.clientX-this.drag.lx,dy=e.clientY-this.drag.ly;
    if(Math.hypot(e.clientX-this.drag.x,e.clientY-this.drag.y)>4)this.drag.moved=true;
    if(this.drag.moved){const p=this.viewport.mapCamera.getPosition(),s=this.zoom/Math.max(1,this.canvas.clientHeight);const bounded=this.setMapCenter(p.x-dx*s,p.z-dy*s);this.panVelocity={x:Math.abs(bounded.x-(p.x-dx*s))>.001?0:-dx*s*.8,z:Math.abs(bounded.z-(p.z-dy*s))>.001?0:-dy*s*.8};this.draw();}
    this.drag.lx=e.clientX;this.drag.ly=e.clientY;return;
   }
+  if(this.activePointers.size)return;
   const r=this.canvas.getBoundingClientRect(),entity=this.hitEntity(e.clientX-r.left,e.clientY-r.top);
   if(entity?.id!==this.hovered?.id){this.hovered=entity;if(entity)this.selected=entity;this.renderEntityCard(entity);}
  }
  up(e){
+  const wasPinching=!!this.pinch||this.activePointers.size>1;
+  this.activePointers.delete(e.pointerId);
+  if(wasPinching){this.pinch=null;this.drag=null;this.suppressTap=true;return;}
+  if(this.activePointers.size===0&&this.suppressTap){this.suppressTap=false;this.drag=null;return;}
   if(!this.drag)return;const moved=this.drag.moved;this.drag=null;if(moved)return;this.panVelocity={x:0,z:0};
   const r=this.canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,entity=this.hitEntity(x,y),point=this.worldAt(e.clientX,e.clientY);
   if(entity&&this.tool==='select'){this.selected=entity;this.model.select(entity.id);this.renderEntityCard(entity);this.draw();return;}
