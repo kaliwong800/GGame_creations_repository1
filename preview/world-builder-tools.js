@@ -162,7 +162,7 @@ export class WorldBuilderTools {
       if (typeof this.createTree !== "function") return 0;
       for (const p of points) {
         const tree = this.createTree(p.x, p.z, p.scale);
-        if (tree) { tree.position.y = p.y; tree.rotation.y = p.rotation; this.track?.(tree, "Painted Tree", "tree"); }
+        if (tree) { tree.position.y = p.y; tree.rotation.y = p.rotation; this.track?.(tree, "Painted Tree", "tree"); this.onObjectAdded?.(tree); }
       }
       this.saveHistory?.();
       return points.length;
@@ -181,11 +181,11 @@ export class WorldBuilderTools {
     const mesh = new T.InstancedMesh(geometry, material, points.length);
     mesh.name = type === "rock" ? "Painted Rocks" : "Painted Grass";
     mesh.castShadow = type === "rock"; mesh.receiveShadow = true;
-    mesh.userData = { creatorName: mesh.name, creatorType: type, foliageBatch: true };
+    mesh.userData = { creatorName: mesh.name, creatorType: type, foliageBatch: true, foliagePoints: points.map(p => ({ ...p })) };
     const batch = { mesh, points, type };
     points.forEach((_, i) => this._writeInstance(batch, i));
     mesh.instanceMatrix.needsUpdate = true;
-    this.world.add(mesh); this.track?.(mesh, mesh.name, type); this.batches.push(batch); this.saveHistory?.();
+    this.world.add(mesh); this.track?.(mesh, mesh.name, type); this.onObjectAdded?.(mesh); this.batches.push(batch); this.saveHistory?.();
     return points.length;
   }
   snapObjectToSurface(object, targets = []) {
