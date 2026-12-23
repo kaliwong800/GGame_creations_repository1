@@ -15,10 +15,14 @@
 - Updated CI to test/build the Creator Studio and Godot game, then publish both in one Pages artifact.
 - Status: implementation written; CI and deployment still require successful verification.
 
+
 ## Dark Emerald Aero / mobile shell pass — 2026-12-23
 - Added a dark obsidian-emerald palette, translucent jade surfaces, specular highlights, tactile buttons, Y2K star/micro-label accents and reduced-motion support.
 - Added mobile Outliner and Inspector drawer toggles and a bottom Content / Blueprints shelf. The shelf explicitly labels the asset catalog and node graph as not connected / not implemented; existing GLB import remains available from the Outliner.
 - Preserved the PlayCanvas viewport, scene document, transforms, hierarchy, local save/load, map, first-person inspection and mascot tag animation.
 - Architecture reality check: Creator Studio is PlayCanvas + Vite; the separate playable island is Godot 4.4.1. There is no Unreal/Lumen renderer, Blueprint compiler, connected ECS runtime or working APK packager in this pass.
-- Pre-change verification at commit `fd9f577e18b97a909143e85ea5769d3b28bfa5a8`: Godot validation run [#51094648428](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51094648428) and combined web build/deploy run [#51094648407](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51094648407) both passed.
-- Post-change verification: pending two branch workflows on this commit; live preview is not updated until deploy and URL checks complete.
+- Final web build/deploy: [run #51271556848](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51271556848) — success on code commit `82d1a1cc62a50700fb499b3459c12ac50fc08bef`. JavaScript syntax checks passed; all 16 Node tests passed; Vite production build passed; Godot import/startup and Web export passed; Pages artifact uploaded and deployment reported success.
+- Final Godot validation: [run #51271454550](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51271454550) — success on `e490a634f439aa755850a1eb22883720193a54df`.
+- Published Creator Studio: https://kaliwong800.github.io/GGame_creations_repository1/
+- Published playable Godot world: https://kaliwong800.github.io/GGame_creations_repository1/game/
+- Build warning retained for follow-up: Vite reports the existing PlayCanvas JS bundle is about 1.25 MB minified (333.78 kB gzip), above its 500 kB chunk warning threshold. The build still succeeds; code-splitting/performance work is a separate optimization.
