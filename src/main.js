@@ -85,7 +85,7 @@ function switchView(view){
     try{
      const doc=frame.contentDocument,canvas=doc?.querySelector('canvas');
      const rect=canvas?.getBoundingClientRect();
-     const gl=canvas&&(canvas.getContext('webgl2')||canvas.getContext('webgl'));
+     const gl=canvas&&(canvas.getContext('webgl2'));
      const sized=!!rect&&rect.width>=2&&rect.height>=2&&canvas.width>=2&&canvas.height>=2;
      const contextReady=!!gl&&!gl.isContextLost();
      if(sized&&contextReady){
