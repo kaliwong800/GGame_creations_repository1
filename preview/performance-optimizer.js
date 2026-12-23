@@ -110,6 +110,8 @@ export class PerformanceOptimizer {
       return;
     }
     this.updateBounds(chunk);
+    const lod = this.lods.find(entry => entry.high === object);
+    if (lod) { this.refreshObject(lod.medium); this.refreshObject(lod.low); }
   }
   updateBounds(chunk) {
     chunk.bounds.makeEmpty(); chunk.group.updateMatrixWorld(true);
@@ -146,14 +148,14 @@ export class PerformanceOptimizer {
       if(!object?.isMesh||object.isSkinnedMesh||object.userData.dynamic||object.userData.foliageBatch||object.userData.isSculptTerrain)continue;
       const material=object.material;if(!material||Array.isArray(material)||material.transparent)continue;
       object.updateWorldMatrix(true,false);const geometry=object.geometry.clone();geometry.applyMatrix4(object.matrixWorld);
-      const signature=Object.keys(geometry.attributes).sort().join(","),key=material.uuid+":"+signature;
+      const signature=Object.keys(geometry.attributes).sort().join(",")+":"+Boolean(geometry.index),key=material.uuid+":"+signature;
       if(!groups.has(key))groups.set(key,{material,geometries:[],sources:[]});
       groups.get(key).geometries.push(geometry);groups.get(key).sources.push(object);
     }
     const output=[];
     for(const {material,geometries,sources} of groups.values()){
       if(geometries.length<2){geometries.forEach(g=>g.dispose());continue;}
-      const merged=mergeGeometries(geometries,false);geometries.forEach(g=>g.dispose());if(!merged)continue;
+      let merged=null;try{merged=mergeGeometries(geometries,false)}catch(error){console.warn("Static geometry merge skipped:",error)}geometries.forEach(g=>g.dispose());if(!merged)continue;
       merged.computeBoundingSphere();const mesh=new this.THREE.Mesh(merged,material);mesh.name="Merged Static Geometry";
       mesh.castShadow=sources.some(s=>s.castShadow);mesh.receiveShadow=sources.some(s=>s.receiveShadow);this.world.add(mesh);
       sources.forEach(s=>{s.visible=false;s.userData.mergedInto=mesh.uuid;});output.push(mesh);
