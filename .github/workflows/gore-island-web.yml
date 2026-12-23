@@ -99,6 +99,8 @@ jobs:
           set -euo pipefail
           npm install --no-audit --no-fund
           npm run check
+          sed -n '/<script type="module">/,/<\/script>/p' preview/index.html | sed '1d;$d' > /tmp/preview-inline.mjs
+          node --check /tmp/preview-inline.mjs
           npm test
           npm run build
           grep -q '<title>gore_island Studio</title>' dist/index.html
