@@ -139,29 +139,32 @@ try {
     });
     const embeddedFailure = { ...pixels, ...diagnostic };
     // Compare the exact same export outside Creator Studio to isolate iframe issues.
-    const standalone = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    standalone.on('pageerror', error => errors.push('standalone page: ' + error.message));
-    standalone.on('console', message => { if (message.type() === 'error') errors.push('standalone console: ' + message.text()); });
-    await standalone.goto('http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html', { waitUntil: 'networkidle', timeout: 60000 });
-    await delay(12000);
-    const standaloneCanvas = standalone.locator('canvas').first();
-    const standaloneBounds = await standaloneCanvas.boundingBox();
+    await page.locator('#playableIslandFrame').evaluate(frame => frame.remove());
+    await page.goto('http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => null);
+    await delay(8000);
+    const standaloneBounds = await page.locator('canvas').first().boundingBox().catch(() => null);
     let standalonePixels = null;
     if (standaloneBounds && standaloneBounds.width > 2 && standaloneBounds.height > 2) {
-      const standaloneShot = await standalone.screenshot({ clip: standaloneBounds, timeout: 60000 });
+      const standaloneShot = await page.screenshot({ clip: standaloneBounds, timeout: 60000 });
       fs.writeFileSync(path.join(debugDir, 'standalone.png'), standaloneShot);
-      standalonePixels = await inspectCanvas(standalone, standaloneShot.toString('base64'));
+      standalonePixels = await inspectCanvas(page, standaloneShot.toString('base64'));
+    } else {
+      fs.writeFileSync(path.join(debugDir, 'standalone-page.png'), await page.screenshot({ fullPage: true, timeout: 60000 }));
+      fs.writeFileSync(path.join(debugDir, 'standalone-page.html'), await page.content());
     }
-    const standaloneDiagnostic = await standalone.evaluate(() => {
+    const standaloneDiagnostic = await page.evaluate(() => {
       const c = document.querySelector('canvas');
       const gl = c?.getContext('webgl2');
-      return { title: document.title, canvas: c ? [c.width, c.height] : null,
+      return { title: document.title, url: location.href, bodyText: document.body?.innerText?.slice(0, 1000) || null,
+        scripts: [...document.scripts].map(script => script.src || 'inline'),
+        canvas: c ? [c.width, c.height] : null,
         css: c ? [c.getBoundingClientRect().width, c.getBoundingClientRect().height] : null,
         renderer: gl?.getParameter(gl.RENDERER) || null, version: gl?.getParameter(gl.VERSION) || null };
     });
-    await standalone.close();
+
     throw new Error('Godot scene did not produce visible world pixels. ' + JSON.stringify({
-      embedded: embeddedFailure, standalone: { ...standalonePixels, ...standaloneDiagnostic }
+      embedded: embeddedFailure, standalone: { ...standalonePixels, ...standaloneDiagnostic }, browserErrors: errors
     }));
   }
 
