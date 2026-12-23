@@ -38,8 +38,8 @@ test('First-Person minimap opens the full World Map',()=>{
 
 test('First-Person syncs the Creator scene before starting Godot',()=>{
   assert.match(main,/if\(view==='inspect'\)\{try\{syncToGame\(true\);\}catch\(error\)/);
-  assert.match(main,/frame\.src=runtimeUrl\.href/);
-  assert.match(main,/GODOT WEB RUNTIME · CANVAS READY/);
+  assert.match(main,/frame\.src=url\.href/);
+  assert.match(main,/GODOT WEB RUNTIME · GRAPHICS CONTEXT READY/);
 });
 
 test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
@@ -52,4 +52,18 @@ test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
 
 test('First-Person explicitly activates its dynamically created camera',()=>{
   assert.match(pSource,/camera_pivot\.add_child\(camera\)[\s\S]*camera\.make_current\(\)/);
+});
+
+test('First-Person only reports ready after a live WebGL context and retries failed startup',()=>{
+  assert.match(main,/canvas\.getContext\('webgl2'\)\|\|canvas\.getContext\('webgl'\)/);
+  assert.match(main,/!gl\.isContextLost\(\)/);
+  assert.match(main,/frame\.dataset\.runtimeState='ready'/);
+  assert.match(main,/attempt<2/);
+  assert.match(main,/startup timeout after 30 seconds/);
+});
+test('Creator remains on the third-person scene editor, not the Godot player',()=>{
+  assert.match(main,/if\(view==='creator'\)viewport\.resize\(\)/);
+  assert.match(main,/viewportManager\?\.show\(view\)/);
+  assert.match(main,/if\(view==='creator'\)\{viewport\.resize\(\);\}/);
+  assert.match(html,/WORLD BUILDING TOOLS/);
 });
