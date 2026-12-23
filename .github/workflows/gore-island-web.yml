@@ -101,6 +101,7 @@ jobs:
           set -euo pipefail
           npm install --no-audit --no-fund
           npm run check
+          npm run audit:map
           sed -n '/<script type="module">/,/<\/script>/p' preview/index.html | sed '1d;$d' > /tmp/preview-inline.mjs
           node --check /tmp/preview-inline.mjs
           npm test
