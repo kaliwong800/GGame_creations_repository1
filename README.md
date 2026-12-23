@@ -2,6 +2,11 @@
 
 Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island prototype.
 
+
+## Live preview
+
+The GitHub Pages project URL is **https://kaliwong800.github.io/GGame_creations_repository1/**. The `gore-island-web.yml` workflow is the single Pages publisher; the duplicate `pages.yml` publisher was removed to prevent competing artifacts from replacing the current site.
+
 ## Protected baseline and active work
 
 - **Build #26** (`a1bde5abaae433509aa097be63e96b0424fc8c95`) is a protected fallback only.
@@ -10,7 +15,10 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 
 ## Current architecture
 
-- **Creator Studio:** PlayCanvas editor with hierarchy, transform controls, local project save/import, undo/redo, map view, first-person inspection, mobile drawers and a searchable content shelf.
+- **Creator:** Live PlayCanvas 3D scene editor with hierarchy, transform controls, terrain/foliage tools, local project save/import, undo/redo and mobile drawers.
+- **World Map:** Live north-up orthographic view of the same Creator scene, with pan/zoom, terrain/elevation layers, structures, foliage, water, waypoints, region/biome authoring and landmark actions.
+- **First-Person:** Playable Godot island runtime with mobile touch controls and controller support, plus a corner island overview that opens the full World Map.
+- **Play Game:** Larger immersive view of the same persistent Godot runtime. Switching between First-Person and Play Game moves one iframe instead of creating/reloading a second game session.
 - **Playable world:** Godot 4.4.1 web export with five connected island regions, farm town, cities, crash marsh, mobile first-person controls and a fogged outdoor environment.
 - **Scene sync:** Creator Studio writes a versioned same-origin localStorage scene payload. Godot imports supported primitives, terrain heightfields, instanced foliage and compact GLB data. Unsupported or oversized content is reported rather than silently claimed as synchronized.
 - **Mobile Blueprints:** Touch-first node graph supports On Start, Spawn Cube, Spawn Sphere, Print and Wait; compiled flows execute in the Godot runtime at game startup. Sequential variable nodes support typed values, numeric increments and variable output.
@@ -39,9 +47,9 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 
 ## Shared Creator / Map / First-Person viewport overhaul
 
-- Creator, Map and First-Person now reparent one persistent PlayCanvas canvas and one `AppBase`; tab changes do not create a second WebGL context.
+- Creator and World Map reparent one persistent PlayCanvas canvas and one `AppBase`; First-Person and Play Game share one persistent Godot Web runtime. The two engine surfaces are intentionally distinct: Creator/Map edit and inspect the authored scene, while the Godot tabs run the playable island.
 - `EngineBridge.js` publishes serializable `scene:mutated` snapshots; `ViewportManager.js` owns canvas placement and resize observation; `MapRenderer.js` overlays live entity telemetry on an orthographic camera rendering the same scene; `UIComponents.js` adds low-cost animated Y2K ornaments; `aero-theme.css` defines the sage / glass UI skin.
-- Inertial map panning, interpolated orthographic zoom and waypoint placement are wired to the shared scene. First-Person currently provides a basic gravity/jump, acceleration, sprint and head-bob controller. Production collision/step solving, slope handling, navmesh, terrain contour post-processing, true physics capsule, advanced transform gizmos, SSAO/bloom and full editor command coverage remain outstanding; this is not yet the complete AAA specification.
+- Inertial map panning, interpolated orthographic zoom, bounded map movement, waypoint placement and a First-Person overview minimap are wired to the shared map renderer. The Godot player provides gravity, jump, acceleration, sprint and touch/controller movement. Production collision/step solving, slope handling, navmesh, terrain contour post-processing, true physics capsule, advanced transform gizmos, SSAO/bloom and full editor command coverage remain outstanding; this is not yet the complete AAA specification.
 - Engine remains PlayCanvas-only at this stage. Three.js is not installed or used; a redundant second renderer is intentionally avoided while a shared scene is established.
 
 - Frutiger Aero cascade is applied after legacy studio rules so glass surfaces, buttons, panels and the sage hardware bezel take precedence. Map waypoints persist locally and the latest waypoint becomes the next First-Person spawn point.
