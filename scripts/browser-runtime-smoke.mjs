@@ -31,6 +31,8 @@ const server = http.createServer((req, res) => {
 });
 
 const errors = [];
+const debugDir = path.resolve('browser-runtime-debug');
+fs.mkdirSync(debugDir, { recursive: true });
 const browser = await chromium.launch({
   headless: true,
   args: ['--no-sandbox', '--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader']
@@ -114,6 +116,7 @@ try {
     const bounds = await canvas.boundingBox();
     if (!bounds || bounds.width < 2 || bounds.height < 2) throw new Error('Godot canvas has no composited bounds');
     const screenshot = await page.screenshot({ clip: bounds, timeout: 60000 });
+    fs.writeFileSync(path.join(debugDir, 'embedded-latest.png'), screenshot);
     pixels = await inspectCanvas(page, screenshot.toString('base64'));
     if (pixels.distinctScenePixels >= 8 && pixels.lumaRange >= 12 && pixels.coloredSamples >= 3) break;
     await delay(500);
@@ -128,10 +131,38 @@ try {
         canvas: gameCanvas ? [gameCanvas.width, gameCanvas.height] : null,
         css: gameCanvas ? [gameCanvas.getBoundingClientRect().width, gameCanvas.getBoundingClientRect().height] : null,
         renderer: gl?.getParameter(gl.RENDERER) || null,
-        version: gl?.getParameter(gl.VERSION) || null
+        version: gl?.getParameter(gl.VERSION) || null,
+        title: iframe?.contentDocument?.title || null,
+        bodyText: iframe?.contentDocument?.body?.innerText?.slice(0, 500) || null,
+        scripts: [...(iframe?.contentDocument?.scripts || [])].map(script => script.src || 'inline')
       };
     });
-    throw new Error('Godot scene did not produce visible world pixels after startup: ' + JSON.stringify({ ...pixels, ...diagnostic }));
+    const embeddedFailure = { ...pixels, ...diagnostic };
+    // Compare the exact same export outside Creator Studio to isolate iframe issues.
+    const standalone = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    standalone.on('pageerror', error => errors.push('standalone page: ' + error.message));
+    standalone.on('console', message => { if (message.type() === 'error') errors.push('standalone console: ' + message.text()); });
+    await standalone.goto('http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html', { waitUntil: 'networkidle', timeout: 60000 });
+    await delay(12000);
+    const standaloneCanvas = standalone.locator('canvas').first();
+    const standaloneBounds = await standaloneCanvas.boundingBox();
+    let standalonePixels = null;
+    if (standaloneBounds && standaloneBounds.width > 2 && standaloneBounds.height > 2) {
+      const standaloneShot = await standalone.screenshot({ clip: standaloneBounds, timeout: 60000 });
+      fs.writeFileSync(path.join(debugDir, 'standalone.png'), standaloneShot);
+      standalonePixels = await inspectCanvas(standalone, standaloneShot.toString('base64'));
+    }
+    const standaloneDiagnostic = await standalone.evaluate(() => {
+      const c = document.querySelector('canvas');
+      const gl = c?.getContext('webgl2');
+      return { title: document.title, canvas: c ? [c.width, c.height] : null,
+        css: c ? [c.getBoundingClientRect().width, c.getBoundingClientRect().height] : null,
+        renderer: gl?.getParameter(gl.RENDERER) || null, version: gl?.getParameter(gl.VERSION) || null };
+    });
+    await standalone.close();
+    throw new Error('Godot scene did not produce visible world pixels. ' + JSON.stringify({
+      embedded: embeddedFailure, standalone: { ...standalonePixels, ...standaloneDiagnostic }
+    }));
   }
 
   const diag = await page.evaluate(() => {
