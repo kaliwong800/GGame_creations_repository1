@@ -41,6 +41,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run check
           npm test
+          npm run audit:map
           npm run build
 
       - name: Import and export the playable Godot island
@@ -57,6 +58,8 @@ jobs:
           cp -a dist/. build/site/
           test -s build/site/index.html
           test -s build/site/game/index.html
+          printf '{"commit":"%s","run_number":%s,"run_id":%s}\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ID" > build/site/build-info.json
+          test -s build/site/build-info.json
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
