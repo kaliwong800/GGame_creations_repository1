@@ -174,29 +174,57 @@ function renderPhysicsShelf(){
 }
 function renderMaterialShelf(){
  const body=$('#mobileShelfBody');body.replaceChildren();
- const heading=document.createElement('div');heading.className='blueprint-heading';heading.textContent='MATERIAL LAB · PBR SURFACE';body.append(heading);
+ const heading=document.createElement('div');heading.className='blueprint-heading';heading.textContent='MATERIAL LAB · VISUAL SHADER GRAPH';body.append(heading);
  const entity=model.entities.find(item=>item.id===model.selectedId);
  if(!entity||!['box','sphere','cylinder','capsule','cone','plane','model'].includes(entity.kind)){
-  const note=document.createElement('p');note.className='blueprint-note';note.textContent='Select a mesh or imported model in the Outliner to edit its surface.';body.append(note);return;
+  const note=document.createElement('p');note.className='blueprint-note';note.textContent='Select a mesh or imported model in the Outliner to edit its shader graph.';body.append(note);return;
  }
- const data={roughness:.72,metallic:0,emission:0,...(entity.materialData||{})};
- const panel=document.createElement('div');panel.className='lighting-controls';
- const field=(caption,control)=>{const label=document.createElement('label');label.className='lighting-field';const title=document.createElement('span');title.textContent=caption;label.append(title,control);panel.append(label);};
- const color=document.createElement('input');color.type='color';color.value=entity.color||'#91ad82';color.setAttribute('aria-label','Base color');
- field('BASE COLOR',color);
- const ranges=[];
- for(const [key,label,min,max,step] of [['roughness','ROUGHNESS',0,1,.01],['metallic','METALLIC',0,1,.01],['emission','EMISSION',0,2,.01]]){
-  const wrap=document.createElement('div');wrap.className='lighting-range';
-  const input=document.createElement('input');input.type='range';input.min=String(min);input.max=String(max);input.step=String(step);input.value=String(data[key]);input.setAttribute('aria-label',label);
-  const output=document.createElement('output');output.textContent=Number(input.value).toFixed(2);input.addEventListener('input',()=>output.textContent=Number(input.value).toFixed(2));wrap.append(input,output);field(label,wrap);ranges.push([key,input]);
+ const defaults={base_color:entity.color||'#91ad82',roughness:.72,metallic:0,emission:0};
+ const saved=entity.materialGraph?.nodes||[];
+ const value=id=>saved.find(node=>node.id===id)?.value??(id==='base_color'?defaults.base_color:(entity.materialData||{})[id]??defaults[id]);
+ const values={base_color:value('base_color'),roughness:Number(value('roughness')),metallic:Number(value('metallic')),emission:Number(value('emission'))};
+ const graph=document.createElement('div');graph.className='shader-graph';
+ const inputs=document.createElement('div');inputs.className='shader-input-nodes';
+ const makeNode=(id,title,kind,control)=>{
+  const card=document.createElement('section');card.className='shader-node shader-node-input';
+  const top=document.createElement('div');top.className='shader-node-title';top.textContent=title;card.append(top);
+  const socket=document.createElement('div');socket.className='shader-socket-row';const dot=document.createElement('i');dot.className='shader-socket';const caption=document.createElement('span');caption.textContent=kind+' · OUTPUT';socket.append(dot,caption);card.append(socket,control);return card;
+ };
+ const color=document.createElement('input');color.type='color';color.value=values.base_color;color.setAttribute('aria-label','Shader base color');
+ inputs.append(makeNode('base_color','01 / BASE COLOR','COLOR',color));
+ const controls={};
+ for(const [id,label,max,step] of [['roughness','02 / ROUGHNESS',1,.01],['metallic','03 / METALLIC',1,.01],['emission','04 / EMISSION',2,.01]]){
+  const range=document.createElement('input');range.type='range';range.min='0';range.max=String(max);range.step=String(step);range.value=String(values[id]);range.setAttribute('aria-label',label);
+  const readout=document.createElement('output');readout.textContent=Number(range.value).toFixed(2);range.addEventListener('input',()=>readout.textContent=Number(range.value).toFixed(2));
+  const wrap=document.createElement('div');wrap.className='shader-range';wrap.append(range,readout);controls[id]=range;inputs.append(makeNode(id,label,'FLOAT',wrap));
  }
- const preview=document.createElement('div');preview.className='material-preview';preview.textContent='SURFACE PREVIEW';preview.style.background='linear-gradient(135deg, '+color.value+', #101d18)';color.addEventListener('input',()=>preview.style.background='linear-gradient(135deg, '+color.value+', #101d18)');
- panel.append(preview);
- const apply=document.createElement('button');apply.type='button';apply.className='asset-category active lighting-apply';apply.textContent='APPLY MATERIAL TO SELECTED';apply.addEventListener('click',()=>{
-  const materialData={roughness:Number(ranges[0][1].value),metallic:Number(ranges[1][1].value),emission:Number(ranges[2][1].value)};
-  model.update(entity.id,{color:color.value,materialData});status('PBR MATERIAL APPLIED · '+entity.name.toUpperCase());
- });panel.append(apply);body.append(panel);
- const note=document.createElement('p');note.className='blueprint-note';note.textContent='Changes are saved in the creator scene and synchronized to the playable world when you use Save & Sync. Roughness controls gloss; metallic controls metal response; emission adds self-illumination.';body.append(note);
+ graph.append(inputs);
+ const wires=document.createElement('div');wires.className='shader-wire-column';wires.innerHTML='<span>COLOR ─────────┐</span><span>ROUGHNESS ─────┤</span><span>METALLIC ──────┤</span><span>EMISSION ──────┘</span>';graph.append(wires);
+ const output=document.createElement('section');output.className='shader-node shader-node-output';
+ const outTitle=document.createElement('div');outTitle.className='shader-node-title';outTitle.textContent='SURFACE OUTPUT';output.append(outTitle);
+ const outputSocket=document.createElement('div');outputSocket.className='shader-socket-row';const outputDot=document.createElement('i');outputDot.className='shader-socket output-socket';const outputLabel=document.createElement('span');outputLabel.textContent='PBR MATERIAL';outputSocket.append(outputDot,outputLabel);output.append(outputSocket);
+ const preview=document.createElement('div');preview.className='material-preview shader-preview';preview.textContent='LIVE SURFACE';preview.style.background='radial-gradient(circle at 32% 28%, #ffffff55, transparent 35%),linear-gradient(135deg,'+values.base_color+',#071c15)';
+ color.addEventListener('input',()=>preview.style.background='radial-gradient(circle at 32% 28%, #ffffff55, transparent 35%),linear-gradient(135deg,'+color.value+',#071c15)');
+ output.append(preview);graph.append(output);body.append(graph);
+ const apply=document.createElement('button');apply.type='button';apply.className='asset-category active lighting-apply';apply.textContent='COMPILE GRAPH · APPLY TO SELECTED';
+ apply.addEventListener('click',()=>{
+  const materialData={roughness:Number(controls.roughness.value),metallic:Number(controls.metallic.value),emission:Number(controls.emission.value)};
+  const materialGraph={version:1,nodes:[
+   {id:'base_color',type:'color',value:color.value},
+   {id:'roughness',type:'scalar',value:materialData.roughness},
+   {id:'metallic',type:'scalar',value:materialData.metallic},
+   {id:'emission',type:'scalar',value:materialData.emission},
+   {id:'surface_output',type:'output',value:'surface'}
+  ],links:[
+   {from:'base_color',to:'surface_output',input:'albedo'},
+   {from:'roughness',to:'surface_output',input:'roughness'},
+   {from:'metallic',to:'surface_output',input:'metallic'},
+   {from:'emission',to:'surface_output',input:'emission'}
+  ]};
+  model.update(entity.id,{color:color.value,materialData,materialGraph});status('SHADER GRAPH COMPILED · '+entity.name.toUpperCase());
+ });
+ body.append(apply);
+ const note=document.createElement('p');note.className='blueprint-note';note.textContent='Four editable input nodes feed the Surface Output node. Compile stores the graph with the project and sends its evaluated PBR values to the Godot material runtime.';body.append(note);
 }
 function renderLightingShelf(){
  const body=$('#mobileShelfBody');body.replaceChildren();

@@ -166,3 +166,19 @@ button:active{transform:scale(.96)}
 .lighting-controls input[type=checkbox]{width:20px;height:20px;accent-color:#55d99a}.lighting-controls input[type=number]{max-width:120px;padding:8px;background:#071f19;border:1px solid #aaffd039;border-radius:8px;color:#e5fff0}.material-preview{height:78px;border:1px solid #aaffd033;border-radius:12px;display:grid;place-items:center;color:#eafff1;font-size:9px;font-weight:850;letter-spacing:.2em;text-shadow:0 1px 6px #000;box-shadow:inset 0 1px #ffffff25,0 8px 25px #0005;background-size:cover}
 
 .blueprint-node:not(:last-child)::after{content:'↓';display:block;text-align:center;color:#8fe4b1;font-size:18px;font-weight:900;line-height:1.5;text-shadow:0 0 12px #5be29a55}.blueprint-node select.blueprint-value{width:100%;padding:9px;background:#071f19;border:1px solid #aaffd039;border-radius:8px;color:#e5fff0;font:inherit}
+
+/* Mobile-first visual shader graph */
+.shader-graph{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,.42fr) minmax(0,1fr);gap:8px;align-items:stretch;padding:10px;border:1px solid #8ce2a533;border-radius:12px;background:linear-gradient(145deg,#09271cdd,#03120ddd);overflow:hidden}
+.shader-input-nodes{display:grid;gap:7px;min-width:0}
+.shader-node{min-width:0;padding:8px;border:1px solid #7bcf9744;border-radius:9px;background:linear-gradient(145deg,#16452fdd,#071c15f2);box-shadow:inset 0 1px #ffffff18,0 5px 12px #0004}
+.shader-node-title{color:#d9ffe5;font-size:8px;font-weight:900;letter-spacing:.09em}
+.shader-socket-row{display:flex;align-items:center;gap:6px;margin:6px 0;color:#8fcaa0;font-size:7px;letter-spacing:.08em}
+.shader-socket{width:8px;height:8px;flex:0 0 8px;border:2px solid #9cf2b5;border-radius:50%;background:#174b30;box-shadow:0 0 8px #69ed9c66}
+.shader-range{display:flex;align-items:center;gap:5px}
+.shader-range input{width:100%;min-width:0;accent-color:#63d992}
+.shader-range output{min-width:30px;color:#e3ffeb;font-size:8px;font-variant-numeric:tabular-nums}
+.shader-wire-column{display:grid;align-content:space-around;justify-items:center;gap:5px;color:#8ee5aa;font:7px ui-monospace,monospace;white-space:nowrap;overflow:hidden}
+.shader-node-output{display:grid;align-content:start;gap:8px;border-color:#a0edb477;background:linear-gradient(145deg,#1c5839dd,#082319f5)}
+.shader-node-output .output-socket{background:#8cebac}
+.shader-preview{height:82px;min-width:0;font-size:8px}
+@media(max-width:430px){.shader-graph{grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:4px;padding:6px}.shader-node{padding:6px}.shader-wire-column{font-size:5px}.shader-node-title{font-size:7px}.shader-preview{height:65px}}

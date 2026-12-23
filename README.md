@@ -24,7 +24,7 @@ Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island
 |---|---|---|
 | Mobile Blueprints | Sequential event/action graph, editable values, compile checks and Godot runtime execution | Branching, variables, functions, visual wires, debug stepping and richer events |
 | Lumen-Lite PBR / lighting | Time-of-day, weather haze and performance quality presets; filmic tonemapping and authored materials | Full PBR preset editor, reflection probes, richer atmosphere controls and live in-game preview |
-| Material & Shader Graph | Selected-mesh PBR Material Lab with base color, roughness, metallic and emission editing; values persist and sync to Godot | Visual node graph, texture inputs, shader preview and graph-driven material assignment |
+| Material & Shader Graph | Visual shader graph with base-color, roughness, metallic and emission input nodes connected to Surface Output; graph persists and compiles evaluated PBR values into the Godot material runtime | Texture/sampler nodes, custom shader expressions, graph branching and live in-game shader preview |
 | ECS & Physics | Primitive component inspector, static/rigid/area bodies, mass, collision toggles, layers/masks and Godot collision-shape creation | Forces, interaction/event components, terrain/foliage collision and richer ECS composition |
 | Asset & Content Browser | Search/filter shelf, primitives, terrain, foliage scatter, lighting and GLB import | Thumbnails, collections, prefabs, metadata and drag/drop placement |
 | One-Click Android APK Pipeline | ARM64 Android export preset and manual GitHub Actions debug-APK workflow with temporary development signing and 7-day artifact upload | Release signing, install/device QA, performance profiling and store packaging |

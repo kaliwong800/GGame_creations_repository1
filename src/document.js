@@ -4,6 +4,25 @@ const kinds = ['box','sphere','cylinder','capsule','cone','plane','light','camer
 const vector = (value,fallback) => Array.isArray(value)&&value.length===3&&value.every(Number.isFinite)?value.map(Number):fallback;
 const normalizePhysicsData = value => {const data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};const bodyType=['none','static','rigid','area'].includes(data.bodyType)?data.bodyType:'static';const bit=value=>{const n=Math.floor(Number(value));return Number.isFinite(n)&&n>=1&&n<=128&&(n&(n-1))===0?n:1;};return {bodyType,mass:Math.max(.05,Math.min(1000,Number.isFinite(Number(data.mass))?Number(data.mass):1)),collision:data.collision!==false,layer:bit(data.layer),mask:bit(data.mask)};};
 const normalizeMaterialData = value => {const data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};return {roughness:Math.max(0,Math.min(1,Number.isFinite(Number(data.roughness))?Number(data.roughness):.72)),metallic:Math.max(0,Math.min(1,Number.isFinite(Number(data.metallic))?Number(data.metallic):0)),emission:Math.max(0,Math.min(2,Number.isFinite(Number(data.emission))?Number(data.emission):0))};};
+const normalizeMaterialGraph = (value,color='#91ad82',materialData={}) => {
+ const data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+ const source=Array.isArray(data.nodes)?data.nodes:[];
+ const get=(id,fallback)=>source.find(node=>node?.id===id)?.value??fallback;
+ const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:color;
+ const number=(v,fallback,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(v))?Number(v):fallback));
+ return {version:1,nodes:[
+  {id:'base_color',type:'color',value:hex(get('base_color',color))},
+  {id:'roughness',type:'scalar',value:number(get('roughness',materialData.roughness??.72),.72,0,1)},
+  {id:'metallic',type:'scalar',value:number(get('metallic',materialData.metallic??0),0,0,1)},
+  {id:'emission',type:'scalar',value:number(get('emission',materialData.emission??0),0,0,2)},
+  {id:'surface_output',type:'output',value:'surface'}
+ ],links:[
+  {from:'base_color',to:'surface_output',input:'albedo'},
+  {from:'roughness',to:'surface_output',input:'roughness'},
+  {from:'metallic',to:'surface_output',input:'metallic'},
+  {from:'emission',to:'surface_output',input:'emission'}
+ ]};
+};
 
 function normalizeTerrainData(value={}) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Terrain data must be an object.');
@@ -40,7 +59,7 @@ export class SceneDocument {
   const id=String(data.id||makeId());if(this.entities.some(x=>x.id===id))throw new Error('Entity IDs must be unique.');
   const color=/^#[0-9a-f]{6}$/i.test(data.color||'')?data.color:'#91ad82';
   const parentId=data.parentId&&this.entities.some(x=>x.id===data.parentId)?data.parentId:null;
-  const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector(data.position,[0,.5,0]),rotation:vector(data.rotation,[0,0,0]),scale:vector(data.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,materialData:normalizeMaterialData(data.materialData),physicsData:normalizePhysicsData(data.physicsData),visible:data.visible!==false,static:data.static===true,lodEligible:data.lodEligible===true||kind==='model',
+  const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector(data.position,[0,.5,0]),rotation:vector(data.rotation,[0,0,0]),scale:vector(data.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,materialData:normalizeMaterialData(data.materialData),materialGraph:normalizeMaterialGraph(data.materialGraph,color,normalizeMaterialData(data.materialData)),physicsData:normalizePhysicsData(data.physicsData),visible:data.visible!==false,static:data.static===true,lodEligible:data.lodEligible===true||kind==='model',
    ...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{}),
    ...(kind==='terrain'?{terrainData:normalizeTerrainData(data.terrainData)}:{}),
    ...(kind==='foliage'?{foliageData:normalizeFoliageData(data.foliageData)}:{})};
@@ -56,7 +75,7 @@ export class SceneDocument {
  }
  applyPatch(id,patch,record=true,notify=true){
   const entity=this.entities.find(x=>x.id===id);if(!entity)return false;
-  const allowed=new Set(['name','position','rotation','scale','color','visible','static','lodEligible','terrainData','foliageData','materialData','physicsData']);
+  const allowed=new Set(['name','position','rotation','scale','color','visible','static','lodEligible','terrainData','foliageData','materialData','materialGraph','physicsData']);
   for(const key of Object.keys(patch))if(!allowed.has(key))throw new Error('Unsupported entity property: '+key);
   const clean={};
   if(Object.hasOwn(patch,'name'))clean.name=String(patch.name||'Entity').trim().slice(0,64)||'Entity';
@@ -67,6 +86,7 @@ export class SceneDocument {
   if(Object.hasOwn(patch,'lodEligible')){if(typeof patch.lodEligible!=='boolean')throw new Error('LOD flag must be boolean.');clean.lodEligible=patch.lodEligible;}
   if(Object.hasOwn(patch,'physicsData')){if(!['box','sphere','cylinder','capsule','cone','plane'].includes(entity.kind))throw new Error('This entity does not support physics components.');clean.physicsData=normalizePhysicsData(patch.physicsData);}
   if(Object.hasOwn(patch,'materialData')){if(!['box','sphere','cylinder','capsule','cone','plane','model'].includes(entity.kind))throw new Error('This entity does not support surface materials.');clean.materialData=normalizeMaterialData(patch.materialData);}
+  if(Object.hasOwn(patch,'materialGraph')){if(!['box','sphere','cylinder','capsule','cone','plane','model'].includes(entity.kind))throw new Error('This entity does not support shader graphs.');clean.materialGraph=normalizeMaterialGraph(patch.materialGraph,entity.color,entity.materialData);}
   if(Object.hasOwn(patch,'terrainData')){if(entity.kind!=='terrain')throw new Error('Only terrain entities accept terrain data.');clean.terrainData=normalizeTerrainData(patch.terrainData);}
   if(Object.hasOwn(patch,'foliageData')){if(entity.kind!=='foliage')throw new Error('Only foliage entities accept foliage data.');clean.foliageData=normalizeFoliageData(patch.foliageData);}
   Object.assign(entity,clean);if(record)this.record();if(notify)this.emit();return true;
@@ -82,7 +102,7 @@ export class SceneDocument {
   if(!Array.isArray(entities))throw new Error('Project entities must be an array.');
   const clean=entities.map(item=>{
    if(!item||typeof item!=='object'||!kinds.includes(item.kind))throw new Error('Project contains an unsupported entity.');
-   const entity={id:String(item.id||makeId()),name:String(item.name||'Entity').slice(0,64),kind:item.kind,parentId:item.parentId==null?null:String(item.parentId),position:vector(item.position,[0,0,0]),rotation:vector(item.rotation,[0,0,0]),scale:vector(item.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color:/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',materialData:normalizeMaterialData(item.materialData),physicsData:normalizePhysicsData(item.physicsData),visible:item.visible!==false,static:item.static===true,lodEligible:item.lodEligible===true||item.kind==='model'};
+   const entity={id:String(item.id||makeId()),name:String(item.name||'Entity').slice(0,64),kind:item.kind,parentId:item.parentId==null?null:String(item.parentId),position:vector(item.position,[0,0,0]),rotation:vector(item.rotation,[0,0,0]),scale:vector(item.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color:/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',materialData:normalizeMaterialData(item.materialData),materialGraph:normalizeMaterialGraph(item.materialGraph,/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',normalizeMaterialData(item.materialData)),physicsData:normalizePhysicsData(item.physicsData),visible:item.visible!==false,static:item.static===true,lodEligible:item.lodEligible===true||item.kind==='model'};
    if(item.kind==='model'){entity.modelData=typeof item.modelData==='string'&&item.modelData.startsWith('data:model/gltf-binary;base64,')?item.modelData:null;entity.modelFileName=String(item.modelFileName||'Imported model').slice(0,120);}
    if(item.kind==='terrain')entity.terrainData=normalizeTerrainData(item.terrainData);
    if(item.kind==='foliage')entity.foliageData=normalizeFoliageData(item.foliageData);
