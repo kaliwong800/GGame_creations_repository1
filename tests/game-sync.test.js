@@ -37,3 +37,5 @@ test('sync carries valid compact GLB data and reports oversized or missing model
 });
 
 test('sync rejects non-array input', () => { assert.throws(()=>buildCreatorScenePayload(null),TypeError); });
+
+test('sync includes PBR material values for mesh entities',()=>{const result=buildCreatorScenePayload([{id:'wall',kind:'box',color:'#ffffff',materialData:{roughness:.2,metallic:.8,emission:.1}}]);assert.deepEqual(result.payload.entities[0].materialData,{roughness:.2,metallic:.8,emission:.1});});
