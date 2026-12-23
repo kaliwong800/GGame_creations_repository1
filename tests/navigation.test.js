@@ -40,3 +40,11 @@ test('First-Person syncs the Creator scene before starting Godot',()=>{
   assert.match(main,/frame\.src=runtimeUrl\.href/);
   assert.match(main,/GODOT WEB RUNTIME · CANVAS READY/);
 });
+
+test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
+  assert.match(map,/this\.activePointers=new Map\(\)/);
+  assert.match(map,/this\.pinch\.zoom\*this\.pinch\.distance\/distance/);
+  assert.match(map,/this\.pinch\.lastMid/);
+  assert.match(map,/this\.setMapCenter\(p\.x-dx\*scale,p\.z-dy\*scale\)/);
+  assert.match(map,/this\.suppressTap=true/);
+});
