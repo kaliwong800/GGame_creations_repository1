@@ -33,14 +33,21 @@ try{
   if(!c||c.width<2||c.height<2)return false;
   const gl=c.getContext('webgl2')||c.getContext('webgl');
   if(!gl||gl.isContextLost())return false;
-  const p=new Uint8Array(4);gl.readPixels(Math.floor(c.width/2),Math.floor(c.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);
-  return p[3]>0;
+  gl.finish();
+  const colors=new Set();
+  for(const fx of [.2,.5,.8])for(const fy of [.2,.5,.8]){
+   const p=new Uint8Array(4);
+   gl.readPixels(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);
+   if(p[3]>0)colors.add(p.slice(0,3).join(','));
+  }
+  return colors.size>=3;
  },null,{timeout:60000});
  const diag=await page.evaluate(()=>{
   const f=document.querySelector('#playableIslandFrame'),c=f.contentDocument.querySelector('canvas'),gl=c.getContext('webgl2')||c.getContext('webgl');
-  return {canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],renderer:gl.getParameter(gl.RENDERER),version:gl.getParameter(gl.VERSION)};
+  gl.finish();const colors=new Set();for(const fx of [.2,.5,.8])for(const fy of [.2,.5,.8]){const p=new Uint8Array(4);gl.readPixels(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[3]>0)colors.add(p.slice(0,3).join(','));}
+  return {canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],distinctScenePixels:colors.size,renderer:gl.getParameter(gl.RENDERER),version:gl.getParameter(gl.VERSION)};
  });
  console.log('BROWSER RUNTIME PASS',JSON.stringify(diag));
- if(errors.length)console.log('BROWSER CONSOLE ERRORS',JSON.stringify(errors));
+ if(errors.length)throw new Error('Browser JavaScript/console errors: '+JSON.stringify(errors));
 }catch(error){console.error('BROWSER RUNTIME FAIL',error.stack||error);if(errors.length)console.error('BROWSER CONSOLE ERRORS',JSON.stringify(errors));process.exitCode=1;}
 finally{await browser.close();server.close();}
