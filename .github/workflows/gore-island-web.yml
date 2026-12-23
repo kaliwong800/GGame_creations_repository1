@@ -100,6 +100,8 @@ jobs:
         run: |
           set -euo pipefail
           npm install --no-audit --no-fund
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
           npm run check
           npm run audit:map
           sed -n '/<script type="module">/,/<\/script>/p' preview/index.html | sed '1d;$d' > /tmp/preview-inline.mjs
@@ -142,6 +144,7 @@ jobs:
           test -s site/game/index.js
           test -s site/game/index.wasm
           test -s site/game/index.pck
+          node scripts/browser-runtime-smoke.mjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
