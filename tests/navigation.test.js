@@ -54,16 +54,20 @@ test('First-Person explicitly activates its dynamically created camera',()=>{
   assert.match(pSource,/camera_pivot\.add_child\(camera\)[\s\S]*camera\.make_current\(\)/);
 });
 
-test('First-Person only reports ready after a live WebGL context and retries failed startup',()=>{
-  assert.match(main,/canvas\.getContext\('webgl2'\)\|\|canvas\.getContext\('webgl'\)/);
+test('First-Person readiness requires WebGL 2 and retries failed startup',()=>{
+  assert.match(main,/canvas\.getContext\('webgl2'\)/);
+  assert.doesNotMatch(main,/canvas\.getContext\('webgl'\)/);
   assert.match(main,/!gl\.isContextLost\(\)/);
   assert.match(main,/frame\.dataset\.runtimeState='ready'/);
   assert.match(main,/attempt<2/);
   assert.match(main,/startup timeout after 30 seconds/);
 });
-test('Creator remains on the third-person scene editor, not the Godot player',()=>{
+
+test('Creator remains in its PlayCanvas editor; Godot is activated only in Inspect',()=>{
   assert.match(main,/if\(view==='creator'\)viewport\.resize\(\)/);
-  assert.match(main,/viewportManager\?\.show\(view\)/);
-  assert.match(main,/if\(view==='creator'\)\{viewport\.resize\(\);\}/);
+  assert.match(main,/if\(view==='creator'\|\|view==='map'\)viewportManager\?\.show\(view\)/);
+  assert.match(main,/const gameView=view==='inspect'/);
+  assert.match(main,/viewport\.setActive\(!document\.hidden&&!gameView\)/);
+  assert.match(main,/if\(gameView&&frame\)/);
   assert.match(html,/WORLD BUILDING TOOLS/);
 });
