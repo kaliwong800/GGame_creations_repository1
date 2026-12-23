@@ -46,3 +46,12 @@
 
 
 First-person integration verification: Actions run #51273223824 succeeded and published the Creator Studio with the iframe target `./game/index.html`. The direct playable game export is deployed at `/game/`. Browser-viewer visual inspection of the external Pages URL remains unavailable; deployment and built-output assertions are confirmed.
+
+
+## 2026-12-23 — On-demand tabs and mobile render optimization
+- FIRST-PERSON game iframe has no initial `src`; it loads the Godot export only while selected and removes `src` on exit.
+- Creator PlayCanvas app stops while Map/First-Person tabs are open and while the browser document is hidden; it resumes only when Creator is active.
+- World camera far plane reduced from 360m to 150m; fog blends from 52m to 145m. City shells, windows, foliage, shrubs, grass and street batches have shorter visibility ranges; camera frustum culling avoids drawing geometry outside the viewing direction.
+- Distant zombies stop moving beyond 60m.
+- 60 FPS is a target, not a guarantee across unknown mobile devices. These changes reduce rendering/simulation work but require device profiling for measured FPS claims.
+- The world remains instantiated at startup; visibility/frustum culling reduces what is drawn, but this is not yet asynchronous asset streaming.
