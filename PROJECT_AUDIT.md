@@ -68,3 +68,6 @@ No improvement is considered complete until the branch CI passes, both published
 
 ## First-person tab defect and correction — 2026-12-23
 Finding: FIRST-PERSON displayed the separate PlayCanvas editor starter scene instead of the playable Godot island. This was a wiring defect, not a world-generation issue. Correction: replace the editor canvas in the inspection panel with an iframe targeting the same relative `./game/index.html` Godot export used by the public playable link. Retain the editor canvas for Creator view only. Add production-output assertions for iframe target and title. Runtime visual QA still requires checking the deployed browser page; CI validates the Godot project and export plus the built iframe wiring.
+
+
+First-person integration verification: Actions run #51273223824 succeeded and published the Creator Studio with the iframe target `./game/index.html`. The direct playable game export is deployed at `/game/`. Browser-viewer visual inspection of the external Pages URL remains unavailable; deployment and built-output assertions are confirmed.
