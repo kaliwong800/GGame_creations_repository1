@@ -1,4 +1,5 @@
 name: Build and publish gore_island live web preview
+# Keep this workflow eligible for explicit and branch-push validation.
 
 on:
   push:
