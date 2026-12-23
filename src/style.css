@@ -306,3 +306,16 @@ input,select,textarea,.inspector input:not([type=checkbox]),.inspector select,.m
 .map-zoom-control button{width:30px;height:30px;min-height:30px;padding:0!important;border-radius:9px!important;font-size:17px!important;line-height:1;color:#e7e2cb!important}
 .inspect-vitals,.inspect-coordinates{color:#263324!important;text-shadow:none!important;font-weight:900}
 @media(max-width:560px){.map-zoom-control{right:7px;bottom:60px;padding:4px 5px;gap:3px}.map-zoom-control button{width:27px;height:27px;min-height:27px;font-size:15px!important}.map-zoom-control svg{width:15px;height:15px}}
+
+
+/* Four-view navigation: First-Person and Play Game share one persistent Godot frame. */
+.game-frame-host{position:absolute;inset:0;overflow:hidden;background:#081b17}
+.game-frame-host>.inspect-game-frame{position:absolute;inset:0;width:100%;height:100%;display:block;border:0;background:#081b17;touch-action:none!important}
+.inspect-minimap-button{position:absolute;z-index:5;top:14px;right:14px;width:104px;height:116px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid #9fffd077;border-radius:13px;background:linear-gradient(155deg,#143c2fe8,#061b17ed);box-shadow:inset 0 1px #ffffff55,0 5px 16px #0008;backdrop-filter:blur(12px)}
+.inspect-minimap-button canvas{width:88px;height:88px;border-radius:9px;border:1px solid #9bdfb766;background:#092b26}
+.inspect-minimap-button span{font-size:7px;font-weight:900;letter-spacing:.12em;color:#d9ffe6}
+.inspect-stage .inspect-hud{z-index:4}
+.play-view{height:calc(100% - 145px);padding:12px 18px 14px;background:radial-gradient(ellipse at 50% 0%,#15513d,#08221c 70%);overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.play-head{height:34px;min-height:34px;display:flex;align-items:center;justify-content:space-between;max-width:1400px;width:100%;margin:0 auto}
+.play-game-stage{position:relative;flex:1;min-height:220px;max-width:1400px;width:100%;margin:0 auto;border:2px solid #51d8b4;border-radius:16px;overflow:hidden;background:#081b17;box-shadow:inset 0 2px 0 #dfffff33,0 0 0 1px #003b31,0 12px 30px #001b16aa}
+@media(max-width:560px){.play-view{height:calc(100% - 119px);padding:8px 6px}.play-game-stage{border-radius:10px}.inspect-minimap-button{top:8px;right:8px;width:78px;height:88px;padding:4px;gap:2px;border-radius:9px}.inspect-minimap-button canvas{width:58px;height:58px}.inspect-minimap-button span{font-size:5px}.inspect-stage .inspect-hud{z-index:4}}
