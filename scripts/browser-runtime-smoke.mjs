@@ -28,26 +28,28 @@ try{
  const frame=page.frameLocator('#playableIslandFrame');
  await frame.locator('canvas').waitFor({state:'visible',timeout:60000});
  await page.waitForFunction(()=>{
-  const f=document.querySelector('#playableIslandFrame');
-  const c=f?.contentDocument?.querySelector('canvas');
-  if(!c||c.width<2||c.height<2)return false;
-  const gl=c.getContext('webgl2');
-  if(!gl||gl.isContextLost())return false;
-  gl.finish();
+  const f=document.querySelector('#playableIslandFrame'),c=f?.contentDocument?.querySelector('canvas');
+  const gl=c?.getContext('webgl2');
+  return !!c&&c.width>=2&&c.height>=2&&!!gl&&!gl.isContextLost();
+ },null,{timeout:60000});
+ const screenshot=await frame.locator('canvas').screenshot({timeout:60000});
+ const pixels=await page.evaluate(async base64=>{
+  const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode();
+  const sample=document.createElement('canvas');sample.width=image.naturalWidth;sample.height=image.naturalHeight;
+  const context=sample.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
   const colors=new Set();
   for(const fx of [.2,.5,.8])for(const fy of [.2,.5,.8]){
-   const p=new Uint8Array(4);
-   gl.readPixels(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);
+   const p=context.getImageData(Math.floor(sample.width*fx),Math.floor(sample.height*fy),1,1).data;
    if(p[3]>0)colors.add(p.slice(0,3).join(','));
   }
-  return colors.size>=3;
- },null,{timeout:60000});
+  return {distinctScenePixels:colors.size,screenshot:[sample.width,sample.height]};
+ },screenshot.toString('base64'));
+ if(pixels.distinctScenePixels<3)throw new Error('Godot canvas screenshot is blank or visually uniform: '+JSON.stringify(pixels));
  const diag=await page.evaluate(()=>{
   const f=document.querySelector('#playableIslandFrame'),c=f.contentDocument.querySelector('canvas'),gl=c.getContext('webgl2');
-  gl.finish();const colors=new Set();for(const fx of [.2,.5,.8])for(const fy of [.2,.5,.8]){const p=new Uint8Array(4);gl.readPixels(Math.floor(c.width*fx),Math.floor(c.height*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,p);if(p[3]>0)colors.add(p.slice(0,3).join(','));}
-  return {canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],distinctScenePixels:colors.size,renderer:gl.getParameter(gl.RENDERER),version:gl.getParameter(gl.VERSION)};
+  return {canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],renderer:gl.getParameter(gl.RENDERER),version:gl.getParameter(gl.VERSION)};
  });
- console.log('BROWSER RUNTIME PASS',JSON.stringify(diag));
+ console.log('BROWSER RUNTIME PASS',JSON.stringify({...diag,...pixels}));
  if(errors.length)throw new Error('Browser JavaScript/console errors: '+JSON.stringify(errors));
 }catch(error){console.error('BROWSER RUNTIME FAIL',error.stack||error);if(errors.length)console.error('BROWSER CONSOLE ERRORS',JSON.stringify(errors));process.exitCode=1;}
 finally{await browser.close();server.close();}
