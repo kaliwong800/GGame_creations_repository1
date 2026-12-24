@@ -1342,7 +1342,7 @@ func _creator_optimize_static_glb(root: Node3D) -> void:
 			continue
 		for surface in range(instance.mesh.get_surface_count()):
 			var material := instance.get_active_material(surface)
-			var primitive := instance.mesh.surface_get_primitive_type(surface)
+			var primitive: int = int(instance.mesh.surface_get_primitive_type(surface))
 			var shadow := int(instance.cast_shadow)
 			var layer_mask := int(instance.layers)
 			var material_id := material.get_instance_id() if material != null else 0
@@ -1361,7 +1361,7 @@ func _creator_optimize_static_glb(root: Node3D) -> void:
 		return
 	var combined_count := 0
 	for key in tools:
-		var combined_mesh := tools[key].commit()
+		var combined_mesh: ArrayMesh = tools[key].commit() as ArrayMesh
 		if combined_mesh == null or combined_mesh.get_surface_count() == 0:
 			continue
 		var combined := MeshInstance3D.new()
