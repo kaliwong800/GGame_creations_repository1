@@ -6,7 +6,7 @@ export const TARGET_ASSET_BUDGET_BYTES=12*1024*1024*1024;
 const GB=1024**3;
 export function getStorageCapacity(estimate={}) {
  const usage=Math.max(0,Number(estimate.usage)||0),quota=Math.max(0,Number(estimate.quota)||0);
- return {usage,quota,available:Math.max(0,quota-usage),target:TARGET_ASSET_BUDGET_BYTES,targetMet:quota>=TARGET_ASSET_BUDGET_BYTES,reported:quota>0};
+ return {usage,quota,available:Math.max(0,quota-usage),baseline:8*GB,target:TARGET_ASSET_BUDGET_BYTES,baselineMet:quota-usage>=8*GB,targetMet:quota-usage>=TARGET_ASSET_BUDGET_BYTES,reported:quota>0};
 }
 export class ProjectStore {
  async save(project) {const db=await this.open();try{await new Promise((resolve,reject)=>{const tx=db.transaction(PROJECTS,'readwrite');tx.objectStore(PROJECTS).put(project,KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Project save was aborted.'));});return'indexeddb';}finally{db.close();}}
