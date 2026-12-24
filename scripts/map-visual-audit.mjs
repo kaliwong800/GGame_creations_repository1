@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const html=read('index.html'),browserSmoke=read('scripts/browser-runtime-smoke.mjs'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),ui=read('src/UIComponents.js'),workflow=read('.github/workflows/gore-island-web.yml'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd'),vite=read('vite.config.js'),sw=read('public/sw.js'),profile=read('src/device-profile.js');
+const html=read('index.html'),browserSmoke=read('scripts/browser-runtime-smoke.mjs'),map=read('src/MapRenderer.js'),viewport=read('src/viewport.js'),main=read('src/main.js'),css=read('src/style.css'),aero=read('src/aero-theme.css'),bridge=read('src/EngineBridge.js'),manager=read('src/ViewportManager.js'),ui=read('src/UIComponents.js'),workflow=read('.github/workflows/gore-island-web.yml'),world=read('scripts/archipelago.gd'),zombie=read('scripts/zombie.gd'),vite=read('vite.config.js'),sw=read('public/sw.js'),profile=read('src/device-profile.js'),store=read('src/store.js');
 const checks=[
  ['mobile foliage shadow budget',()=>{assert.ok(world.includes('instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF'));assert.ok(world.includes('sun.shadow_enabled = quality == "high" and not OS.has_feature("web")'));}],
  ['distant horde physics sleep',()=>assert.match(zombie,/Distant horde members sleep instead of running physics/)],
