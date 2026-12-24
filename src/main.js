@@ -299,7 +299,7 @@ function renderBlueprintShelf(){
  }
  body.append(graph);
  const actions=document.createElement('div');actions.className='blueprint-actions';
- const compile=document.createElement('button');compile.type='button';compile.className='asset-category active';compile.textContent='COMPILE & SYNC TO GAME';compile.addEventListener('click',()=>{if(compileBlueprintGraph())await syncToGame(true);});
+ const compile=document.createElement('button');compile.type='button';compile.className='asset-category active';compile.textContent='COMPILE & SYNC TO GAME';compile.addEventListener('click',async()=>{if(compileBlueprintGraph())await syncToGame(true);});
  const clear=document.createElement('button');clear.type='button';clear.className='asset-category';clear.textContent='CLEAR GRAPH';clear.addEventListener('click',()=>{blueprintNodes=[];blueprintLinks=[];selectedBlueprintNode=null;localStorage.removeItem('gore_island_blueprint_program_v1');saveBlueprintGraph();renderBlueprintShelf();});
  actions.append(compile,clear);body.append(actions);
  const footer=document.createElement('div');footer.className='blueprint-note';footer.textContent='Runtime nodes: spawn cube, spawn sphere, print message, wait. Execution begins when the playable game loads.';body.append(footer);
