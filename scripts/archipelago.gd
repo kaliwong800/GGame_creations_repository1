@@ -1367,8 +1367,15 @@ func _creator_import_glb(data_url: String, node_name: String) -> Node3D:
 	var imported := document.generate_scene(state) as Node3D
 	if imported == null:
 		return null
-	imported.name = node_name.validate_node_name()
-	return imported
+	# Imported GLBs are anchored as one static assembly. The visual scene remains
+	# an untouched child, so its mesh/material hierarchy and local appearance do not change.
+	var anchored := StaticBody3D.new()
+	anchored.name = node_name.validate_node_name() + "_Anchored"
+	anchored.collision_layer = 1
+	anchored.collision_mask = 1
+	anchored.add_child(imported)
+	imported.name = node_name.validate_node_name() + "_Visual"
+	return anchored
 
 
 # Execute a compiled mobile Blueprint flow when the playable world starts.
