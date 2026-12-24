@@ -1149,11 +1149,24 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 func apply_creator_scene() -> void:
 	if not OS.has_feature("web"):
 		return
-	var storage := JavaScriptBridge.get_interface("localStorage")
-	if storage == null:
+	var scene_url = JavaScriptBridge.eval("new URL(location.pathname.slice(0, location.pathname.indexOf('/game/')) + '/__gore_scene', location.origin).href", true)
+	if typeof(scene_url) != TYPE_STRING:
 		return
-	var raw = storage.getItem("gore_island_creator_scene_v1")
-	if typeof(raw) != TYPE_STRING or raw.is_empty():
+	var request := HTTPRequest.new()
+	request.timeout = 45.0
+	add_child(request)
+	var request_error := request.request(scene_url)
+	if request_error != OK:
+		request.queue_free()
+		push_warning("Creator scene request could not start: %s" % error_string(request_error))
+		return
+	var result = await request.request_completed
+	request.queue_free()
+	if result.size() < 4 or int(result[1]) != 200:
+		push_warning("Creator scene could not be loaded from local asset storage.")
+		return
+	var raw := result[3].get_string_from_utf8()
+	if raw.is_empty():
 		return
 	var payload = JSON.parse_string(raw)
 	if typeof(payload) != TYPE_DICTIONARY or payload.get("format") != "GoreIslandCreatorScene" or int(payload.get("version", 0)) != 1:
