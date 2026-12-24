@@ -40,7 +40,88 @@ $('#surfaceSnap').addEventListener('click',()=>{if(!viewport.worldBuilderTools?.
 $('#alignSelected').addEventListener('click',()=>{if(!viewport.worldBuilderTools?.alignSelected($('#alignTarget').value,$('#alignAxis').value))status('CHOOSE A SELECTED OBJECT AND ALIGNMENT TARGET','error');});
 $('#entityStatic').addEventListener('change',e=>{if(model.selectedId)model.update(model.selectedId,{static:e.target.checked});});
 $('#syncGame').addEventListener('click',()=>syncToGame(true));$('#exportProject').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(model.serialize(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gore_island-project.json';a.click();URL.revokeObjectURL(url);});$('#importProject').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const p=JSON.parse(await f.text());if(!['GoreIslandProject','IslandfallCreatorProject'].includes(p.format)||p.version!==1)throw new Error('Unsupported project format.');model.replace(p.entities);status('PROJECT IMPORTED');}catch(err){alert('Import failed: '+err.message);}e.target.value='';});
-function switchView(view){
+let engineRestorePromise=null;
+function waitForVisibleStage(host,frame){
+ return new Promise((resolve,reject)=>{
+  let frames=0;
+  const check=()=>{
+   const rect=host.getBoundingClientRect();
+   if(rect.width>2&&rect.height>2){
+    frame.style.width='100%';frame.style.height='100%';frame.style.display='block';frame.style.visibility='visible';
+    requestAnimationFrame(()=>requestAnimationFrame(resolve));
+   }else if(++frames>120)reject(new Error('First-Person stage did not obtain a non-zero layout size'));
+   else requestAnimationFrame(check);
+  };
+  check();
+ });
+}
+async function ensureCreatorRenderer(view){
+ if(viewport.app)return;
+ if(!engineRestorePromise)engineRestorePromise=viewport.start().finally(()=>{engineRestorePromise=null;});
+ await engineRestorePromise;
+ if(activeView===view)viewportManager?.show(view);
+}
+function startGodotRuntime(frame){
+ return new Promise((resolve,reject)=>{
+  clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);
+  let attempt=0,settled=false;
+  const runtimeLabel=$('.inspect-runtime-label');
+  const runtimePath=publishedBuildCommit?'./game/builds/'+publishedBuildCommit+'/index.html':frame.dataset.src;
+  const cleanup=()=>{clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);};
+  const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
+  const fail=reason=>{
+   if(settled)return;
+   settled=true;cleanup();frame.dataset.runtimeState='failed';
+   report('GODOT RUNTIME FAILED · '+reason,'FIRST-PERSON FAILED · '+reason);
+   reject(new Error(reason));
+  };
+  const retry=reason=>{
+   if(settled)return;
+   cleanup();
+   if(attempt<2){
+    attempt++;frame.dataset.runtimeState='loading';
+    if(runtimeLabel)runtimeLabel.textContent='RETRYING GODOT WEB RUNTIME · '+attempt+'/2';
+    const url=new URL(runtimePath,document.baseURI);
+    url.searchParams.set('build',publishedBuildCommit||'latest');
+    url.searchParams.set('attempt',String(attempt));
+    runtimeWatchdog=setTimeout(()=>retry('startup timeout'),30000);
+    frame.src=url.href;
+   }else fail(reason);
+  };
+  const inspect=()=>{
+   if(settled||frame.dataset.runtimeState!=='loading')return;
+   try{
+    const doc=frame.contentDocument,canvas=doc?.querySelector('canvas');
+    const rect=canvas?.getBoundingClientRect();
+    const gl=canvas&&(canvas.getContext('webgl2')||canvas.getContext('webgl'));
+    const sized=!!rect&&rect.width>=2&&rect.height>=2&&canvas.width>=2&&canvas.height>=2;
+    const contextReady=!!gl&&!gl.isContextLost()&&gl.drawingBufferWidth>=2&&gl.drawingBufferHeight>=2;
+    if(sized&&contextReady){
+     settled=true;cleanup();frame.dataset.runtimeState='ready';frame.dataset.loaded='true';
+     if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · CANVAS INITIALIZED';
+     status('FIRST-PERSON RUNTIME INITIALIZED');resolve();return;
+    }
+   }catch(error){console.warn('[FirstPerson] runtime probe failed',error);}
+   runtimePoll=setTimeout(inspect,350);
+  };
+  frame.onload=()=>{
+   if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING';
+   try{
+    const child=frame.contentWindow;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(child){child.dispatchEvent(new child.Event('resize'));child.focus();}}));
+   }catch(error){console.warn('[FirstPerson] iframe activation failed',error);}
+   runtimePoll=setTimeout(inspect,500);
+  };
+  frame.onerror=()=>retry('iframe load error');
+  frame.dataset.runtimeState='loading';frame.dataset.loaded='false';
+  if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · STARTING';
+  const url=new URL(runtimePath,document.baseURI);
+  url.searchParams.set('build',publishedBuildCommit||'latest');
+  runtimeWatchdog=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
+  frame.src=url.href;
+ });
+}
+async function switchView(view){
  if(!['creator','map','inspect'].includes(view))return;
  const previousView=activeView;
  activeView=view;
@@ -48,79 +129,49 @@ function switchView(view){
  $('#mapView').hidden=view!=='map';
  $('#inspectView').hidden=view!=='inspect';
  document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===view));
- if(view==='creator'||view==='map')viewportManager?.show(view);
- const gameView=view==='inspect';
- viewport.setActive(!document.hidden&&!gameView);
- mapRenderer?.setActive(!document.hidden&&view==='map');
- if(view==='creator')viewport.resize();
- if(view==='inspect'){try{syncToGame(true);}catch(error){status('GAME SYNC FAILED · '+error.message,'error');}}
  const frame=$('#playableIslandFrame');
- if(gameView&&frame){
+ if(view==='inspect'){
+  mapRenderer?.setActive(false);
+  syncToGame(true);
+  viewport.setActive(false);
+  if(viewport.app)viewport.releaseGraphicsContext();
   const host=$('#inspectGameHost');
   if(host&&frame.parentElement!==host)host.append(frame);
-  const runtimeLabel=$('.inspect-runtime-label');
-  if(previousView!=='inspect'){
-   clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);
-   frame.dataset.runtimeState='loading';frame.dataset.loaded='false';
-   let attempt=0,finished=false;
-   const runtimePath=publishedBuildCommit?'./game/builds/'+publishedBuildCommit+'/index.html':frame.dataset.src;
-   const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
-   const cleanup=()=>{clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);};
-   const retry=reason=>{
-    if(finished)return;
-    cleanup();
-    if(attempt<2){
-     attempt++;
-     frame.dataset.runtimeState='loading';
-     if(runtimeLabel)runtimeLabel.textContent='RETRYING GODOT WEB RUNTIME · '+attempt+'/2';
-     const url=new URL(runtimePath,document.baseURI);
-     url.searchParams.set('build',buildStamp?.textContent||'latest');
-     url.searchParams.set('attempt',String(attempt));
-     runtimeWatchdog=setTimeout(()=>{if(frame.dataset.runtimeState==='loading')retry('startup timeout');},30000);
-     frame.src=url.href;
-    }else{
-     frame.dataset.runtimeState='failed';
-     report('GODOT RUNTIME FAILED · '+reason,'FIRST-PERSON FAILED · '+reason);
-    }
-   };
-   const inspectRuntime=()=>{
-    if(finished||frame.dataset.runtimeState!=='loading')return;
-    try{
-     const doc=frame.contentDocument,canvas=doc?.querySelector('canvas');
-     const rect=canvas?.getBoundingClientRect();
-     const gl=canvas&&(canvas.getContext('webgl2'));
-     const sized=!!rect&&rect.width>=2&&rect.height>=2&&canvas.width>=2&&canvas.height>=2;
-     const contextReady=!!gl&&!gl.isContextLost();
-     if(sized&&contextReady){
-      finished=true;cleanup();frame.onload=null;frame.onerror=null;frame.dataset.runtimeState='ready';frame.dataset.loaded='true';
-      if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · GRAPHICS CONTEXT READY';
-      status('FIRST-PERSON GRAPHICS CONTEXT READY');return;
-     }
-    }catch(error){console.warn('First-Person runtime inspection failed',error);}
-    runtimePoll=setTimeout(inspectRuntime,250);
-   };
-   frame.onload=()=>{
-    if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING GRAPHICS';
-    try{
-     frame.contentWindow?.focus();
-     const canvas=frame.contentDocument?.querySelector('canvas');
-     if(canvas){canvas.setAttribute('tabindex','0');canvas.focus({preventScroll:true});}
-     frame.contentWindow?.dispatchEvent(new Event('resize'));
-     requestAnimationFrame(()=>frame.contentWindow?.dispatchEvent(new Event('resize')));
-    }catch(error){console.warn('Godot iframe activation failed',error);}
-    inspectRuntime();
-   };
-   frame.onerror=()=>retry('iframe load error');
-   const url=new URL(runtimePath,document.baseURI);
-   url.searchParams.set('build',buildStamp?.textContent||'latest');
-   runtimeWatchdog=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
-   frame.src=url.href;
-  }else if(frame.dataset.runtimeState==='ready'){
-   try{frame.contentWindow?.dispatchEvent(new Event('resize'));}catch(error){console.warn('First-Person resize signal failed',error);}
+  try{
+   await waitForVisibleStage(host,frame);
+   if(activeView!==view)return;
+   await new Promise(resolve=>setTimeout(resolve,120));
+   if(previousView!=='inspect'||!frame.hasAttribute('src'))await startGodotRuntime(frame);
+   else{frame.contentWindow?.dispatchEvent(new Event('resize'));status('FIRST-PERSON RUNTIME RESUMED');}
+  }catch(error){
+   console.error('[FirstPerson] activation failed',error);
+   if(frame.dataset.runtimeState!=='failed'){
+    frame.dataset.runtimeState='failed';
+    const label=$('.inspect-runtime-label');
+    if(label)label.textContent='FIRST-PERSON INITIALIZATION FAILED';
+    status('FIRST-PERSON FAILED · '+error.message,'error');
+   }
   }
+  return;
+ }
+ if(previousView==='inspect'&&frame){
+  clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);
+  frame.onload=null;frame.onerror=null;frame.removeAttribute('src');
+  frame.dataset.runtimeState='idle';frame.dataset.loaded='false';
+  await new Promise(resolve=>setTimeout(resolve,120));
+ }
+ try{
+  await ensureCreatorRenderer(view);
+  if(activeView!==view)return;
+  viewportManager?.show(view);
+  viewport.setActive(!document.hidden);
+  mapRenderer?.setActive(!document.hidden&&view==='map');
+  if(view==='creator')viewport.resize();
+ }catch(error){
+  console.error('[Creator] graphics context restore failed',error);
+  status('CREATOR RENDERER FAILED · '+error.message,'error');
  }
 }
-
 window.addEventListener('map:focus',event=>{const p=event.detail||{};viewport.focusWorld(Number(p.x)||0,Number(p.z)||0);switchView('creator');});
 window.addEventListener('map:drop',event=>{const p=event.detail||{};viewport.setFirstPersonSpawn(Number(p.x)||0,Number(p.y)||0,Number(p.z)||0);switchView('inspect');});
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));$('#mapQuick').addEventListener('click',()=>switchView('map'));$('#miniMapButton').addEventListener('click',()=>switchView('map'));$('#mapClose').addEventListener('click',()=>switchView('creator'));$('#inspectBack').addEventListener('click',()=>switchView('creator'));$('#inspectMiniMapButton').addEventListener('click',()=>switchView('map'));
