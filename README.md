@@ -60,3 +60,10 @@ The GitHub Pages project URL is **https://kaliwong800.github.io/GGame_creations_
 The Map tab now has a visible cartography workbench over the same persistent PlayCanvas scene: orthographic north-up camera at Y=1000, 5 m terrain-height contour lines, heightfield elevation tinting, structure footprints, cyan water tinting, foliage instance blips, directional entity markers, persistent waypoint pins, region polygons and biome boundaries. Its independent layer controls include grid, contours, elevation, structures, foliage, waypoint, region, biome and a clearly labelled **Navmesh proxy** (not a generated navigation mesh). Map landmark cards report world coordinates, terrain elevation and mesh triangle estimates, with actions to focus the Creator camera or spawn the First-Person controller at the landmark. Waypoints, region zones and biome polygons persist in local storage.
 
 The CI pipeline runs `npm run audit:map`, which performs 39 distinct source/UI checks across map behavior, runtime integration, deployment wiring and visual styling. Each check runs once; this is a source audit, not screenshot-based or physical-device QA. A genuine navigation mesh, dedicated 2x render target, GPU contour post-process, full collision/step controller, advanced Creator transform tools and First-Person SSAO/bloom/volumetric effects remain outstanding. The renderer is currently PlayCanvas-only; a parallel Three.js scene graph has not been introduced, to avoid pretending that two separate renderers are already synchronized.
+
+
+## Streamed asset capacity
+
+- The local asset library has a **12 GB projected maximum**, not an 8 GB minimum. It starts with the capacity the browser actually grants and grows as available quota permits.
+- Large binary assets are stored separately in IndexedDB; only nearby game assets are loaded into the active runtime cache. Storage quota and persistent-storage availability are reported from the browser rather than assumed.
+- On a 4 GB phone profile, individual GLB imports are capped at 128 MB and the active decoded-asset cache is capped at 512 MB. These working-memory limits are independent of total library capacity.
