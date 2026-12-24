@@ -24,7 +24,7 @@ export class ProjectStore {
   if(file.size>capacity.assetAvailable)throw new Error('Not enough safe browser storage after the device reserve. Available for game assets: '+(capacity.assetAvailable/GB).toFixed(2)+' GB.');
   const existing=await this.listAssets();
   const storedBytes=existing.reduce((sum,item)=>sum+(Number(item.size)||0),0);
-  if(storedBytes+file.size>Math.min(TARGET_ASSET_BUDGET_BYTES,capacity.assetAvailable))throw new Error('The 12 GB builder asset budget is full. Remove unused assets before importing more.');
+  if(storedBytes+file.size>TARGET_ASSET_BUDGET_BYTES)throw new Error('The 12 GB builder asset budget is full. Remove unused assets before importing more.');
   const id=globalThis.crypto?.randomUUID?.()||'asset-'+Date.now()+'-'+Math.random().toString(16).slice(2);
   const meta={id,name:String(file.name||'Imported model').slice(0,120),type:file.type||'model/gltf-binary',size:file.size,createdAt:new Date().toISOString()};
   const db=await this.open();
