@@ -68,8 +68,8 @@ func _ready() -> void:
 	camera.rotation = Vector3.ZERO
 	camera.current = true
 	camera.fov = 82.0
-	camera.near = 0.08
-	camera.far = 150.0
+	camera.near = 0.1
+	camera.far = 1000.0
 	camera_pivot.add_child(camera)
 	# The camera is created dynamically after the player enters the scene tree;
 	# explicitly activate it now so the Web export never starts without an active viewport camera.
