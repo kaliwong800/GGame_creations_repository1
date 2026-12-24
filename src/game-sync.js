@@ -35,6 +35,10 @@ export function buildCreatorScenePayload(entities) {
       synced.push({...common, foliageData: entity.foliageData});
       continue;
     }
+    if (kind === 'model' && typeof entity.modelAssetId === 'string' && entity.modelAssetId.length > 0) {
+      synced.push({...common, modelAssetId: entity.modelAssetId});
+      continue;
+    }
     if (kind === 'model' && typeof entity.modelData === 'string' &&
         entity.modelData.startsWith('data:model/gltf-binary;base64,') &&
         entity.modelData.length <= MAX_MODEL_DATA_CHARS) {
