@@ -1268,9 +1268,9 @@ func apply_creator_scene() -> void:
 
 
 func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> void:
-	if not asset_id.is_valid_identifier() or not is_instance_valid(anchored):
+	if asset_id.is_empty() or asset_id.contains("/") or asset_id.contains("\\") or not is_instance_valid(anchored):
 		return
-	var asset_url = JavaScriptBridge.eval("new URL('../__gore_asset/" + asset_id + "', location.href).href", true)
+	var asset_url = JavaScriptBridge.eval("new URL(location.pathname.slice(0, location.pathname.indexOf('/game/')) + '/__gore_asset/" + asset_id + "', location.origin).href", true)
 	if typeof(asset_url) != TYPE_STRING:
 		return
 	var request := HTTPRequest.new()
