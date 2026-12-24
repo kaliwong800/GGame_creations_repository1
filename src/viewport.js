@@ -71,7 +71,6 @@ export class EngineViewport {
    }
    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);this.releaseModelBudget(data.id);return;}
    ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{
-    if(!data.modelAssetId)URL.revokeObjectURL(url);
     if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}if(error||!asset?.resource){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);console.error('GLB import failed',error);return;}
     if(this.app!==ownerApp||this.nodes.get(data.id)!==node){this.releaseModelBudget(data.id);return;}
     const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);
