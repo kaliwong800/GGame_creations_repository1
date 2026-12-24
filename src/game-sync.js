@@ -36,7 +36,7 @@ export function buildCreatorScenePayload(entities) {
       continue;
     }
     if (kind === 'model' && typeof entity.modelAssetId === 'string' && entity.modelAssetId.length > 0) {
-      synced.push({...common, modelAssetId: entity.modelAssetId});
+      synced.push({...common, modelAssetId: entity.modelAssetId, modelAssetSize: Math.max(0,Number(entity.modelAssetSize)||0)});
       continue;
     }
     if (kind === 'model' && typeof entity.modelData === 'string' &&
