@@ -21,12 +21,14 @@ test('Creator and World Map retain the shared editable scene',()=>{
   assert.match(main,/mapRenderer\?\.setActive\(!document\.hidden&&view==='map'\)/);
 });
 
-test('First-Person has one persistent Godot runtime',()=>{
+test('First-Person owns the Godot context while Creator graphics are released',()=>{
   assert.equal((html.match(/id="playableIslandFrame"/g)||[]).length,1);
   assert.match(html,/id="inspectGameHost"/);
   assert.match(main,/host\.append\(frame\)/);
   assert.match(main,/const host=\$\('#inspectGameHost'\)/);
-  assert.doesNotMatch(main,/frame\.src='about:blank'/);
+  assert.match(main,/viewport\.releaseGraphicsContext\(\)/);
+  assert.match(main,/frame\.removeAttribute\('src'\)/);
+  assert.match(readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8'),/releaseGraphicsContext\(\)/);
 });
 
 test('First-Person minimap opens the full World Map',()=>{
@@ -54,9 +56,8 @@ test('First-Person explicitly activates its dynamically created camera',()=>{
   assert.match(pSource,/camera_pivot\.add_child\(camera\)[\s\S]*camera\.make_current\(\)/);
 });
 
-test('First-Person readiness requires WebGL 2 and retries failed startup',()=>{
-  assert.match(main,/canvas\.getContext\('webgl2'\)/);
-  assert.doesNotMatch(main,/canvas\.getContext\('webgl'\)/);
+test('First-Person readiness accepts supported WebGL contexts and retries failed startup',()=>{
+  assert.match(main,/canvas\.getContext\('webgl2'\)\|\|canvas\.getContext\('webgl'\)/);
   assert.match(main,/!gl\.isContextLost\(\)/);
   assert.match(main,/frame\.dataset\.runtimeState='ready'/);
   assert.match(main,/attempt<2/);
