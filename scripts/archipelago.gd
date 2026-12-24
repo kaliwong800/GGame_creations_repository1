@@ -1313,7 +1313,7 @@ func apply_creator_scene() -> void:
 func _creator_register_streamed_glb(asset_id: String, anchored: StaticBody3D, file_bytes: int) -> void:
 	if asset_id.is_empty() or asset_id.contains("/") or asset_id.contains("\\") or not is_instance_valid(anchored):
 		return
-	_creator_asset_stream_records.append({"asset_id": asset_id, "node": anchored, "size": max(0, file_bytes), "state": "idle", "loaded_bytes": 0})
+	_creator_asset_stream_records.append({"asset_id": asset_id, "node": anchored, "size": max(0, file_bytes), "state": "idle", "loaded_bytes": 0, "retry_count": 0, "retry_at": 0})
 
 
 func _creator_start_asset_streaming(player: Node3D) -> void:
@@ -1357,9 +1357,11 @@ func _creator_update_asset_streaming() -> void:
 			_creator_unload_streamed_glb(record)
 		elif str(record.get("state", "")) == "idle" and distance <= 260.0:
 			candidates.append(record)
+		elif str(record.get("state", "")) == "failed" and distance <= 260.0 and int(record.get("retry_count", 0)) < 3 and Time.get_ticks_msec() >= int(record.get("retry_at", 0)):
+			candidates.append(record)
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _creator_asset_distance(a) < _creator_asset_distance(b))
 	for record in candidates:
-		if str(record.get("state", "")) == "idle":
+		if str(record.get("state", "")) in ["idle", "failed"]:
 			record["state"] = "queued"
 			_creator_asset_stream_queue.append(record)
 	_creator_process_asset_stream_queue()
@@ -1392,7 +1394,10 @@ func _creator_process_asset_stream_queue() -> void:
 			else:
 				_creator_unload_streamed_glb(record)
 		else:
+			record["retry_count"] = int(record.get("retry_count", 0)) + 1
+			record["retry_at"] = Time.get_ticks_msec() + 5000 * int(record["retry_count"])
 			record["state"] = "failed"
+			push_warning("Stored game asset %s failed to stream; retry %s of 3." % [str(record.get("asset_id", "")), int(record["retry_count"])])
 	_creator_asset_stream_busy = false
 
 
