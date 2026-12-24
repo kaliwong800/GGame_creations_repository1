@@ -1234,9 +1234,13 @@ func apply_creator_scene() -> void:
 		elif kind == "foliage":
 			node = _creator_build_foliage(item.get("foliageData", {}), str(item.get("name", "Foliage")))
 		elif kind == "model":
-			node = _creator_import_glb(str(item.get("modelData", "")), str(item.get("name", "ImportedModel")))
-			if node == null:
-				continue
+			if str(item.get("modelAssetId", "")).length() > 0:
+				node = StaticBody3D.new()
+				node.name = str(item.get("name", "ImportedModel")).validate_node_name() + "_Anchored"
+			else:
+				node = _creator_import_glb(str(item.get("modelData", "")), str(item.get("name", "ImportedModel")))
+				if node == null:
+					continue
 		else:
 			continue
 		node.name = str(item.get("name", kind)).validate_node_name()
@@ -1259,6 +1263,40 @@ func apply_creator_scene() -> void:
 		if parent == node:
 			parent = synced_root
 		parent.add_child(node)
+		if str(item.get("kind", "")) == "model" and str(item.get("modelAssetId", "")).length() > 0:
+			call_deferred("_creator_load_stored_glb", str(item.get("modelAssetId", "")), node)
+
+
+func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> void:
+	if not asset_id.is_valid_identifier() or not is_instance_valid(anchored):
+		return
+	var asset_url = JavaScriptBridge.eval("new URL('../__gore_asset/" + asset_id + "', location.href).href", true)
+	if typeof(asset_url) != TYPE_STRING:
+		return
+	var request := HTTPRequest.new()
+	request.timeout = 180.0
+	add_child(request)
+	var request_error := request.request(asset_url)
+	if request_error != OK:
+		request.queue_free()
+		push_warning("Stored GLB request could not start: %s" % error_string(request_error))
+		return
+	var result = await request.request_completed
+	request.queue_free()
+	if not is_instance_valid(anchored) or result.size() < 4 or int(result[1]) != 200:
+		push_warning("Stored GLB asset could not be retrieved from local asset storage.")
+		return
+	var document := GLTFDocument.new()
+	var state := GLTFState.new()
+	var parse_error := document.append_from_buffer(result[3], "", state)
+	if parse_error != OK:
+		push_warning("Stored GLB import failed: %s" % error_string(parse_error))
+		return
+	var imported := document.generate_scene(state) as Node3D
+	if imported == null:
+		return
+	imported.name = "ImportedModel_Visual"
+	anchored.add_child(imported)
 
 
 func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
