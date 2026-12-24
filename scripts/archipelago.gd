@@ -1322,6 +1322,7 @@ func _creator_optimize_static_glb(root: Node3D) -> void:
 		return
 	var tools: Dictionary = {}
 	var settings: Dictionary = {}
+	var eligible_instances: Array[MeshInstance3D] = []
 	var merged_parts := 0
 	var root_inverse := root.global_transform.affine_inverse()
 	for instance in instances:
@@ -1331,10 +1332,16 @@ func _creator_optimize_static_glb(root: Node3D) -> void:
 			continue
 		if instance.material_overlay != null or instance.visibility_range_begin > 0.0 or instance.visibility_range_end > 0.0:
 			continue
+		var eligible := true
+		for surface in range(instance.mesh.get_surface_count()):
+			var surface_material := instance.get_active_material(surface)
+			if surface_material != null and (not surface_material is BaseMaterial3D or surface_material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED):
+				eligible = false
+				break
+		if not eligible:
+			continue
 		for surface in range(instance.mesh.get_surface_count()):
 			var material := instance.get_active_material(surface)
-			if material != null and (not material is BaseMaterial3D or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED):
-				continue
 			var primitive := instance.mesh.surface_get_primitive_type(surface)
 			var shadow := int(instance.cast_shadow)
 			var layer_mask := int(instance.layers)
@@ -1349,6 +1356,7 @@ func _creator_optimize_static_glb(root: Node3D) -> void:
 			var relative_transform := root_inverse * instance.global_transform
 			tools[key].append_from(instance.mesh, surface, relative_transform)
 			merged_parts += 1
+		eligible_instances.append(instance)
 	if tools.is_empty():
 		return
 	var combined_count := 0
@@ -1364,11 +1372,10 @@ func _creator_optimize_static_glb(root: Node3D) -> void:
 		root.add_child(combined)
 		combined_count += 1
 	if combined_count > 0:
-		for instance in instances:
+		for instance in eligible_instances:
 			if is_instance_valid(instance) and instance.get_parent() != null:
 				instance.queue_free()
 		print("[Creator] Static GLB optimization: ", merged_parts, " surfaces -> ", combined_count, " material-preserving batches.")
-
 
 func _creator_collect_mesh_instances(node: Node, output: Array[MeshInstance3D]) -> void:
 	for child in node.get_children():
