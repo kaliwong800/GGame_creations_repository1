@@ -1303,7 +1303,78 @@ func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> void:
 		return
 	imported.name = "ImportedModel_Visual"
 	anchored.add_child(imported)
+	_creator_optimize_static_glb(imported)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
+
+
+func _creator_optimize_static_glb(root: Node3D) -> void:
+	# Never merge animated, skinned, transparent, shader-driven, or LOD-ranged parts.
+	# Eligible opaque static meshes are merged per exact material/primitive/shadow group.
+	if not root.find_children("*", "AnimationPlayer", true, false).is_empty():
+		return
+	if not root.find_children("*", "AnimationTree", true, false).is_empty():
+		return
+	if not root.find_children("*", "Skeleton3D", true, false).is_empty():
+		return
+	var instances: Array[MeshInstance3D] = []
+	_creator_collect_mesh_instances(root, instances)
+	if instances.size() < 2:
+		return
+	var tools: Dictionary = {}
+	var settings: Dictionary = {}
+	var merged_parts := 0
+	var root_inverse := root.global_transform.affine_inverse()
+	for instance in instances:
+		if not is_instance_valid(instance) or instance.mesh == null or not instance.visible:
+			continue
+		if not instance.skeleton.is_empty() or instance.get_blend_shape_count() > 0:
+			continue
+		if instance.material_overlay != null or instance.visibility_range_begin > 0.0 or instance.visibility_range_end > 0.0:
+			continue
+		for surface in range(instance.mesh.get_surface_count()):
+			var material := instance.get_active_material(surface)
+			if material != null and (not material is BaseMaterial3D or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED):
+				continue
+			var primitive := instance.mesh.surface_get_primitive_type(surface)
+			var shadow := int(instance.cast_shadow)
+			var layer_mask := int(instance.layers)
+			var material_id := material.get_instance_id() if material != null else 0
+			var key := "%s:%s:%s:%s" % [material_id, primitive, shadow, layer_mask]
+			if not tools.has(key):
+				var surface_tool := SurfaceTool.new()
+				surface_tool.begin(primitive)
+				surface_tool.set_material(material)
+				tools[key] = surface_tool
+				settings[key] = {"shadow": shadow, "layers": layer_mask}
+			var relative_transform := root_inverse * instance.global_transform
+			tools[key].append_from(instance.mesh, surface, relative_transform)
+			merged_parts += 1
+	if tools.is_empty():
+		return
+	var combined_count := 0
+	for key in tools:
+		var combined_mesh := tools[key].commit()
+		if combined_mesh == null or combined_mesh.get_surface_count() == 0:
+			continue
+		var combined := MeshInstance3D.new()
+		combined.name = "Optimized_Static_Mesh_" + str(combined_count + 1)
+		combined.mesh = combined_mesh
+		combined.cast_shadow = int(settings[key].shadow)
+		combined.layers = int(settings[key].layers)
+		root.add_child(combined)
+		combined_count += 1
+	if combined_count > 0:
+		for instance in instances:
+			if is_instance_valid(instance) and instance.get_parent() != null:
+				instance.queue_free()
+		print("[Creator] Static GLB optimization: ", merged_parts, " surfaces -> ", combined_count, " material-preserving batches.")
+
+
+func _creator_collect_mesh_instances(node: Node, output: Array[MeshInstance3D]) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			output.append(child)
+		_creator_collect_mesh_instances(child, output)
 
 func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
 	var root := Node3D.new()
