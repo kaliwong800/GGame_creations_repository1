@@ -58,13 +58,13 @@ export class EngineViewport {
    if(data.modelAssetId){
     const record=await this.assetStore?.getAsset(data.modelAssetId);
     if(!record?.blob)throw new Error('Stored model asset is missing.');
-    allocatedBytes=Number(record.size)||record.blob.size||0;
+    allocatedBytes=(Number(record.size)||record.blob.size||0)*3;
     if(this.loadedModelBytes+allocatedBytes>this.deviceProfile.assetCacheBytes)throw new Error('Phone memory limit reached. The active model cache is '+(this.deviceProfile.assetCacheBytes/1024/1024).toFixed(0)+' MB. Keep unused models in the 8–12 GB library and load them in smaller scene groups.');
     this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
     url=URL.createObjectURL(record.blob);this.assetUrls.set(data.id,url);
    }else{
     const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-    allocatedBytes=binary.byteLength;
+    allocatedBytes=binary.byteLength*3;
     if(this.loadedModelBytes+allocatedBytes>this.deviceProfile.assetCacheBytes)throw new Error('Phone memory limit reached while loading this model. Reduce the active scene asset group.');
     this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
     url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
@@ -72,11 +72,11 @@ export class EngineViewport {
    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);this.releaseModelBudget(data.id);return;}
    ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{
     if(!data.modelAssetId)URL.revokeObjectURL(url);
-    if(error||!asset?.resource){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);console.error('GLB import failed',error);return;}
+    if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}if(error||!asset?.resource){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);console.error('GLB import failed',error);return;}
     if(this.app!==ownerApp||this.nodes.get(data.id)!==node){this.releaseModelBudget(data.id);return;}
     const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);
    });
-  }catch(error){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);if(url&&!data.modelAssetId)URL.revokeObjectURL(url);console.error('GLB import failed',error);}
+  }catch(error){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}console.error('GLB import failed',error);}
  }
  sync(){
   if(!this.app)return;
