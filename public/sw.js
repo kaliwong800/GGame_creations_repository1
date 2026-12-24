@@ -11,7 +11,7 @@ self.addEventListener('fetch',event=>{
  if(assetMatch){
   event.respondWith((async()=>{
    try{
-    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('islandfall-creator-local',2);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('islandfall-creator-local',3);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
     const tx=db.transaction(['assets','assetBlobs']);
     const metaRequest=tx.objectStore('assets').get(assetMatch[1]);
     const blobRequest=tx.objectStore('assetBlobs').get(assetMatch[1]);
