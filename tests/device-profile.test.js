@@ -6,7 +6,7 @@ test('Galaxy A16 class phone uses a safe 4 GB RAM working profile and keeps the 
  const p=getDeviceProfile({deviceMemory:4,coarsePointer:true,hardwareConcurrency:8,quota:16*1024**3,usage:2*1024**3});
  assert.equal(p.tier,'phone-4gb');
  assert.equal(p.memoryWorkingSetBytes,768*1024**2);
- assert.equal(p.assetCacheBytes,192*1024**2);
+ assert.equal(p.assetCacheBytes,512*1024**2);
  assert.equal(p.maxSingleModelBytes,128*1024**2);
  assert.equal(p.maxPixelRatio,1.25);
  assert.equal(p.antialias,false);
