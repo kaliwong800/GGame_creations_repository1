@@ -1,4 +1,4 @@
-import {getDeviceProfile,TARGET_ASSET_MIN_BYTES,TARGET_ASSET_MAX_BYTES} from './device-profile.js';
+import {getDeviceProfile,TARGET_ASSET_MAX_BYTES} from './device-profile.js';
 // Project metadata and binary assets live in separate IndexedDB stores.
 // Asset metadata reads never retrieve multi-gigabyte Blob payloads.
 const DB_NAME='islandfall-creator-local',PROJECTS='projects',ASSETS='assets',ASSET_BLOBS='assetBlobs',KEY='current';
@@ -8,7 +8,7 @@ const GB=1024**3;
 export function getStorageCapacity(estimate={}) {
  const usage=Math.max(0,Number(estimate.usage)||0),quota=Math.max(0,Number(estimate.quota)||0);
  const profile=getDeviceProfile({...estimate,coarsePointer:estimate.coarsePointer});
- return {usage,quota,available:Math.max(0,quota-usage),assetAvailable:profile.localAssetBudgetBytes,baseline:TARGET_ASSET_MIN_BYTES,target:TARGET_ASSET_BUDGET_BYTES,baselineMet:profile.canStore8GB,targetMet:profile.canStore12GB,reported:quota>0,...profile};
+ return {usage,quota,available:Math.max(0,quota-usage),assetAvailable:profile.localAssetBudgetBytes,target:TARGET_ASSET_BUDGET_BYTES,targetMet:profile.canStore12GB,reported:quota>0,...profile};
 }
 export class ProjectStore {
  async saveScene(encoded) {if(typeof encoded!=='string'||!encoded.length)throw new Error('Scene data is empty.');const db=await this.open();try{await new Promise((resolve,reject)=>{const tx=db.transaction(PROJECTS,'readwrite');tx.objectStore(PROJECTS).put(encoded,'gameScene');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Game scene save was aborted.'));});}finally{db.close();}}
