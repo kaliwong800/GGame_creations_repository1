@@ -1273,31 +1273,37 @@ func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> void:
 	var asset_url = JavaScriptBridge.eval("new URL(location.pathname.slice(0, location.pathname.indexOf('/game/')) + '/__gore_asset/" + asset_id + "', location.origin).href", true)
 	if typeof(asset_url) != TYPE_STRING:
 		return
+	var folder := "user://creator_assets"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var local_path := folder + "/" + asset_id + ".glb"
 	var request := HTTPRequest.new()
-	request.timeout = 180.0
+	request.timeout = 600.0
+	request.download_file = local_path
 	add_child(request)
 	var request_error := request.request(asset_url)
 	if request_error != OK:
 		request.queue_free()
-		push_warning("Stored GLB request could not start: %s" % error_string(request_error))
+		push_warning("Stored GLB download could not start: %s" % error_string(request_error))
 		return
 	var result = await request.request_completed
 	request.queue_free()
 	if not is_instance_valid(anchored) or result.size() < 4 or int(result[1]) != 200:
-		push_warning("Stored GLB asset could not be retrieved from local asset storage.")
+		push_warning("Stored GLB asset could not be downloaded to local storage.")
 		return
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
-	var parse_error := document.append_from_buffer(result[3], "", state)
+	var parse_error := document.append_from_file(local_path, state)
 	if parse_error != OK:
 		push_warning("Stored GLB import failed: %s" % error_string(parse_error))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
 		return
 	var imported := document.generate_scene(state) as Node3D
 	if imported == null:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
 		return
 	imported.name = "ImportedModel_Visual"
 	anchored.add_child(imported)
-
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
 
 func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
 	var root := Node3D.new()
