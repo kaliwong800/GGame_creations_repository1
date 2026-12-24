@@ -61,7 +61,8 @@ async function ensureCreatorRenderer(view){
  await engineRestorePromise;
  if(activeView===view)viewportManager?.show(view);
 }
-function startGodotRuntime(frame){
+async function startGodotRuntime(frame){
+ if('serviceWorker'in navigator){try{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await Promise.race([new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,3500))]);}catch(error){console.warn('[FirstPerson] service worker readiness check failed',error);}}
  return new Promise((resolve,reject)=>{
   clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);
   let attempt=0,settled=false;
