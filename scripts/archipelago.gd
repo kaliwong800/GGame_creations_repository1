@@ -1263,8 +1263,11 @@ func apply_creator_scene() -> void:
 		if parent == node:
 			parent = synced_root
 		parent.add_child(node)
-		if str(item.get("kind", "")) == "model" and str(item.get("modelAssetId", "")).length() > 0:
-			call_deferred("_creator_load_stored_glb", str(item.get("modelAssetId", "")), node)
+		if str(item.get("kind", "")) == "model":
+			if str(item.get("modelAssetId", "")).length() > 0:
+				call_deferred("_creator_load_stored_glb", str(item.get("modelAssetId", "")), node)
+			else:
+				_creator_optimize_static_glb(node)
 
 
 func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> void:
