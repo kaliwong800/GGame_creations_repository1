@@ -3,7 +3,7 @@ import { WorldBuilderTools } from './world-builder-tools.js';
 import { PerformanceOptimizer } from './performance-optimizer.js';
 import { getDeviceProfile } from './device-profile.js';
 export class EngineViewport {
- constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
+ constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
   const profile=getDeviceProfile({coarsePointer:mobile,mobile});
@@ -49,11 +49,39 @@ export class EngineViewport {
   if(data.kind==='model'&&(data.modelData||data.modelAssetId))this.loadModel(data,node);
   return node;
 }
- async loadModel(data,node){if(this.modelLoads.has(data.id))return;this.modelLoads.add(data.id);const ownerApp=this.app;let url=null;try{if(data.modelAssetId){const record=await this.assetStore?.getAsset(data.modelAssetId);if(!record?.blob)throw new Error('Stored model asset is missing.');url=URL.createObjectURL(record.blob);this.assetUrls.set(data.id,url);}else{const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));}if(this.app!==ownerApp||this.nodes.get(data.id)!==node){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);return;}ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{if(!data.modelAssetId)URL.revokeObjectURL(url);if(error||!asset?.resource){this.modelLoads.delete(data.id);console.error('GLB import failed',error);return;}if(this.app!==ownerApp||this.nodes.get(data.id)!==node)return;const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);});}catch(error){this.modelLoads.delete(data.id);console.error('GLB import failed',error);}}
+ releaseModelBudget(id){const bytes=this.modelAssetBytes.get(id)||0;if(bytes){this.loadedModelBytes=Math.max(0,this.loadedModelBytes-bytes);this.modelAssetBytes.delete(id);}}
+ async loadModel(data,node){
+  if(this.modelLoads.has(data.id))return;
+  this.modelLoads.add(data.id);
+  const ownerApp=this.app;let url=null,allocatedBytes=0;
+  try{
+   if(data.modelAssetId){
+    const record=await this.assetStore?.getAsset(data.modelAssetId);
+    if(!record?.blob)throw new Error('Stored model asset is missing.');
+    allocatedBytes=Number(record.size)||record.blob.size||0;
+    if(this.loadedModelBytes+allocatedBytes>this.deviceProfile.assetCacheBytes)throw new Error('Phone memory limit reached. The active model cache is '+(this.deviceProfile.assetCacheBytes/1024/1024).toFixed(0)+' MB. Keep unused models in the 8–12 GB library and load them in smaller scene groups.');
+    this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
+    url=URL.createObjectURL(record.blob);this.assetUrls.set(data.id,url);
+   }else{
+    const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    allocatedBytes=binary.byteLength;
+    if(this.loadedModelBytes+allocatedBytes>this.deviceProfile.assetCacheBytes)throw new Error('Phone memory limit reached while loading this model. Reduce the active scene asset group.');
+    this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
+    url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
+   }
+   if(this.app!==ownerApp||this.nodes.get(data.id)!==node){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);this.releaseModelBudget(data.id);return;}
+   ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{
+    if(!data.modelAssetId)URL.revokeObjectURL(url);
+    if(error||!asset?.resource){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);console.error('GLB import failed',error);return;}
+    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){this.releaseModelBudget(data.id);return;}
+    const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);
+   });
+  }catch(error){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);if(url&&!data.modelAssetId)URL.revokeObjectURL(url);console.error('GLB import failed',error);}
+ }
  sync(){
   if(!this.app)return;
   const live=new Set(this.model.entities.map(x=>x.id));
-  for(const[id,node]of this.nodes)if(!live.has(id)){this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);node.destroy();const assetUrl=this.assetUrls.get(id);if(assetUrl){URL.revokeObjectURL(assetUrl);this.assetUrls.delete(id);}this.modelLoads.delete(id);this.nodes.delete(id);}
+  for(const[id,node]of this.nodes)if(!live.has(id)){this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);node.destroy();const assetUrl=this.assetUrls.get(id);if(assetUrl){URL.revokeObjectURL(assetUrl);this.assetUrls.delete(id);}this.modelLoads.delete(id);this.releaseModelBudget(id);this.nodes.delete(id);}
   // Create every node before assigning parents so imported child-before-parent order is safe.
   for(const data of this.model.entities)if(!this.nodes.has(data.id))this.makeNode(data);
   for(const data of this.model.entities){
