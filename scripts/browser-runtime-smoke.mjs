@@ -197,7 +197,8 @@ try {
       fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
       barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
     }
-    const bareDiagnostic = await bareFrame.contentFrame().evaluate(() => {
+    const bareFrameContent = await bareFrame.contentFrame();
+    const bareDiagnostic = await bareFrameContent.evaluate(() => {
       const c=document.querySelector('canvas'), gl=c?.getContext('webgl2');
       return {title:document.title,canvas:c?[c.width,c.height]:null,css:c?[c.getBoundingClientRect().width,c.getBoundingClientRect().height]:null,
         renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
