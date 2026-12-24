@@ -25,3 +25,5 @@ test('rejects shader graphs on unsupported entity kinds and clamps graph inputs'
 test('persists external binary asset references without embedding GLB data',()=>{const d=new SceneDocument();const model=d.add({kind:'model',name:'Forest',modelAssetId:'asset-forest-01',modelFileName:'forest.glb'});assert.equal(model.modelAssetId,'asset-forest-01');const restored=new SceneDocument();restored.replace(d.serialize().entities);assert.equal(restored.entities[0].modelAssetId,'asset-forest-01');assert.equal(restored.entities[0].modelData,null);});
 
 test('imported GLB structures stay anchored and do not use appearance-changing proxy LODs',()=>{const d=new SceneDocument();const model=d.add({kind:'model',modelAssetId:'asset-a'});assert.equal(model.static,true);assert.equal(model.lodEligible,false);d.update(model.id,{static:false,lodEligible:true});assert.equal(d.entities[0].static,true);assert.equal(d.entities[0].lodEligible,false);});
+
+test('imported model asset size survives document normalization',()=>{const d=new SceneDocument();const model=d.add({kind:'model',modelAssetId:'asset-a',modelAssetSize:64*1024*1024});assert.equal(model.modelAssetSize,64*1024*1024);});
