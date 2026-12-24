@@ -17,8 +17,8 @@ test('only reports the 12 GB target as supported when browser quota reaches it',
  assert.equal(value.available,12.5*1024**3);
  assert.equal(value.assetAvailable,12*1024**3);
 });
-test('defines a 4 GB single-model ceiling and 12 GB total asset budget',()=>{
- assert.equal(MAX_MODEL_BYTES,4*1024**3);
+test('defines a phone-safe 128 MB single-model ceiling and 12 GB total asset budget',()=>{
+ assert.equal(MAX_MODEL_BYTES,128*1024**2);
  assert.equal(TARGET_ASSET_BUDGET_BYTES,12*1024**3);
 });
 test('unknown storage quota is never represented as available capacity',()=>{
