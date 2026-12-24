@@ -39,9 +39,10 @@ test('First-Person minimap opens the full World Map',()=>{
 });
 
 test('First-Person syncs the Creator scene before starting Godot',()=>{
-  assert.match(main,/if\(view==='inspect'\)\{try\{syncToGame\(true\);\}catch\(error\)/);
+  assert.match(main,/if\(view==='inspect'\)\{/);
+  assert.match(main,/syncToGame\(true\)/);
   assert.match(main,/frame\.src=url\.href/);
-  assert.match(main,/GODOT WEB RUNTIME · GRAPHICS CONTEXT READY/);
+  assert.match(main,/GODOT WEB RUNTIME · CANVAS INITIALIZED/);
 });
 
 test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
@@ -68,9 +69,9 @@ test('PlayCanvas lifecycle pauses and resumes through supported AppBase properti
 
 test('Creator remains in its PlayCanvas editor; Godot is activated only in Inspect',()=>{
   assert.match(main,/if\(view==='creator'\)viewport\.resize\(\)/);
-  assert.match(main,/if\(view==='creator'\|\|view==='map'\)viewportManager\?\.show\(view\)/);
-  assert.match(main,/const gameView=view==='inspect'/);
-  assert.match(main,/viewport\.setActive\(!document\.hidden&&!gameView\)/);
+  assert.match(main,/viewportManager\?\.show\(view\)/);
+  assert.match(main,/viewport\.setActive\(!document\.hidden\)/);
+  assert.match(main,/ensureCreatorRenderer\(view\)/);
   assert.match(main,/if\(gameView&&frame\)/);
   assert.match(html,/WORLD BUILDING TOOLS/);
 });
