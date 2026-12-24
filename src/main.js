@@ -242,7 +242,7 @@ function renderAssetShelf(){
   }
   if(!assets.length){const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='No imported GLB assets yet.';importedGrid.append(empty);}
  }).catch(error=>{const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='Could not read local assets: '+error.message;importedGrid.append(empty);});
- const footer=document.createElement('div');footer.className='asset-shelf-footer';footer.textContent='LOCAL CONTENT LIBRARY · '+visible.length+' ITEMS · GLB IMPORT UP TO 4 GB · 8–12 GB TARGET';body.append(footer);store.assetSummary().then(info=>{if(!footer.isConnected)return;const gb=value=>(value/1024**3).toFixed(2);footer.textContent='LOCAL ASSETS · '+info.count+' FILES · '+gb(info.bytes)+' / 12 GB TARGET · '+gb(info.available)+' GB DEVICE SPACE FREE · '+(info.targetMet?'12 GB TARGET SUPPORTED':'DEVICE QUOTA BELOW 12 GB')+' · GLB IMPORT UP TO 4 GB';}).catch(()=>{});
+ const footer=document.createElement('div');footer.className='asset-shelf-footer';footer.textContent='LOCAL CONTENT LIBRARY · '+visible.length+' ITEMS · GLB IMPORT UP TO 4 GB · 8–12 GB TARGET';body.append(footer);store.assetSummary().then(info=>{if(!footer.isConnected)return;const gb=value=>(value/1024**3).toFixed(2);footer.textContent='LOCAL ASSETS · '+info.count+' FILES · '+gb(info.bytes)+' / 12 GB TARGET · '+gb(info.available)+' GB DEVICE SPACE FREE · '+(info.targetMet?'12 GB TARGET SUPPORTED':info.baselineMet?'8 GB BASELINE SUPPORTED':'DEVICE QUOTA BELOW 8 GB')+' · GLB IMPORT UP TO 4 GB';}).catch(()=>{});
 }
 let blueprintNodes=[];
 let blueprintLinks=[];
