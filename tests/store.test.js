@@ -5,11 +5,13 @@ import {getStorageCapacity,MAX_MODEL_BYTES,TARGET_ASSET_BUDGET_BYTES} from '../s
 test('reports actual browser quota and remaining space without claiming unavailable capacity',()=>{
  const value=getStorageCapacity({usage:3*1024**3,quota:10*1024**3});
  assert.equal(value.available,7*1024**3);
- assert.equal(value.targetMet,true);
+ assert.equal(value.baselineMet,false);
+ assert.equal(value.targetMet,false);
  assert.equal(value.reported,true);
 });
 test('only reports the 12 GB target as supported when browser quota reaches it',()=>{
  const value=getStorageCapacity({usage:2*1024**3,quota:14*1024**3});
+ assert.equal(value.baselineMet,true);
  assert.equal(value.targetMet,true);
  assert.equal(value.available,12*1024**3);
 });
