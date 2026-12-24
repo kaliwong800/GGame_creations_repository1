@@ -1165,7 +1165,7 @@ func apply_creator_scene() -> void:
 	if result.size() < 4 or int(result[1]) != 200:
 		push_warning("Creator scene could not be loaded from local asset storage.")
 		return
-	var raw := result[3].get_string_from_utf8()
+	var raw: String = result[3].get_string_from_utf8()
 	if raw.is_empty():
 		return
 	var payload = JSON.parse_string(raw)
