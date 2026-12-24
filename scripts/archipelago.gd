@@ -13,6 +13,12 @@ const DRAGON := Vector3(-240, 0, 220)
 const MARSH := Vector3(240, 0, 220)
 const WORLD_SCALE := 3.0
 var world_root: Node3D
+var _creator_asset_stream_records: Array[Dictionary] = []
+var _creator_asset_stream_queue: Array[Dictionary] = []
+var _creator_asset_stream_player: Node3D
+var _creator_asset_stream_busy := false
+var _creator_asset_loaded_bytes := 0
+var _creator_asset_memory_budget_bytes := 512 * 1024 * 1024
 
 func _apply_phone_performance_profile() -> void:
 	if not OS.has_feature("web"):
@@ -59,6 +65,7 @@ func _ready() -> void:
 		player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
 	add_child(player)
 	call_deferred("_settle_player_spawn", player)
+	call_deferred("_creator_start_asset_streaming", player)
 
 func _settle_player_spawn(player: CharacterBody3D) -> void:
 	await get_tree().physics_frame
@@ -1298,17 +1305,114 @@ func apply_creator_scene() -> void:
 		parent.add_child(node)
 		if str(item.get("kind", "")) == "model":
 			if str(item.get("modelAssetId", "")).length() > 0:
-				call_deferred("_creator_load_stored_glb", str(item.get("modelAssetId", "")), node)
+				_creator_register_streamed_glb(str(item.get("modelAssetId", "")), node, int(item.get("modelAssetSize", 0)))
 			else:
 				_creator_optimize_static_glb(node)
 
 
-func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> void:
+func _creator_register_streamed_glb(asset_id: String, anchored: StaticBody3D, file_bytes: int) -> void:
 	if asset_id.is_empty() or asset_id.contains("/") or asset_id.contains("\\") or not is_instance_valid(anchored):
 		return
+	_creator_asset_stream_records.append({"asset_id": asset_id, "node": anchored, "size": max(0, file_bytes), "state": "idle", "loaded_bytes": 0})
+
+
+func _creator_start_asset_streaming(player: Node3D) -> void:
+	_creator_asset_stream_player = player
+	var storage := JavaScriptBridge.get_interface("localStorage")
+	if storage != null:
+		var raw = storage.getItem("gore_island_device_profile_v1")
+		if typeof(raw) == TYPE_STRING and not raw.is_empty():
+			var profile = JSON.parse_string(raw)
+			if typeof(profile) == TYPE_DICTIONARY:
+				_creator_asset_memory_budget_bytes = max(128 * 1024 * 1024, int(profile.get("assetCacheBytes", 512 * 1024 * 1024)))
+	var timer := Timer.new()
+	timer.name = "CreatorAssetStreamTimer"
+	timer.wait_time = 1.0
+	timer.timeout.connect(_creator_update_asset_streaming)
+	add_child(timer)
+	timer.start()
+	_creator_update_asset_streaming()
+
+
+func _creator_asset_distance(record: Dictionary) -> float:
+	var node := record.get("node") as Node3D
+	if not is_instance_valid(node) or not is_instance_valid(_creator_asset_stream_player):
+		return INF
+	return node.global_position.distance_to(_creator_asset_stream_player.global_position)
+
+
+func _creator_update_asset_streaming() -> void:
+	if not is_instance_valid(_creator_asset_stream_player):
+		return
+	var candidates: Array[Dictionary] = []
+	for index in range(_creator_asset_stream_records.size() - 1, -1, -1):
+		var record: Dictionary = _creator_asset_stream_records[index]
+		var node := record.get("node") as Node3D
+		if not is_instance_valid(node):
+			_creator_asset_loaded_bytes = max(0, _creator_asset_loaded_bytes - int(record.get("loaded_bytes", 0)))
+			_creator_asset_stream_records.remove_at(index)
+			continue
+		var distance := _creator_asset_distance(record)
+		if str(record.get("state", "")) == "loaded" and distance > 360.0:
+			_creator_unload_streamed_glb(record)
+		elif str(record.get("state", "")) == "idle" and distance <= 260.0:
+			candidates.append(record)
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _creator_asset_distance(a) < _creator_asset_distance(b))
+	for record in candidates:
+		if str(record.get("state", "")) == "idle":
+			record["state"] = "queued"
+			_creator_asset_stream_queue.append(record)
+	_creator_process_asset_stream_queue()
+
+
+func _creator_process_asset_stream_queue() -> void:
+	if _creator_asset_stream_busy:
+		return
+	_creator_asset_stream_busy = true
+	while not _creator_asset_stream_queue.is_empty():
+		var record: Dictionary = _creator_asset_stream_queue.pop_front()
+		var node := record.get("node") as StaticBody3D
+		if not is_instance_valid(node) or _creator_asset_distance(record) > 260.0:
+			record["state"] = "idle"
+			continue
+		var estimated_bytes := int(record.get("size", 0)) * 3
+		if estimated_bytes <= 0:
+			estimated_bytes = 128 * 1024 * 1024
+		if estimated_bytes > _creator_asset_memory_budget_bytes or _creator_asset_loaded_bytes + estimated_bytes > _creator_asset_memory_budget_bytes:
+			record["state"] = "idle"
+			continue
+		record["state"] = "loading"
+		var raw_bytes := await _creator_load_stored_glb(str(record.get("asset_id", "")), node)
+		if raw_bytes > 0:
+			var decoded_bytes := raw_bytes * 3
+			if _creator_asset_loaded_bytes + decoded_bytes <= _creator_asset_memory_budget_bytes:
+				record["loaded_bytes"] = decoded_bytes
+				record["state"] = "loaded"
+				_creator_asset_loaded_bytes += decoded_bytes
+			else:
+				_creator_unload_streamed_glb(record)
+		else:
+			record["state"] = "failed"
+	_creator_asset_stream_busy = false
+
+
+func _creator_unload_streamed_glb(record: Dictionary) -> void:
+	var node := record.get("node") as Node3D
+	if is_instance_valid(node):
+		for child in node.get_children():
+			if child.name == "ImportedModel_Visual":
+				child.queue_free()
+	_creator_asset_loaded_bytes = max(0, _creator_asset_loaded_bytes - int(record.get("loaded_bytes", 0)))
+	record["loaded_bytes"] = 0
+	record["state"] = "idle"
+
+
+func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> int:
+	if asset_id.is_empty() or asset_id.contains("/") or asset_id.contains("\\") or not is_instance_valid(anchored):
+		return 0
 	var asset_url = JavaScriptBridge.eval("new URL(location.pathname.slice(0, location.pathname.indexOf('/game/')) + '/__gore_asset/" + asset_id + "', location.origin).href", true)
 	if typeof(asset_url) != TYPE_STRING:
-		return
+		return 0
 	var folder := "user://creator_assets"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	var local_path := folder + "/" + asset_id + ".glb"
@@ -1320,27 +1424,36 @@ func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> void:
 	if request_error != OK:
 		request.queue_free()
 		push_warning("Stored GLB download could not start: %s" % error_string(request_error))
-		return
+		return 0
 	var result = await request.request_completed
 	request.queue_free()
 	if not is_instance_valid(anchored) or result.size() < 4 or int(result[1]) != 200:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
 		push_warning("Stored GLB asset could not be downloaded to local storage.")
-		return
+		return 0
+	var source_file := FileAccess.open(local_path, FileAccess.READ)
+	var raw_bytes := int(source_file.get_length()) if source_file != null else 0
+	if source_file != null:
+		source_file.close()
+	if raw_bytes <= 0:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
+		return 0
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
 	var parse_error := document.append_from_file(local_path, state)
 	if parse_error != OK:
 		push_warning("Stored GLB import failed: %s" % error_string(parse_error))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
-		return
+		return 0
 	var imported := document.generate_scene(state) as Node3D
 	if imported == null:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
-		return
+		return 0
 	imported.name = "ImportedModel_Visual"
 	anchored.add_child(imported)
 	_creator_optimize_static_glb(imported)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
+	return raw_bytes
 
 
 func _creator_optimize_static_glb(root: Node3D) -> void:
