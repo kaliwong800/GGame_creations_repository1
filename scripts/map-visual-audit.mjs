@@ -43,7 +43,9 @@ const lookChecks=[
  ['mobile responsive map layout',()=>{assert.ok(css.includes('@media(max-width:680px)'));assert.ok(css.includes('.map-workbench'));}],
  ['custom translucent glass scrollbars',()=>{assert.ok(aero.includes('scrollbar-color'));assert.ok(aero.includes('::-webkit-scrollbar-thumb'));}],
  ['build identity displayed in the header',()=>{assert.ok(html.includes('id="buildStamp"'));assert.ok(main.includes("fetch('./build-info.json'"));}],
- ['service worker refreshes app and Godot binary assets',()=>{assert.ok(sw.includes('gore-island-studio-v4'));assert.ok(sw.includes("cache:'no-store'"));assert.match(sw,/html\|js\|css\|json\|wasm\|pck/);}],
+ ['service worker refreshes app and Godot binary assets',()=>{assert.ok(sw.includes('gore-island-studio-v6'));assert.ok(sw.includes("cache:'no-store'"));assert.match(sw,/html\|js\|css\|json\|wasm\|pck/);}],
+ ['large assets stay in IndexedDB outside the scene payload',()=>{assert.ok(main.includes('modelAssetId:asset.id'));assert.ok(store.includes('assetBlobs'));assert.ok(sw.includes("'assetBlobs'"));assert.ok(gd.includes('request.download_file = local_path'));}],
+ ['builder enforces real per-model and total asset budgets',()=>{assert.ok(store.includes('MAX_MODEL_BYTES=4*1024*1024*1024'));assert.ok(store.includes('TARGET_ASSET_BUDGET_BYTES=12*1024*1024*1024'));assert.ok(store.includes('capacity.available'));}],
  ['deployment is serialized and stamped',()=>{assert.ok(workflow.includes('cancel-in-progress: true'));assert.ok(workflow.includes('GITHUB_SHA'));assert.ok(workflow.includes('site/build-info.json')&&workflow.includes('cp -a dist/. site/'));}],
  ['portrait and desktop glass treatment',()=>{assert.ok(aero.includes('@media(max-width:680px)'));assert.ok(aero.includes('backdrop-filter:blur(18px)'));}]
 ]
