@@ -28,10 +28,11 @@ test('sync carries foliage instances for instanced runtime rendering', () => {
 });
 
 test('sync carries IndexedDB asset references without embedding binary data', () => {
-  const result=buildCreatorScenePayload([{id:'large',kind:'model',modelAssetId:'asset-123',modelFileName:'forest.glb'}]);
+  const result=buildCreatorScenePayload([{id:'large',kind:'model',modelAssetId:'asset-123',modelFileName:'forest.glb',modelAssetSize:64*1024*1024}]);
   assert.equal(result.syncedCount,1);
   assert.equal(result.unsupportedCount,0);
   assert.equal(result.payload.entities[0].modelAssetId,'asset-123');
+  assert.equal(result.payload.entities[0].modelAssetSize,64*1024*1024);
   assert.equal(Object.hasOwn(result.payload.entities[0],'modelData'),false);
 });
 
