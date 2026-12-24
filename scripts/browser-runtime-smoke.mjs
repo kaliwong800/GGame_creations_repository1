@@ -127,6 +127,35 @@ try {
   });
   console.log('BINARY ASSET STREAM PASS', JSON.stringify(assetStreamProbe));
 
+  const largeSceneProbe = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('islandfall-creator-local', 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const scene = JSON.stringify({ format: 'GoreIslandCreatorScene', version: 1, padding: 'x'.repeat(4 * 1024 * 1024 + 128) });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('projects', 'readwrite');
+      tx.objectStore('projects').put(scene, 'gameScene');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    const response = await fetch('./__gore_scene', { cache: 'no-store' });
+    const body = await response.text();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('projects', 'readwrite');
+      tx.objectStore('projects').delete('gameScene');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    if (!response.ok || body.length !== scene.length || body.length <= 4 * 1024 * 1024) {
+      throw new Error('Large scene storage route failed: ' + response.status + ' · ' + body.length);
+    }
+    return { status: response.status, bytes: body.length };
+  });
+  console.log('LARGE SCENE STORAGE PASS', JSON.stringify(largeSceneProbe));
+
   await page.locator('[data-view="inspect"]').click();
   const frame = page.frameLocator('#playableIslandFrame');
   const canvas = frame.locator('canvas');
