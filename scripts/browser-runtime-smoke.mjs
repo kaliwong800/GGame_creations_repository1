@@ -89,6 +89,7 @@ try {
   await page.locator('[data-view="creator"]').click();
   await page.locator('#viewport').waitFor({ state: 'visible' });
   if (!(await page.locator('#addTerrain').isVisible())) throw new Error('Creator building tools are not visible');
+  await page.waitForFunction(() => /LOCAL PROJECT LOADED|NEW LOCAL PROJECT/.test(document.querySelector('#saveState')?.textContent || ''), null, { timeout: 60000 });
 
   const assetStreamProbe = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
