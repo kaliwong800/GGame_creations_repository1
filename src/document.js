@@ -60,7 +60,7 @@ export class SceneDocument {
   const color=/^#[0-9a-f]{6}$/i.test(data.color||'')?data.color:'#91ad82';
   const parentId=data.parentId&&this.entities.some(x=>x.id===data.parentId)?data.parentId:null;
   const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector(data.position,[0,.5,0]),rotation:vector(data.rotation,[0,0,0]),scale:vector(data.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,materialData:normalizeMaterialData(data.materialData),materialGraph:normalizeMaterialGraph(data.materialGraph,color,normalizeMaterialData(data.materialData)),physicsData:normalizePhysicsData(data.physicsData),visible:data.visible!==false,static:data.static===true,lodEligible:data.lodEligible===true||kind==='model',
-   ...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{}),
+   ...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelAssetId:typeof data.modelAssetId==='string'?data.modelAssetId:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{ }),
    ...(kind==='terrain'?{terrainData:normalizeTerrainData(data.terrainData)}:{}),
    ...(kind==='foliage'?{foliageData:normalizeFoliageData(data.foliageData)}:{})};
   this.entities.push(entity);this.selectedId=entity.id;this.record();this.emit();return entity;
@@ -103,7 +103,7 @@ export class SceneDocument {
   const clean=entities.map(item=>{
    if(!item||typeof item!=='object'||!kinds.includes(item.kind))throw new Error('Project contains an unsupported entity.');
    const entity={id:String(item.id||makeId()),name:String(item.name||'Entity').slice(0,64),kind:item.kind,parentId:item.parentId==null?null:String(item.parentId),position:vector(item.position,[0,0,0]),rotation:vector(item.rotation,[0,0,0]),scale:vector(item.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color:/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',materialData:normalizeMaterialData(item.materialData),materialGraph:normalizeMaterialGraph(item.materialGraph,/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#91ad82',normalizeMaterialData(item.materialData)),physicsData:normalizePhysicsData(item.physicsData),visible:item.visible!==false,static:item.static===true,lodEligible:item.lodEligible===true||item.kind==='model'};
-   if(item.kind==='model'){entity.modelData=typeof item.modelData==='string'&&item.modelData.startsWith('data:model/gltf-binary;base64,')?item.modelData:null;entity.modelFileName=String(item.modelFileName||'Imported model').slice(0,120);}
+   if(item.kind==='model'){entity.modelData=typeof item.modelData==='string'&&item.modelData.startsWith('data:model/gltf-binary;base64,')?item.modelData:null;entity.modelAssetId=typeof item.modelAssetId==='string'?item.modelAssetId:null;entity.modelFileName=String(item.modelFileName||'Imported model').slice(0,120);}
    if(item.kind==='terrain')entity.terrainData=normalizeTerrainData(item.terrainData);
    if(item.kind==='foliage')entity.foliageData=normalizeFoliageData(item.foliageData);
    return entity;
