@@ -72,6 +72,11 @@ test('Creator remains in its PlayCanvas editor; Godot is activated only in Inspe
   assert.match(main,/viewportManager\?\.show\(view\)/);
   assert.match(main,/viewport\.setActive\(!document\.hidden\)/);
   assert.match(main,/ensureCreatorRenderer\(view\)/);
-  assert.match(main,/if\(gameView&&frame\)/);
+  assert.match(main,/async function ensureCreatorRenderer\(view\)/,'Creator renderer restoration must use the current renderer lifecycle');
+  assert.match(main,/async function switchView\(view\)/,'All tab changes must pass through the single view coordinator');
+  assert.match(main,/if\(previousView==='inspect'&&frame\)/,'Leaving First-Person must release its runtime before Creator graphics resume');
+  assert.match(main,/await ensureCreatorRenderer\(view\)/,'Creator and Map must restore the shared PlayCanvas renderer');
+  assert.match(main,/viewport\.setActive\(!document\.hidden\)/,'Creator renderer activity must respect document visibility');
+  assert.match(main,/mapRenderer\?\.setActive\(!document\.hidden&&view==='map'\)/,'Map rendering must only run while the Map tab is active');
   assert.match(html,/WORLD BUILDING TOOLS/);
 });
