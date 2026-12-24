@@ -42,7 +42,7 @@ export class PerformanceOptimizer {
     if(!this.staticGroup||!this.app.batcher)return;
     const next=new Map();
     for(const data of this.model.entities){
-      if(!data.static||['terrain','foliage','group','light','camera','model'].includes(data.kind))continue;
+      if(!data.static||['terrain','foliage','group','light','camera'].includes(data.kind))continue;
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
       const components=this.getRenderComponents(node);
       if(!components.length)continue;
@@ -64,7 +64,7 @@ export class PerformanceOptimizer {
   syncPropLods() {
     const alive=new Set();
     for(const data of this.model.entities){
-      if(data.kind!=='model'&&!data.lodEligible)continue;
+      if(!data.lodEligible)continue;
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
       alive.add(data.id);
       const existing=this.propLods.get(data.id);if(!existing)this.createPropLod(data,node);else{existing.node=node;existing.data=data;existing.bounds=this.boundsForNode(node);existing.renderComponents=this.getRenderComponents(node);}
