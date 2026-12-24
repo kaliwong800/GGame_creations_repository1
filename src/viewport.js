@@ -1,14 +1,19 @@
 import * as pc from 'playcanvas';
 import { WorldBuilderTools } from './world-builder-tools.js';
 import { PerformanceOptimizer } from './performance-optimizer.js';
+import { getDeviceProfile } from './device-profile.js';
 export class EngineViewport {
  constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
+  const profile=getDeviceProfile({coarsePointer:mobile,mobile});
+  this.deviceProfile=profile;
   let device;
-  try{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes:[pc.DEVICETYPE_WEBGPU,pc.DEVICETYPE_WEBGL2],antialias:!mobile,alpha:false});}
-  catch{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:!mobile,alpha:false});}
-  device.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,1.5);
+  // WebGL2 is the stable mobile path; avoid WebGPU startup/context failures on low-memory phones.
+  const deviceTypes=mobile?[pc.DEVICETYPE_WEBGL2]:[pc.DEVICETYPE_WEBGPU,pc.DEVICETYPE_WEBGL2];
+  try{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes,antialias:profile.antialias,alpha:false});}
+  catch{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:false,alpha:false});}
+  device.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,profile.maxPixelRatio);
   const options=new pc.AppOptions();options.graphicsDevice=device;options.batchManager=pc.BatchManager;
   options.componentSystems=[pc.RenderComponentSystem,pc.CameraComponentSystem,pc.LightComponentSystem];
   this.app=new pc.AppBase(this.canvas);this.app.init(options);
@@ -21,7 +26,7 @@ export class EngineViewport {
   const sun=new pc.Entity('Studio Light');sun.addComponent('light',{type:'directional',color:new pc.Color(1,.94,.82),intensity:1.8});sun.setEulerAngles(48,28,0);this.app.root.addChild(sun);
   this.app.start();this.active=true;this.updateCamera();
   this.worldBuilderTools=new WorldBuilderTools(this);
-  this.performanceOptimizer=new PerformanceOptimizer(this,{maxPixelRatio:1.5,chunkSize:64,lodDistances:[70,180],stats:true});
+  this.performanceOptimizer=new PerformanceOptimizer(this,{maxPixelRatio:profile.maxPixelRatio,chunkSize:profile.chunkSize,lodDistances:[70,180],stats:true});
   this.app.on('update',()=>{if(this.active)this.performanceOptimizer?.update();});
   if(!this.modelSyncBound){this.model.subscribe(()=>this.sync());this.modelSyncBound=true;}
   if(!this.cameraBound){this.bindCamera();this.cameraBound=true;}
