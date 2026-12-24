@@ -9,6 +9,7 @@ export function getStorageCapacity(estimate={}) {
  return {usage,quota,available:Math.max(0,quota-usage),baseline:8*GB,target:TARGET_ASSET_BUDGET_BYTES,baselineMet:quota-usage>=8*GB,targetMet:quota-usage>=TARGET_ASSET_BUDGET_BYTES,reported:quota>0};
 }
 export class ProjectStore {
+ async saveScene(encoded) {if(typeof encoded!=='string'||!encoded.length)throw new Error('Scene data is empty.');const db=await this.open();try{await new Promise((resolve,reject)=>{const tx=db.transaction(PROJECTS,'readwrite');tx.objectStore(PROJECTS).put(encoded,'gameScene');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Game scene save was aborted.'));});}finally{db.close();}}
  async save(project) {const db=await this.open();try{await new Promise((resolve,reject)=>{const tx=db.transaction(PROJECTS,'readwrite');tx.objectStore(PROJECTS).put(project,KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Project save was aborted.'));});return'indexeddb';}finally{db.close();}}
  async load() {try{const db=await this.open();try{return await new Promise((resolve,reject)=>{const req=db.transaction(PROJECTS).objectStore(PROJECTS).get(KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});}finally{db.close();}}catch{try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch{return null;}}}
  async saveAsset(file) {
