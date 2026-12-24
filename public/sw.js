@@ -6,6 +6,19 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET')return;
  const url=new URL(request.url);
  if(url.origin!==self.location.origin)return;
+ // The complete Creator scene is stored in IndexedDB, not localStorage's ~5 MB quota.
+ if(url.pathname.endsWith('/__gore_scene')){
+  event.respondWith((async()=>{
+   try{
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('islandfall-creator-local',3);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    const scene=await new Promise((resolve,reject)=>{const req=db.transaction('projects').objectStore('projects').get('gameScene');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});
+    db.close();
+    if(typeof scene!=='string'||!scene.length)return new Response('Scene not found',{status:404});
+    return new Response(scene,{status:200,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
+   }catch(error){return new Response('Scene storage unavailable',{status:503});}
+  })());
+  return;
+ }
  // Binary Creator assets are served from IndexedDB without expanding them into localStorage.
  const assetMatch=url.pathname.match(/\/__gore_asset\/([a-zA-Z0-9_-]+)$/);
  if(assetMatch){
