@@ -38,6 +38,43 @@ func _ready() -> void:
 	else:
 		player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
 	add_child(player)
+	call_deferred("_settle_player_spawn", player)
+
+func _settle_player_spawn(player: CharacterBody3D) -> void:
+	await get_tree().physics_frame
+	if not is_instance_valid(player):
+		return
+	var start := player.global_position + Vector3.UP * 180.0
+	var finish := player.global_position + Vector3.DOWN * 500.0
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		player.global_position = hit.position + Vector3.UP * 1.9
+	else:
+		var fallback := StaticBody3D.new()
+		fallback.name = "FirstPersonEmergencyGround"
+		fallback.position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+		var floor_mesh := MeshInstance3D.new()
+		var floor_box := BoxMesh.new()
+		floor_box.size = Vector3(80.0, 0.5, 80.0)
+		floor_mesh.mesh = floor_box
+		var floor_material := StandardMaterial3D.new()
+		floor_material.albedo_color = Color(0.22, 0.30, 0.17)
+		floor_material.roughness = 1.0
+		floor_mesh.material_override = floor_material
+		fallback.add_child(floor_mesh)
+		var floor_collider := CollisionShape3D.new()
+		var floor_shape := BoxShape3D.new()
+		floor_shape.size = floor_box.size
+		floor_collider.shape = floor_shape
+		fallback.add_child(floor_collider)
+		add_child(fallback)
+		player.global_position.y = 2.0
+	if player.camera:
+		player.camera.make_current()
+	player.reset_physics_interpolation()
+	print("[FirstPersonDiagnostic] ", JSON.stringify({"camera_current": player.camera != null and player.camera.current, "spawn": [player.global_position.x, player.global_position.y, player.global_position.z], "ground_hit": not hit.is_empty(), "world_scale": WORLD_SCALE}))
 
 func environment_setup() -> void:
 	var env := WorldEnvironment.new()
