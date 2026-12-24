@@ -27,6 +27,14 @@ test('sync carries foliage instances for instanced runtime rendering', () => {
   assert.equal(result.syncedCount,1); assert.deepEqual(result.payload.entities[0].foliageData,foliageData);
 });
 
+test('sync carries IndexedDB asset references without embedding binary data', () => {
+  const result=buildCreatorScenePayload([{id:'large',kind:'model',modelAssetId:'asset-123',modelFileName:'forest.glb'}]);
+  assert.equal(result.syncedCount,1);
+  assert.equal(result.unsupportedCount,0);
+  assert.equal(result.payload.entities[0].modelAssetId,'asset-123');
+  assert.equal(Object.hasOwn(result.payload.entities[0],'modelData'),false);
+});
+
 test('sync carries valid compact GLB data and reports oversized or missing models', () => {
   const modelData='data:model/gltf-binary;base64,AAAA';
   const valid=buildCreatorScenePayload([{id:'m',kind:'model',modelData}]);
