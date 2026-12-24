@@ -1,4 +1,4 @@
-const CACHE='gore-island-studio-v4';
+const CACHE='gore-island-studio-v5';
 self.addEventListener('install',event=>{event.waitUntil(self.skipWaiting());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('gore-island-studio-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
@@ -6,6 +6,20 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET')return;
  const url=new URL(request.url);
  if(url.origin!==self.location.origin)return;
+ // Binary Creator assets are served from IndexedDB without expanding them into localStorage.
+ const assetMatch=url.pathname.match(/\/__gore_asset\/([a-zA-Z0-9_-]+)$/);
+ if(assetMatch){
+  event.respondWith((async()=>{
+   try{
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('islandfall-creator-local',2);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    const record=await new Promise((resolve,reject)=>{const req=db.transaction('assets').objectStore('assets').get(assetMatch[1]);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});
+    db.close();
+    if(!record?.blob)return new Response('Asset not found',{status:404});
+    return new Response(record.blob,{status:200,headers:{'Content-Type':record.type||'model/gltf-binary','Content-Length':String(record.size),'Cache-Control':'no-store'}});
+   }catch(error){return new Response('Asset storage unavailable',{status:503});}
+  })());
+  return;
+ }
  // Godot's index.wasm and index.pck are fixed-name build outputs; cache-first binaries can leave the iframe blank after an update.
  const freshAsset=request.mode==='navigate'||/\.(?:html|js|css|json|wasm|pck)$/i.test(url.pathname);
  if(freshAsset){
