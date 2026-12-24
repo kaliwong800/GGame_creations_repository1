@@ -226,7 +226,7 @@ function renderAssetShelf(){
  for(const item of visible){const b=document.createElement('button');b.type='button';b.className='asset-card';const glyph=document.createElement('span');glyph.className='asset-card-glyph';glyph.textContent=({box:'▣',sphere:'◉',cylinder:'▤',capsule:'⬭',cone:'△',plane:'▱',terrain:'⌁',tree:'♣',grass:'⁙',rock:'◆',light:'☼',model:'⬡'})[item.kind]||'◇';const title=document.createElement('strong');title.textContent=item.label;const detail=document.createElement('small');detail.textContent=item.detail;b.append(glyph,title,detail);b.addEventListener('click',()=>createShelfAsset(item.kind));grid.append(b);}
  body.append(grid);
  if(!visible.length){const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='No matching assets.';body.append(empty);}
- const footer=document.createElement('div');footer.className='asset-shelf-footer';footer.textContent='LOCAL CONTENT LIBRARY · '+visible.length+' ITEMS · GLB IMPORT UP TO 4 GB · 12 GB TARGET (DEVICE QUOTA APPLIES)';body.append(footer);
+ const footer=document.createElement('div');footer.className='asset-shelf-footer';footer.textContent='LOCAL CONTENT LIBRARY · '+visible.length+' ITEMS · GLB IMPORT UP TO 4 GB · 8–12 GB TARGET';body.append(footer);store.assetSummary().then(info=>{if(!footer.isConnected)return;const gb=value=>(value/1024**3).toFixed(2);footer.textContent='LOCAL ASSETS · '+info.count+' FILES · '+gb(info.bytes)+' / 12 GB TARGET · DEVICE QUOTA '+(info.quota?gb(info.quota)+' GB':'UNREPORTED')+' · GLB IMPORT UP TO 4 GB';}).catch(()=>{});
 }
 let blueprintNodes=[];
 let blueprintLinks=[];
