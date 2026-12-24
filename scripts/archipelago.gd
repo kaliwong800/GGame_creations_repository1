@@ -14,7 +14,27 @@ const MARSH := Vector3(240, 0, 220)
 const WORLD_SCALE := 3.0
 var world_root: Node3D
 
+func _apply_phone_performance_profile() -> void:
+	if not OS.has_feature("web"):
+		return
+	var storage := JavaScriptBridge.get_interface("localStorage")
+	if storage == null:
+		return
+	var raw = storage.getItem("gore_island_device_profile_v1")
+	if typeof(raw) != TYPE_STRING or raw.is_empty():
+		return
+	var profile = JSON.parse_string(raw)
+	if typeof(profile) != TYPE_DICTIONARY:
+		return
+	var ram_gb := float(profile.get("ramGB", 4.0))
+	# Keep the display output native while scaling the 3D render workload for phone RAM.
+	get_viewport().scaling_3d_scale = 0.80 if ram_gb <= 4.0 else (0.90 if ram_gb <= 6.0 else 1.0)
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	print("[DeviceProfile] RAM=", ram_gb, " GB · 3D render scale=", get_viewport().scaling_3d_scale)
+
+
 func _ready() -> void:
+	_apply_phone_performance_profile()
 	# Scale the complete world as one spatial system while keeping the player at human scale.
 	world_root = Node3D.new()
 	world_root.name = "ExpandedIslandWorld"
