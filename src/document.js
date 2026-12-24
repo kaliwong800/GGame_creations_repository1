@@ -60,7 +60,7 @@ export class SceneDocument {
   const color=/^#[0-9a-f]{6}$/i.test(data.color||'')?data.color:'#91ad82';
   const parentId=data.parentId&&this.entities.some(x=>x.id===data.parentId)?data.parentId:null;
   const entity={id,name:String(data.name||'Entity').slice(0,64),kind,parentId,position:vector(data.position,[0,.5,0]),rotation:vector(data.rotation,[0,0,0]),scale:vector(data.scale,[1,1,1]).map(v=>Math.max(.01,Math.abs(v))),color,materialData:normalizeMaterialData(data.materialData),materialGraph:normalizeMaterialGraph(data.materialGraph,color,normalizeMaterialData(data.materialData)),physicsData:normalizePhysicsData(data.physicsData),visible:data.visible!==false,static:data.static===true||kind==='model',lodEligible:data.lodEligible===true&&kind!=='model',
-   ...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelAssetId:typeof data.modelAssetId==='string'?data.modelAssetId:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120)}:{ }),
+   ...(kind==='model'?{modelData:typeof data.modelData==='string'&&data.modelData.startsWith('data:model/gltf-binary;base64,')?data.modelData:null,modelAssetId:typeof data.modelAssetId==='string'?data.modelAssetId:null,modelFileName:String(data.modelFileName||'Imported model').slice(0,120),modelAssetSize:Math.max(0,Number(data.modelAssetSize)||0)}:{ }),
    ...(kind==='terrain'?{terrainData:normalizeTerrainData(data.terrainData)}:{}),
    ...(kind==='foliage'?{foliageData:normalizeFoliageData(data.foliageData)}:{})};
   this.entities.push(entity);this.selectedId=entity.id;this.record();this.emit();return entity;
