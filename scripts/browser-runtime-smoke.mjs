@@ -90,6 +90,43 @@ try {
   await page.locator('#viewport').waitFor({ state: 'visible' });
   if (!(await page.locator('#addTerrain').isVisible())) throw new Error('Creator building tools are not visible');
 
+  const assetStreamProbe = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await Promise.race([
+        new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })),
+        new Promise(resolve => setTimeout(resolve, 4000))
+      ]);
+    }
+    if (!navigator.serviceWorker.controller) throw new Error('Asset service worker does not control the builder page');
+    const id = 'runtime-probe-asset';
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('islandfall-creator-local', 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(['assets', 'assetBlobs'], 'readwrite');
+      tx.objectStore('assets').put({ id, name: 'runtime-probe.glb', type: 'model/gltf-binary', size: 8 }, id);
+      tx.objectStore('assetBlobs').put(new Blob([new Uint8Array([71, 76, 84, 70, 2, 0, 0, 0])], { type: 'model/gltf-binary' }), id);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    const response = await fetch('./__gore_asset/' + id, { cache: 'no-store' });
+    const bytes = [...new Uint8Array(await response.arrayBuffer())];
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(['assets', 'assetBlobs'], 'readwrite');
+      tx.objectStore('assets').delete(id);
+      tx.objectStore('assetBlobs').delete(id);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    if (!response.ok || bytes.join(',') !== '71,76,84,70,2,0,0,0') throw new Error('Binary asset service-worker stream failed: ' + response.status);
+    return { status: response.status, bytes: bytes.length };
+  });
+  console.log('BINARY ASSET STREAM PASS', JSON.stringify(assetStreamProbe));
+
   await page.locator('[data-view="inspect"]').click();
   const frame = page.frameLocator('#playableIslandFrame');
   const canvas = frame.locator('canvas');
