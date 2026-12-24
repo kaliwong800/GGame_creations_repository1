@@ -82,8 +82,8 @@ export class SceneDocument {
   for(const key of ['position','rotation','scale'])if(Object.hasOwn(patch,key)){const v=patch[key];if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))throw new Error('Transform values must contain three finite numbers.');clean[key]=key==='scale'?v.map(n=>Math.max(.01,Math.abs(n))):v.map(Number);}
   if(Object.hasOwn(patch,'color')){if(!/^#[0-9a-f]{6}$/i.test(patch.color))throw new Error('Invalid color value.');clean.color=patch.color;}
   if(Object.hasOwn(patch,'visible')){if(typeof patch.visible!=='boolean')throw new Error('Visibility must be boolean.');clean.visible=patch.visible;}
-  if(Object.hasOwn(patch,'static')){if(typeof patch.static!=='boolean')throw new Error('Static flag must be boolean.');clean.static=patch.static;}
-  if(Object.hasOwn(patch,'lodEligible')){if(typeof patch.lodEligible!=='boolean')throw new Error('LOD flag must be boolean.');clean.lodEligible=patch.lodEligible;}
+  if(Object.hasOwn(patch,'static')){if(typeof patch.static!=='boolean')throw new Error('Static flag must be boolean.');clean.static=entity.kind==='model'?true:patch.static;}
+  if(Object.hasOwn(patch,'lodEligible')){if(typeof patch.lodEligible!=='boolean')throw new Error('LOD flag must be boolean.');clean.lodEligible=entity.kind==='model'?false:patch.lodEligible;}
   if(Object.hasOwn(patch,'physicsData')){if(!['box','sphere','cylinder','capsule','cone','plane'].includes(entity.kind))throw new Error('This entity does not support physics components.');clean.physicsData=normalizePhysicsData(patch.physicsData);}
   if(Object.hasOwn(patch,'materialData')){if(!['box','sphere','cylinder','capsule','cone','plane','model'].includes(entity.kind))throw new Error('This entity does not support surface materials.');clean.materialData=normalizeMaterialData(patch.materialData);}
   if(Object.hasOwn(patch,'materialGraph')){if(!['box','sphere','cylinder','capsule','cone','plane','model'].includes(entity.kind))throw new Error('This entity does not support shader graphs.');clean.materialGraph=normalizeMaterialGraph(patch.materialGraph,entity.color,entity.materialData);}
