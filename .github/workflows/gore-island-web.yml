@@ -126,7 +126,7 @@ jobs:
           grep -q 'LIVE GODOT ISLAND' dist/index.html
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
-          grep -q 'camera.far = 150.0' scripts/player.gd
+          grep -q 'camera.far = 1000.0' scripts/player.gd
           grep -q 'GORE_ISLAND / LIVE CARTOGRAPHY' dist/index.html
           grep -q 'data-map-tool="zone"' dist/index.html
           grep -q 'data-map-tool="biome"' dist/index.html
