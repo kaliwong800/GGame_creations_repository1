@@ -2,7 +2,7 @@ import * as pc from 'playcanvas';
 import { WorldBuilderTools } from './world-builder-tools.js';
 import { PerformanceOptimizer } from './performance-optimizer.js';
 export class EngineViewport {
- constructor(canvas,model){this.canvas=canvas;this.model=model;this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
+ constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
   let device;
@@ -40,14 +40,14 @@ export class EngineViewport {
     else{const material=new pc.StandardMaterial();material.diffuse.fromString(data.color);material.diffuseTint=true;material.glossiness=1-(data.materialData?.roughness??.72);material.metalness=data.materialData?.metallic??0;material.emissive=new pc.Color().fromString(data.color).mulScalar(data.materialData?.emission??0);material.update();node.addComponent('render',{type:data.kind,material});}
   }
   this.app.root.addChild(node);this.nodes.set(data.id,node);
-  if(data.kind==='model'&&data.modelData)this.loadModel(data,node);
+  if(data.kind==='model'&&(data.modelData||data.modelAssetId))this.loadModel(data,node);
   return node;
 }
- loadModel(data,node){if(this.modelLoads.has(data.id))return;this.modelLoads.add(data.id);try{const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));this.app.assets.loadFromUrl(url,'container',(error,asset)=>{URL.revokeObjectURL(url);if(error||!asset?.resource){console.error('GLB import failed',error);return;}if(!this.nodes.has(data.id))return;const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);});}catch(error){this.modelLoads.delete(data.id);console.error('GLB import failed',error);}}
+ async loadModel(data,node){if(this.modelLoads.has(data.id))return;this.modelLoads.add(data.id);let url=null;try{if(data.modelAssetId){const record=await this.assetStore?.getAsset(data.modelAssetId);if(!record?.blob)throw new Error('Stored model asset is missing.');url=URL.createObjectURL(record.blob);this.assetUrls.set(data.id,url);}else{const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));}if(!this.nodes.has(data.id)){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);return;}this.app.assets.loadFromUrl(url,'container',(error,asset)=>{if(!data.modelAssetId)URL.revokeObjectURL(url);if(error||!asset?.resource){this.modelLoads.delete(data.id);console.error('GLB import failed',error);return;}if(!this.nodes.has(data.id))return;const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);});}catch(error){this.modelLoads.delete(data.id);console.error('GLB import failed',error);}}
  sync(){
   if(!this.app)return;
   const live=new Set(this.model.entities.map(x=>x.id));
-  for(const[id,node]of this.nodes)if(!live.has(id)){this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);node.destroy();this.nodes.delete(id);}
+  for(const[id,node]of this.nodes)if(!live.has(id)){this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);node.destroy();const assetUrl=this.assetUrls.get(id);if(assetUrl){URL.revokeObjectURL(assetUrl);this.assetUrls.delete(id);}this.modelLoads.delete(id);this.nodes.delete(id);}
   // Create every node before assigning parents so imported child-before-parent order is safe.
   for(const data of this.model.entities)if(!this.nodes.has(data.id))this.makeNode(data);
   for(const data of this.model.entities){
