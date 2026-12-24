@@ -1,4 +1,4 @@
-const CACHE='gore-island-studio-v5';
+const CACHE='gore-island-studio-v6';
 self.addEventListener('install',event=>{event.waitUntil(self.skipWaiting());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('gore-island-studio-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
@@ -12,10 +12,16 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
    try{
     const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('islandfall-creator-local',2);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
-    const record=await new Promise((resolve,reject)=>{const req=db.transaction('assets').objectStore('assets').get(assetMatch[1]);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});
+    const tx=db.transaction(['assets','assetBlobs']);
+    const metaRequest=tx.objectStore('assets').get(assetMatch[1]);
+    const blobRequest=tx.objectStore('assetBlobs').get(assetMatch[1]);
+    const [record,blob]=await Promise.all([
+     new Promise((resolve,reject)=>{metaRequest.onsuccess=()=>resolve(metaRequest.result||null);metaRequest.onerror=()=>reject(metaRequest.error);}),
+     new Promise((resolve,reject)=>{blobRequest.onsuccess=()=>resolve(blobRequest.result||null);blobRequest.onerror=()=>reject(blobRequest.error);})
+    ]);
     db.close();
-    if(!record?.blob)return new Response('Asset not found',{status:404});
-    return new Response(record.blob,{status:200,headers:{'Content-Type':record.type||'model/gltf-binary','Content-Length':String(record.size),'Cache-Control':'no-store'}});
+    if(!record||!blob)return new Response('Asset not found',{status:404});
+    return new Response(blob,{status:200,headers:{'Content-Type':record.type||'model/gltf-binary','Content-Length':String(record.size),'Cache-Control':'no-store','Accept-Ranges':'bytes'}});
    }catch(error){return new Response('Asset storage unavailable',{status:503});}
   })());
   return;
