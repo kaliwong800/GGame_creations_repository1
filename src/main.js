@@ -227,6 +227,21 @@ function renderAssetShelf(){
  for(const item of visible){const b=document.createElement('button');b.type='button';b.className='asset-card';const glyph=document.createElement('span');glyph.className='asset-card-glyph';glyph.textContent=({box:'▣',sphere:'◉',cylinder:'▤',capsule:'⬭',cone:'△',plane:'▱',terrain:'⌁',tree:'♣',grass:'⁙',rock:'◆',light:'☼',model:'⬡'})[item.kind]||'◇';const title=document.createElement('strong');title.textContent=item.label;const detail=document.createElement('small');detail.textContent=item.detail;b.append(glyph,title,detail);b.addEventListener('click',()=>createShelfAsset(item.kind));grid.append(b);}
  body.append(grid);
  if(!visible.length){const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='No matching assets.';body.append(empty);}
+ const libraryTitle=document.createElement('strong');libraryTitle.className='asset-library-heading';libraryTitle.textContent='IMPORTED MODEL LIBRARY';body.append(libraryTitle);
+ const importedGrid=document.createElement('div');importedGrid.className='asset-card-grid';body.append(importedGrid);
+ store.listAssets().then(assets=>{
+  if(!importedGrid.isConnected)return;
+  for(const asset of assets){
+   const card=document.createElement('div');card.className='asset-card imported-asset-card';
+   const glyph=document.createElement('span');glyph.className='asset-card-glyph';glyph.textContent='⬡';
+   const title=document.createElement('strong');title.textContent=asset.name;
+   const detail=document.createElement('small');detail.textContent=(asset.size/1024/1024).toFixed(1)+' MB · GLB · STORED';
+   const add=document.createElement('button');add.type='button';add.textContent='ADD TO SCENE';add.addEventListener('click',()=>{model.add({name:asset.name.replace(/\.glb$/i,''),kind:'model',position:[0,0,0],static:true,lodEligible:false,modelAssetId:asset.id,modelFileName:asset.name});status('ANCHORED MODEL ADDED · '+asset.name);});
+   const remove=document.createElement('button');remove.type='button';const inScene=model.entities.some(entity=>entity.kind==='model'&&entity.modelAssetId===asset.id);remove.textContent=inScene?'IN SCENE':'DELETE FILE';remove.disabled=inScene;remove.title=inScene?'Remove every instance from the scene before deleting this stored asset.':'Delete this stored asset and free device space.';remove.addEventListener('click',async()=>{if(model.entities.some(entity=>entity.kind==='model'&&entity.modelAssetId===asset.id)){status('REMOVE MODEL INSTANCES FROM SCENE FIRST','error');return;}if(!confirm('Permanently delete '+asset.name+' from local asset storage?'))return;await store.deleteAsset(asset.id);renderAssetShelf();status('ASSET DELETED · DEVICE SPACE RELEASED');});
+   card.append(glyph,title,detail,add,remove);importedGrid.append(card);
+  }
+  if(!assets.length){const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='No imported GLB assets yet.';importedGrid.append(empty);}
+ }).catch(error=>{const empty=document.createElement('p');empty.className='asset-empty';empty.textContent='Could not read local assets: '+error.message;importedGrid.append(empty);});
  const footer=document.createElement('div');footer.className='asset-shelf-footer';footer.textContent='LOCAL CONTENT LIBRARY · '+visible.length+' ITEMS · GLB IMPORT UP TO 4 GB · 8–12 GB TARGET';body.append(footer);store.assetSummary().then(info=>{if(!footer.isConnected)return;const gb=value=>(value/1024**3).toFixed(2);footer.textContent='LOCAL ASSETS · '+info.count+' FILES · '+gb(info.bytes)+' / 12 GB TARGET · '+gb(info.available)+' GB DEVICE SPACE FREE · '+(info.targetMet?'12 GB TARGET SUPPORTED':'DEVICE QUOTA BELOW 12 GB')+' · GLB IMPORT UP TO 4 GB';}).catch(()=>{});
 }
 let blueprintNodes=[];
