@@ -27,3 +27,6 @@ test('persists external binary asset references without embedding GLB data',()=>
 test('imported GLB structures stay anchored and do not use appearance-changing proxy LODs',()=>{const d=new SceneDocument();const model=d.add({kind:'model',modelAssetId:'asset-a'});assert.equal(model.static,true);assert.equal(model.lodEligible,false);d.update(model.id,{static:false,lodEligible:true});assert.equal(d.entities[0].static,true);assert.equal(d.entities[0].lodEligible,false);const restored=new SceneDocument();restored.replace(d.serialize().entities);assert.equal(restored.entities[0].static,true);assert.equal(restored.entities[0].lodEligible,false);});
 
 test('imported model asset size survives document normalization',()=>{const d=new SceneDocument();const model=d.add({kind:'model',modelAssetId:'asset-a',modelAssetSize:64*1024*1024});assert.equal(model.modelAssetSize,64*1024*1024);const restored=new SceneDocument();restored.replace(d.serialize().entities);assert.equal(restored.entities[0].modelAssetSize,64*1024*1024);});
+
+
+test('rejects unsafe external asset identifiers during project import',()=>{const d=new SceneDocument();d.replace([{id:'unsafe',kind:'model',modelAssetId:"asset');alert(1);//",modelAssetSize:1024}]);assert.equal(d.entities[0].modelAssetId,null);assert.equal(d.entities[0].modelAssetSize,1024);});
