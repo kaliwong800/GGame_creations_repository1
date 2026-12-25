@@ -213,7 +213,7 @@ try {
     // Capture the iframe element itself. A canvas bounding box from a nested FrameLocator
     // can be translated incorrectly into the parent viewport and accidentally include the
     // Creator HUD/minimap, producing a false positive while the game canvas is black.
-    const screenshot = await iframeElement.screenshot({ timeout: 60000 });
+    const screenshot = await page.screenshot({ clip: bounds, timeout: 60000 });
     fs.writeFileSync(path.join(debugDir, 'embedded-latest.png'), screenshot);
     pixels = await inspectCanvas(page, screenshot.toString('base64'));
     if (pixels.distinctScenePixels >= 8 && pixels.lumaRange >= 12 && pixels.coloredSamples >= 3) break;
@@ -236,6 +236,7 @@ try {
       };
     });
     const embeddedFailure = { ...pixels, ...diagnostic };
+    console.error('EMBEDDED GODOT PIXEL DIAGNOSTIC', JSON.stringify(embeddedFailure));
     const cssFixProbe = await page.evaluate(async () => {
       const style = document.createElement('style');
       style.textContent = `
@@ -255,7 +256,7 @@ try {
     const cssProbeBounds = await page.locator('#playableIslandFrame').boundingBox();
     let cssProbePixels = null;
     if (cssProbeBounds && cssProbeBounds.width > 2 && cssProbeBounds.height > 2) {
-      const cssProbeShot = await page.locator('#playableIslandFrame').screenshot({ timeout: 60000 });
+      const cssProbeShot = await page.screenshot({ clip: cssProbeBounds, timeout: 60000 });
       fs.writeFileSync(path.join(debugDir, 'embedded-css-probe.png'), cssProbeShot);
       cssProbePixels = await inspectCanvas(page, cssProbeShot.toString('base64'));
     }
