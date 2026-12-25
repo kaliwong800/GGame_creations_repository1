@@ -1,4 +1,4 @@
-# Build Log — gore_island
+# Build Log — Apotheosis of the Phlegethon
 
 ## Canonical baseline
 - **Build #26**
@@ -30,7 +30,7 @@
 
 ## 2026-12-23 follow-up audit — deployed and CI-verified
 - Build #26 remains a protected fallback save point only. Normal work continues from the current `build-26-improvements` branch; do not roll back unless a later change breaks the project.
-- Fixed the duplicated browser title from `gore_island Studio Studio` to `gore_island Studio`.
+- Fixed the duplicated browser title from `gore_island Studio Studio` to `Apotheosis of the Phlegethon Studio`.
 - Strengthened `.github/workflows/gore-island-web.yml` to assert the built output contains the corrected title, mobile shelf JS/CSS, and mascot markup before deployment.
 - Successful build/deploy: [Actions run #51272602625](https://github.com/kaliwong800/GGame_creations_repository1/actions/runs/51272602625), commit `5ccc69da07cca1862ecb43035c5664da976d6a39`. Godot import/startup and web export passed; all 16 Node tests passed; Vite production build passed; built-output assertions passed; Pages artifact uploaded; deployment reported success.
 - Deployment output confirmed the Pages URL: https://kaliwong800.github.io/GGame_creations_repository1/ . Playable Godot build is published under /game/.
