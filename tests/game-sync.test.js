@@ -94,3 +94,12 @@ test('native high-quality lighting uses bounded two-split directional shadows', 
   assert.match(godot, /sun\.directional_shadow_max_distance/);
   assert.match(godot, /quality == "high" and not OS\.has_feature\("web"\)/);
 });
+
+
+test('mobile Web texture compression has the matching project import setting', async () => {
+  const project = await readFile(new URL('../project.godot', import.meta.url), 'utf8');
+  const preset = await readFile(new URL('../export_presets.cfg', import.meta.url), 'utf8');
+  assert.match(project, /^textures\/vram_compression\/import_etc2_astc=true$/m);
+  assert.match(preset, /^vram_texture_compression\/for_mobile=true$/m);
+  assert.match(preset, /^vram_texture_compression\/for_desktop=false$/m);
+});
