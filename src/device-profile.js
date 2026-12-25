@@ -16,5 +16,5 @@ export function getDeviceProfile(input={}) {
  const quota=Math.max(0,Number(input.quota)||0),usage=Math.max(0,Number(input.usage)||0);
  const storageAvailable=Math.max(0,quota-usage),storageReserve=512*MB;
  const localAssetBudgetBytes=quota>0?Math.min(TARGET_ASSET_MAX_BYTES,Math.max(0,storageAvailable-storageReserve)):0;
- return {tier,ramGB,threads,mobile,memoryWorkingSetBytes,assetCacheBytes,maxSingleModelBytes,maxPixelRatio,chunkSize,antialias,textureMaxSize:ramGB<=4?2048:4096,targetAssetMaxBytes:TARGET_ASSET_MAX_BYTES,storageAvailable,storageReserve,localAssetBudgetBytes,canStore12GB:localAssetBudgetBytes>=TARGET_ASSET_MAX_BYTES};
+ return {tier,ramGB,threads,mobile,memoryWorkingSetBytes,assetCacheBytes,maxSingleModelBytes,maxPixelRatio,chunkSize,antialias,textureMaxSize:ramGB<=2?512:ramGB<=6?1024:ramGB<=8?2048:4096,targetAssetMaxBytes:TARGET_ASSET_MAX_BYTES,storageAvailable,storageReserve,localAssetBudgetBytes,canStore12GB:localAssetBudgetBytes>=TARGET_ASSET_MAX_BYTES};
 }
