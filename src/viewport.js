@@ -35,6 +35,24 @@ export class EngineViewport {
   if(!this.contextRecoveryBound){this.canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.contextLost=true;this.setActive(false);console.warn('[Creator] WebGL context lost; waiting for browser restoration.');});this.canvas.addEventListener('webglcontextrestored',()=>{if(!this.contextLost)return;this.contextLost=false;this.releaseGraphicsContext();this.start().catch(error=>{console.error('[Creator] WebGL recovery failed',error);const label=document.querySelector('#engineStatus');if(label)label.textContent='GRAPHICS RECOVERY FAILED';});});this.contextRecoveryBound=true;}
   this.sync();return device.type;
 }
+ createMasonryTexture(){
+  if(this.masonryTexture)return this.masonryTexture;
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#4d4b43';ctx.fillRect(0,0,512,512);
+  let seed=9137;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  const rows=10,cols=6,cellH=512/rows,cellW=512/cols;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+   const ox=x*cellW+(y%2? -cellW*.5:0),oy=y*cellH;
+   const inset=3+rand()*4,shade=55+Math.floor(rand()*40);
+   ctx.fillStyle='rgb('+shade+','+(shade+2)+','+(shade+5)+')';
+   ctx.beginPath();ctx.roundRect(ox+inset,oy+inset,cellW-inset*2,cellH-inset*2,5+rand()*5);ctx.fill();
+   ctx.strokeStyle='rgba(12,13,12,.5)';ctx.lineWidth=3;ctx.stroke();
+   for(let n=0;n<70;n++){const px=ox+inset+rand()*(cellW-inset*2),py=oy+inset+rand()*(cellH-inset*2);ctx.fillStyle=rand()>.5?'rgba(220,211,190,.10)':'rgba(0,0,0,.13)';ctx.fillRect(px,py,1+rand()*4,1+rand()*3);}
+  }
+  const texture=new pc.Texture(this.app.graphicsDevice,{width:512,height:512,format:pc.PIXELFORMAT_R8_G8_B8_A8,mipmaps:true});
+  texture.setSource(canvas);texture.addressU=pc.ADDRESS_REPEAT;texture.addressV=pc.ADDRESS_REPEAT;
+  this.masonryTexture=texture;return texture;
+ }
  makeNode(data){
   let node;
   if(data.kind==='terrain')node=this.worldBuilderTools.createTerrainNode(data);
@@ -44,7 +62,7 @@ export class EngineViewport {
     if(data.kind==='group'||data.kind==='model'){}
     else if(data.kind==='light')node.addComponent('light',{type:'omni',color:new pc.Color(1,.84,.62),intensity:2,range:12});
     else if(data.kind==='camera'){node.addComponent('camera',{fov:60,nearClip:.1,farClip:1000});node.camera.enabled=false;}
-    else{const material=new pc.StandardMaterial();material.diffuse.fromString(data.color);material.diffuseTint=true;material.glossiness=1-(data.materialData?.roughness??.72);material.metalness=data.materialData?.metallic??0;material.emissive=new pc.Color().fromString(data.color).mulScalar(data.materialData?.emission??0);material.update();node.addComponent('render',{type:data.kind,material});}
+    else{const material=new pc.StandardMaterial();material.diffuse.fromString(data.color);material.diffuseTint=true;material.glossiness=1-(data.materialData?.roughness??.72);material.metalness=data.materialData?.metallic??0;material.emissive=new pc.Color().fromString(data.color).mulScalar(data.materialData?.emission??0);if(data.materialData?.surfaceType==='masonry'){material.diffuseMap=this.createMasonryTexture();material.diffuseMapTiling=new pc.Vec2(1.8,1.8);material.bumpiness=.22;}material.update();node.addComponent('render',{type:data.kind,material});}
   }
   this.app.root.addChild(node);this.nodes.set(data.id,node);
   if(data.kind==='model'&&(data.modelData||data.modelAssetId))this.loadModel(data,node);
