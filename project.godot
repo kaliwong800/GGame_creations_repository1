@@ -2,7 +2,7 @@
 config_version=5
 
 [application]
-config/name="gore_island"
+config/name="Apotheosis of the Phlegethon"
 run/main_scene="res://scenes/world.tscn"
 
 [display]
