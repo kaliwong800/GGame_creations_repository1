@@ -17,6 +17,7 @@ export class MapRenderer{
   this.ctx=canvas.getContext('2d');this.viewport.setMapZoom(this.zoom);
   this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));const aspect=r.width/Math.max(1,r.height),fit=clamp(1900/Math.max(.42,aspect),1800,4200);if(!this.hasInitialFit){this.zoom=this.zoomTarget=fit;this.hasInitialFit=true;}this.viewport.setMapZoom(this.zoom);this.clampMapCenter();this.draw();};
   this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
+  this.minimapTimer=setInterval(()=>this.drawMiniMap(),250);
   this.activePointers=new Map();this.pinch=null;this.suppressTap=false;
   canvas.addEventListener('pointerdown',e=>this.down(e));canvas.addEventListener('pointermove',e=>this.move(e));canvas.addEventListener('pointerup',e=>this.up(e));canvas.addEventListener('pointercancel',e=>this.up(e));
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.setZoomTarget(this.zoomTarget*Math.exp(e.deltaY*.001));},{passive:false});
@@ -306,5 +307,5 @@ export class MapRenderer{
   ctx.fillStyle='#eafff1';ctx.font='900 12px sans-serif';ctx.textAlign='center';ctx.fillText('N',w/2,13);ctx.beginPath();ctx.moveTo(w/2,17);ctx.lineTo(w/2,23);ctx.strokeStyle='#d6ffe8';ctx.lineWidth=1.5;ctx.stroke();
  }
 
- dispose(){cancelAnimationFrame(this.frame);this.observer?.disconnect();this.unsubscribe?.();window.removeEventListener('scene:mutated',this.onMutated);}
+ dispose(){cancelAnimationFrame(this.frame);clearInterval(this.minimapTimer);this.observer?.disconnect();this.unsubscribe?.();window.removeEventListener('scene:mutated',this.onMutated);}
 }
