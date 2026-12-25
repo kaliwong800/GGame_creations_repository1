@@ -1264,7 +1264,8 @@ func apply_creator_scene() -> void:
 					"cone": shape_node.shape = CylinderShape3D.new()
 					"plane": shape_node.shape = BoxShape3D.new()
 				if kind == "plane":
-					shape_node.shape.size = Vector3(1.0, 0.1, 1.0)
+					# PlaneMesh defaults to 2×2; keep the physics footprint identical.
+					shape_node.shape.size = Vector3(2.0, 0.1, 2.0)
 				node.add_child(shape_node)
 			if node is CollisionObject3D:
 				node.collision_layer = int(physics.get("layer", 1))
