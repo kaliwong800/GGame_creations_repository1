@@ -1,4 +1,6 @@
-# gore_island — Canonical Project State
+# Apotheosis of the Phlegethon — Canonical Project State
+
+Repository lineage: `gore_island` / Build #26.
 
 ## Immutable starting point
 - **Canonical save point:** Build #26.
