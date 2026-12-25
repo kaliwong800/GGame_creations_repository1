@@ -128,11 +128,13 @@ try {
     extension.loseContext();
     await lost;
     if (!gl.isContextLost()) throw new Error('WebGL context did not enter the lost state');
-    return { lost: true };
-  });
-  await page.evaluate(() => {
-    const canvas = window.__apotheosisCapture.viewport.canvas;
-    canvas.getContext('webgl2').getExtension('WEBGL_lose_context').restoreContext();
+    const restored = new Promise((resolve, reject) => {
+      canvas.addEventListener('webglcontextrestored', resolve, { once: true });
+      setTimeout(() => reject(new Error('WebGL context-restored event did not fire')), 5000);
+    });
+    extension.restoreContext();
+    await restored;
+    return { lost: true, restored: true };
   });
   await page.waitForFunction(() => {
     const viewport = window.__apotheosisCapture?.viewport;
