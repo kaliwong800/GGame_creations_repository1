@@ -18,7 +18,11 @@ test('Creator teardown detects device context loss before GPU disposal', async (
   const gpuDispose = method.indexOf('this.worldBuilderTools?.dispose()');
   assert.ok(guard >= 0 && gpuDispose > guard, 'GPU resources must only be disposed in the healthy-context branch');
   assert.match(method, /app\?\.stop\?\.\(\)/);
-  assert.match(method, /if\(!contextLost\)\{[\s\S]*material\.destroy/);
+  assert.match(method, /worldBuilderTools\?\.dispose\(\{releaseGpuResources:false\}\)/);
+  assert.match(method, /performanceOptimizer\?\.dispose\(\{releaseGpuResources:false\}\)/);
+  assert.doesNotMatch(method, /materialCache\.values\(\)[\s\S]*?\.destroy/);
+  assert.match(method, /_graphicsReleaseInProgress/);
+  assert.match(method, /_graphicsReleased/);
 });
 
 function counter() {
