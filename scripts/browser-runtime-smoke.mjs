@@ -77,7 +77,7 @@ async function inspectCanvas(page, base64) {
 try {
   await new Promise(resolve => server.listen(4173, '127.0.0.1', resolve));
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  page.on('pageerror', error => errors.push('page: ' + error.message));
+  page.on('pageerror', error => errors.push('page: ' + error.message + '\n' + (error.stack || 'stack unavailable')));
   page.on('console', message => {
     if (message.type() === 'error') errors.push('console: ' + message.text());
   });
