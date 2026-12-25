@@ -21,6 +21,7 @@ var _creator_asset_loaded_bytes := 0
 var _creator_asset_memory_budget_bytes := 512 * 1024 * 1024
 var _creator_scene_request_done := false
 var _creator_scene_request_result: Array = []
+var _render_probe: MeshInstance3D
 var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
 
@@ -76,20 +77,20 @@ func _ready() -> void:
 		player.camera_pivot.rotation.x = deg_to_rad(-12.0)
 		# Temporary browser render probe: a camera-attached unshaded marker proves whether
 		# the active Godot viewport is actually drawing, independent of world generation.
-		var render_probe := MeshInstance3D.new()
-		render_probe.name = "GodotBrowserRenderProbe"
+		var _render_probe := MeshInstance3D.new()
+		_render_probe.name = "GodotBrowserRenderProbe"
 		var probe_mesh := BoxMesh.new()
 		probe_mesh.size = Vector3(3.0, 3.0, 0.25)
-		render_probe.mesh = probe_mesh
+		_render_probe.mesh = probe_mesh
 		var probe_material := StandardMaterial3D.new()
 		probe_material.albedo_color = Color(1.0, 0.0, 0.8, 1.0)
 		probe_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		probe_material.no_depth_test = true
 		probe_material.disable_receive_shadows = true
-		render_probe.layers = 1
-		render_probe.material_override = probe_material
-		render_probe.position = Vector3(0.0, 0.0, -6.0)
-		player.camera.add_child(render_probe)
+		_render_probe.layers = 1
+		_render_probe.material_override = probe_material
+		_render_probe.position = Vector3(0.0, 0.0, -6.0)
+		player.camera.add_child(_render_probe)
 		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera, " cull_mask=", player.camera.cull_mask, " camera_position=", player.camera.global_position)
 	# A lightweight visible fallback is available even while procedural geometry builds.
 	_create_startup_ground(player.global_position)
@@ -147,6 +148,11 @@ func _ready() -> void:
 func _on_first_frame_post_draw() -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true';", true)
+	# The probe is diagnostic only. Remove it after the first completed draw so it
+	# cannot obstruct the player's view once the authored world is ready.
+	if is_instance_valid(_render_probe):
+		_render_probe.queue_free()
+		_render_probe = null
 	print("[GodotRuntime] FIRST_FRAME_DRAWN")
 
 
