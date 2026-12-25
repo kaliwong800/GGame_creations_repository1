@@ -1259,13 +1259,37 @@ func _creator_get_standard_material(base_color: Color, roughness: float, metalli
 	return material
 
 
+func _creator_show_scene_sync_error(message: String) -> void:
+	var layer := get_node_or_null("CreatorSceneSyncDiagnostics") as CanvasLayer
+	if layer == null:
+		layer = CanvasLayer.new()
+		layer.name = "CreatorSceneSyncDiagnostics"
+		add_child(layer)
+	var label := layer.get_node_or_null("Message") as Label
+	if label == null:
+		label = Label.new()
+		label.name = "Message"
+		label.position = Vector2(16.0, 16.0)
+		label.size = Vector2(720.0, 96.0)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.68))
+		label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
+		label.add_theme_constant_override("shadow_offset_x", 2)
+		label.add_theme_constant_override("shadow_offset_y", 2)
+		label.add_theme_font_size_override("font_size", 16)
+		layer.add_child(label)
+	label.text = "CREATOR SCENE SYNC ERROR\n" + message
+	push_warning("Creator scene sync failed: %s" % message)
+
+
 # Apply supported Creator Studio objects to the playable Godot world.
 # The browser editor and Godot runtime share this small, same-origin scene payload.
 func apply_creator_scene() -> void:
 	if not OS.has_feature("web"):
 		return
 	var scene_url = JavaScriptBridge.eval("new URL(location.pathname.slice(0, location.pathname.indexOf('/game/')) + '/__gore_scene', location.origin).href", true)
-	if typeof(scene_url) != TYPE_STRING:
+	if typeof(scene_url) != TYPE_STRING or str(scene_url).is_empty():
+		_creator_show_scene_sync_error("The runtime could not resolve the Creator scene endpoint.")
 		return
 	var request := HTTPRequest.new()
 	request.timeout = 45.0
@@ -1273,22 +1297,29 @@ func apply_creator_scene() -> void:
 	var request_error := request.request(scene_url)
 	if request_error != OK:
 		request.queue_free()
-		push_warning("Creator scene request could not start: %s" % error_string(request_error))
+		_creator_show_scene_sync_error("Scene request could not start: %s" % error_string(request_error))
 		return
 	var result = await request.request_completed
 	request.queue_free()
 	if result.size() < 4 or int(result[1]) != 200:
-		push_warning("Creator scene could not be loaded from local asset storage.")
+		var response_code := int(result[1]) if result.size() > 1 else -1
+		_creator_show_scene_sync_error("Scene storage returned HTTP %d. Reopen First-Person after Creator sync completes." % response_code)
 		return
 	var raw: String = result[3].get_string_from_utf8()
 	if raw.is_empty():
+		_creator_show_scene_sync_error("The saved Creator scene is empty.")
 		return
 	var payload = JSON.parse_string(raw)
 	if typeof(payload) != TYPE_DICTIONARY or payload.get("format") != "GoreIslandCreatorScene" or int(payload.get("version", 0)) != 1:
+		_creator_show_scene_sync_error("The saved Creator scene has an unsupported or invalid format.")
 		return
 	var entities = payload.get("entities", [])
 	if typeof(entities) != TYPE_ARRAY:
+		_creator_show_scene_sync_error("The saved Creator scene does not contain an entity array.")
 		return
+	var old_diagnostics := get_node_or_null("CreatorSceneSyncDiagnostics")
+	if old_diagnostics:
+		old_diagnostics.queue_free()
 	var synced_root := Node3D.new()
 	synced_root.name = "CreatorStudioObjects"
 	# Counter-scale this child so editor coordinates remain 1:1 under the 3x world root.
