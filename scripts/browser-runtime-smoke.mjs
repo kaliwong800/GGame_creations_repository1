@@ -85,11 +85,25 @@ try {
     if (request.url().includes('/game/')) errors.push('request: ' + request.url() + ' · ' + request.failure()?.errorText);
   });
 
-  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle', timeout: 60000 });
+  await page.goto('http://127.0.0.1:4173/?capture=1', { waitUntil: 'networkidle', timeout: 60000 });
   await page.locator('[data-view="creator"]').click();
   await page.locator('#viewport').waitFor({ state: 'visible' });
   if (!(await page.locator('#addTerrain').isVisible())) throw new Error('Creator building tools are not visible');
   await page.waitForFunction(() => /ROYAL CASTLE SCENE LOADED|ROYAL CASTLE OPENING SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT/.test(document.querySelector('#saveState')?.textContent || ''), null, { timeout: 60000 });
+
+  await page.evaluate(() => {
+    const viewport = window.__apotheosisCapture?.viewport;
+    if (!viewport) throw new Error('Creator capture hook did not initialize');
+    viewport.yaw = 0;
+    viewport.pitch = -82;
+    viewport.distance = 1200;
+    viewport.target.set(0, 0, 0);
+    viewport.camera.camera.farClip = 3000;
+    viewport.updateCamera();
+  });
+  await delay(1800);
+  await page.locator('#viewport').screenshot({ path: path.join(debugDir, 'castle-overhead.png'), timeout: 60000 });
+  console.log('CASTLE OVERHEAD SCREENSHOT CAPTURED');
 
   const assetStreamProbe = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
