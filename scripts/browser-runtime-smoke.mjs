@@ -328,7 +328,7 @@ try {
     });
 
     const bareFramePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html"></iframe></body></html>');
+    await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await delay(12000);
     const bareFrame = bareFramePage.locator('#bareGodot');
     const bareBounds = await bareFrame.boundingBox();
