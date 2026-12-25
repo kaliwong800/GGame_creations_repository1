@@ -60,6 +60,9 @@ async function ensureCreatorRenderer(view){
  await engineRestorePromise;
  if(activeView===view)viewportManager?.show(view);
 }
+function notifyGodotResize(frame){
+ try{const child=frame?.contentWindow;if(!child)return;const send=()=>{try{child.dispatchEvent(new child.Event('resize'));child.focus();}catch(error){console.warn('[FirstPerson] resize dispatch failed',error);}};requestAnimationFrame(()=>requestAnimationFrame(send));}catch(error){console.warn('[FirstPerson] resize notification failed',error);}
+}
 async function startGodotRuntime(frame){
  if('serviceWorker'in navigator){try{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await Promise.race([new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,3500))]);}catch(error){console.warn('[FirstPerson] service worker readiness check failed',error);}}
  return new Promise((resolve,reject)=>{
@@ -84,7 +87,7 @@ async function startGodotRuntime(frame){
     const url=new URL(runtimePath,document.baseURI);
     url.searchParams.set('build',publishedBuildCommit||'latest');
     url.searchParams.set('attempt',String(attempt));
-    runtimeWatchdog=setTimeout(()=>retry('startup timeout'),30000);
+    runtimeWatchdog=setTimeout(()=>retry('startup timeout'),45000);
     frame.src=url.href;
    }else fail(reason);
   };
@@ -99,6 +102,7 @@ async function startGodotRuntime(frame){
     if(sized&&contextReady){
      settled=true;cleanup();frame.dataset.runtimeState='ready';frame.dataset.loaded='true';
      if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · CANVAS INITIALIZED';
+     notifyGodotResize(frame);
      status('FIRST-PERSON RUNTIME INITIALIZED');resolve();return;
     }
    }catch(error){console.warn('[FirstPerson] runtime probe failed',error);}
@@ -108,7 +112,7 @@ async function startGodotRuntime(frame){
    if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · INITIALIZING';
    try{
     const child=frame.contentWindow;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(child){child.dispatchEvent(new child.Event('resize'));child.focus();}}));
+    notifyGodotResize(frame);
    }catch(error){console.warn('[FirstPerson] iframe activation failed',error);}
    runtimePoll=setTimeout(inspect,500);
   };
@@ -132,9 +136,10 @@ async function switchView(view){
  const frame=$('#playableIslandFrame');
  if(view==='inspect'){
   mapRenderer?.setActive(false);
-  await syncToGame(true);
+  const synced=await syncToGame(true);
+  if(!synced){status('FIRST-PERSON BLOCKED · CREATOR SCENE SYNC IS INCOMPLETE','error');return;}
   viewport.setActive(false);
-  if(viewport.app)viewport.releaseGraphicsContext();
+  if(viewport.app){viewport.releaseGraphicsContext();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
   const host=$('#inspectGameHost');
   if(host&&frame.parentElement!==host)host.append(frame);
   try{
@@ -142,7 +147,7 @@ async function switchView(view){
    if(activeView!==view)return;
    await new Promise(resolve=>setTimeout(resolve,120));
    if(previousView!=='inspect'||!frame.hasAttribute('src'))await startGodotRuntime(frame);
-   else{frame.contentWindow?.dispatchEvent(new Event('resize'));status('FIRST-PERSON RUNTIME RESUMED');}
+   else{notifyGodotResize(frame);status('FIRST-PERSON RUNTIME RESUMED');}
   }catch(error){
    console.error('[FirstPerson] activation failed',error);
    if(frame.dataset.runtimeState!=='failed'){
