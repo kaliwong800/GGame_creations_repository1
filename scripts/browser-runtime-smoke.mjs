@@ -243,6 +243,12 @@ try {
     const gl = gameCanvas?.getContext('webgl2');
     return !!gameCanvas && gameCanvas.width >= 2 && gameCanvas.height >= 2 && !!gl && !gl.isContextLost();
   }, null, { timeout: 60000 });
+  // Do not confuse the early fallback frame with a playable world. Wait until Godot
+  // has generated every authored biome, hydrated Creator data and enabled the player.
+  await page.waitForFunction(() => {
+    const iframe = document.querySelector('#playableIslandFrame');
+    return iframe?.contentDocument?.documentElement?.dataset?.godotWorldReady === 'true';
+  }, null, { timeout: 120000 });
 
   // A WebGL context only proves that the browser allocated graphics resources.
   // Keep sampling the composited canvas until the game scene itself is visibly rendered.
@@ -273,6 +279,8 @@ try {
         crossOriginIsolated: iframe?.contentWindow?.crossOriginIsolated ?? null,
         parentSecureContext: window.isSecureContext,
         frameState: iframe?.dataset.runtimeState || 'unknown',
+        godotSceneReady: iframe?.contentDocument?.documentElement?.dataset?.godotSceneReady === 'true',
+        godotWorldReady: iframe?.contentDocument?.documentElement?.dataset?.godotWorldReady === 'true',
         canvas: gameCanvas ? [gameCanvas.width, gameCanvas.height] : null,
         css: gameCanvas ? [gameCanvas.getBoundingClientRect().width, gameCanvas.getBoundingClientRect().height] : null,
         contextLost: gl?.isContextLost?.() ?? null,
