@@ -1649,8 +1649,20 @@ func _creator_unload_streamed_glb(record: Dictionary) -> void:
 	record["state"] = "idle"
 
 
+func _creator_is_safe_asset_id(asset_id: String) -> bool:
+	if asset_id.is_empty() or asset_id.length() > 128:
+		return false
+	for index in range(asset_id.length()):
+		var code := asset_id.unicode_at(index)
+		if not ((code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code == 45 or code == 95):
+			return false
+	return true
+
+
 func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> int:
-	if asset_id.is_empty() or asset_id.contains("/") or asset_id.contains("\\") or not is_instance_valid(anchored):
+	# Asset IDs are interpolated into a JavaScript URL expression below. Accept only
+	# the same URL-safe alphabet used by the IndexedDB service-worker route.
+	if not _creator_is_safe_asset_id(asset_id) or not is_instance_valid(anchored):
 		return 0
 	var asset_url = JavaScriptBridge.eval("new URL(location.pathname.slice(0, location.pathname.indexOf('/game/')) + '/__gore_asset/" + asset_id + "', location.origin).href", true)
 	if typeof(asset_url) != TYPE_STRING:
