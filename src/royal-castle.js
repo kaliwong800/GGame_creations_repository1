@@ -29,7 +29,7 @@ function ringWall(label,radius,height,thickness,segments=64){
   masonry(label+' · circular gatehouse','cylinder',[x,height*.53,z],[thickness*2.25,height*1.12,thickness*2.25],PALETTE.pale);
   add(label+' · gate recess','box',[x,height*.35,z],[thickness*.75,height*.68,thickness*2.3],PALETTE.dark,[0,yaw,0]);
   add(label+' · timber portcullis','box',[x,height*.34,z],[thickness*.55,height*.58,thickness*2.34],PALETTE.wood,[0,yaw,0]);
-  for(let side of [-1,1])masonry(label+' · gate flanking column',[x+Math.cos(a+Math.PI/2)*thickness*1.2,height*.48,z+Math.sin(a+Math.PI/2)*thickness*1.2],[thickness*.38,height*.95,thickness*.38],PALETTE.pale);
+  for(let side of [-1,1])masonry(label+' · gate flanking column','cylinder',[x+Math.cos(a+Math.PI/2)*thickness*1.2,height*.48,z+Math.sin(a+Math.PI/2)*thickness*1.2],[thickness*.38,height*.95,thickness*.38],PALETTE.pale);
  }
 }
 function roundedDistrict(label,radius,count){
@@ -75,7 +75,7 @@ export function buildRoyalCastleScene(){
  add('Great hall · ribbed dome','sphere',[0,52,-72],[58,17,58],PALETTE.roof);
  masonry('Chapel · round sanctuary','cylinder',[-68,22,0],[30,26,30],PALETTE.pale);
  add('Chapel · bell cupola','sphere',[-68,40,0],[20,12,20],PALETTE.roof);
- masonry('Treasury · round tower',[68,19,0],[34,22,34],PALETTE.dark);
+ masonry('Treasury · round tower','cylinder',[68,19,0],[34,22,34],PALETTE.dark);
  add('Royal residence · oval hall','capsule',[0,20,66],[62,22,30],PALETTE.pale);
  add('Royal garden · fountain basin','cylinder',[0,3,38],[16,2,16],PALETTE.water);
  masonry('Royal garden · fountain column','cylinder',[0,7,38],[3,7,3],PALETTE.pale);
