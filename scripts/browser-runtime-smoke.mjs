@@ -85,7 +85,7 @@ try {
     if (request.url().includes('/game/')) errors.push('request: ' + request.url() + ' · ' + request.failure()?.errorText);
   });
 
-  const appUrl = 'http://127.0.0.1:4173/?capture=1';
+  const appUrl = 'http://localhost:4173/?capture=1';
   await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.locator('[data-view="creator"]').click();
   await page.locator('#viewport').waitFor({ state: 'visible' });
@@ -267,6 +267,9 @@ try {
       const gameCanvas = iframe?.contentDocument?.querySelector('canvas');
       const gl = gameCanvas?.getContext('webgl2') || gameCanvas?.getContext('webgl');
       return {
+        secureContext: iframe?.contentWindow?.isSecureContext ?? null,
+        crossOriginIsolated: iframe?.contentWindow?.crossOriginIsolated ?? null,
+        parentSecureContext: window.isSecureContext,
         frameState: iframe?.dataset.runtimeState || 'unknown',
         canvas: gameCanvas ? [gameCanvas.width, gameCanvas.height] : null,
         css: gameCanvas ? [gameCanvas.getBoundingClientRect().width, gameCanvas.getBoundingClientRect().height] : null,
@@ -283,14 +286,28 @@ try {
     console.error('EMBEDDED GODOT PIXEL DIAGNOSTIC', JSON.stringify(embeddedFailure));
 
     // Run the decisive standalone-export-in-iframe comparison before optional probes.
-    const standaloneUrl = 'http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html';
+    const standaloneUrl = 'http://localhost:4173/game/builds/' + expectedBuild + '/index.html';
     await lifecyclePage.close().catch(() => {});
     await page.close().catch(() => {});
     const bareFramePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     let barePixels = null;
     let bareDiagnostic = null;
     try {
-      await bareFramePage.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#081b17"><iframe id="bareGodot" title="Bare Godot comparison" allow="autoplay; fullscreen; gamepad; pointer-lock" style="position:fixed;inset:0;width:100vw;height:100vh;border:0;display:block" src="' + standaloneUrl + '"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 15000 });
+      // Godot Web requires a secure top-level browsing context. A setContent() page
+      // starts at about:blank, which makes its child iframe an insecure context even
+      // when the iframe URL points at loopback. Navigate the parent to localhost first.
+      await bareFramePage.goto('http://localhost:4173/?bare-host=1', { waitUntil: 'domcontentloaded', timeout: 15000 });
+      await bareFramePage.evaluate(url => {
+        document.documentElement.style.cssText = 'margin:0;width:100%;height:100%;overflow:hidden';
+        document.body.style.cssText = 'margin:0;width:100%;height:100%;overflow:hidden;background:#081b17';
+        const frame = document.createElement('iframe');
+        frame.id = 'bareGodot';
+        frame.title = 'Bare Godot comparison';
+        frame.allow = 'autoplay; fullscreen; gamepad; pointer-lock';
+        frame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;display:block';
+        frame.src = url;
+        document.body.append(frame);
+      }, standaloneUrl);
       const bareFrame = bareFramePage.locator('#bareGodot');
       await bareFrame.waitFor({ state: 'visible', timeout: 15000 });
       await bareFrame.contentFrame().locator('canvas').waitFor({ state: 'visible', timeout: 60000 });
