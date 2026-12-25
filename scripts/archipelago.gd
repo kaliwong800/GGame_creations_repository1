@@ -41,27 +41,31 @@ func _apply_phone_performance_profile() -> void:
 
 func _ready() -> void:
 	_apply_phone_performance_profile()
-	# Scale the complete world as one spatial system while keeping the player at human scale.
+	# Install the player and its active camera BEFORE generating the world. The previous
+	# order built thousands of procedural nodes before a camera existed, so slow phones
+	# could display a black WebGL canvas for the entire generation/hydration window.
 	world_root = Node3D.new()
 	world_root.name = "ExpandedIslandWorld"
 	world_root.scale = Vector3.ONE * WORLD_SCALE
 	add_child(world_root)
-	environment_setup()
-	archipelago()
-	city(Vector3.ZERO, 7, 11.5, 82.0, 84127)
-	farm_town()
-	future_city()
-	crash_marsh()
-	# Create the camera immediately so the WebGL canvas never waits on IndexedDB/HTTP
-	# scene hydration to get its first rendered frame. Freeze movement until collisions load.
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
 	player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
 	add_child(player)
 	player.set_physics_process(false)
-	# Hydrate Creator architecture before enabling movement so imported floors and terrain
-	# cannot be missed by the first physics frames.
+	if player.camera:
+		player.camera.current = true
+		player.camera.make_current()
+	# A lightweight visible fallback is available even while procedural geometry builds.
+	_create_startup_ground(player.global_position)
+	environment_setup()
+	archipelago()
+	city(Vector3.ZERO, 7, 11.5, 82.0, 84127)
+	farm_town()
+	future_city()
+	crash_marsh()
+	# Creator scene hydration must not delay first frame; camera is already active.
 	await apply_creator_scene()
 	var selected_spawn = _creator_read_player_spawn()
 	if selected_spawn is Vector3:
@@ -69,8 +73,28 @@ func _ready() -> void:
 	player.set_physics_process(true)
 	call_deferred("_settle_player_spawn", player)
 	call_deferred("_creator_start_asset_streaming", player)
-	# Blueprint waits must never hold the player/camera startup path.
 	await apply_creator_blueprints()
+
+
+func _create_startup_ground(spawn: Vector3) -> void:
+	var ground := StaticBody3D.new()
+	ground.name = "FirstPersonStartupGround"
+	ground.position = Vector3(spawn.x, 0.0, spawn.z)
+	var mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(48.0, 48.0)
+	mesh.mesh = plane
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.19, 0.28, 0.15)
+	material.roughness = 1.0
+	mesh.material_override = material
+	ground.add_child(mesh)
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(48.0, 0.2, 48.0)
+	collider.shape = shape
+	ground.add_child(collider)
+	add_child(ground)
 
 func _settle_player_spawn(player: CharacterBody3D) -> void:
 	await get_tree().physics_frame
