@@ -56,6 +56,15 @@ test('Godot browser readiness distinguishes first frame from completed world',()
   assert.match(browserSmoke,/dataset\?\.godotWorldReady === 'true'/);
 });
 
+test('Godot Creator scene HTTP handoff has a hard timeout and cannot block world readiness',()=>{
+  assert.match(worldSource,/_creator_scene_request_done/);
+  assert.match(worldSource,/Time\.get_ticks_msec\(\) \+ 10000/);
+  assert.match(worldSource,/await get_tree\(\)\.process_frame/);
+  assert.match(worldSource,/request\.cancel_request\(\)/);
+  assert.match(worldSource,/continuing with the generated starter world/);
+  assert.match(worldSource,/func _on_creator_scene_request_completed/);
+});
+
 test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
   assert.match(map,/this\.activePointers=new Map\(\)/);
   assert.match(map,/this\.pinch\.zoom\*this\.pinch\.distance\/distance/);
