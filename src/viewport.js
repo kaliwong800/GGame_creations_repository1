@@ -3,7 +3,7 @@ import { WorldBuilderTools } from './world-builder-tools.js';
 import { PerformanceOptimizer } from './performance-optimizer.js';
 import { getDeviceProfile } from './device-profile.js';
 export class EngineViewport {
- constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
+ constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.materialCache=new Map();this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
   const profile=getDeviceProfile({coarsePointer:mobile,mobile});
@@ -35,6 +35,17 @@ export class EngineViewport {
   if(!this.contextRecoveryBound){this.canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.contextLost=true;this.setActive(false);console.warn('[Creator] WebGL context lost; waiting for browser restoration.');});this.canvas.addEventListener('webglcontextrestored',()=>{if(!this.contextLost)return;this.contextLost=false;this.releaseGraphicsContext();this.start().catch(error=>{console.error('[Creator] WebGL recovery failed',error);const label=document.querySelector('#engineStatus');if(label)label.textContent='GRAPHICS RECOVERY FAILED';});});this.contextRecoveryBound=true;}
   this.sync();return device.type;
 }
+ getSharedMaterial(data){
+  const surface=data.materialData||{},color=data.color||'#91ad82';
+  const key=[color,surface.roughness??.72,surface.metallic??0,surface.emission??0,surface.surfaceType||'stone',data.kind].join('|');
+  let material=this.materialCache.get(key);
+  if(material)return material;
+  material=new pc.StandardMaterial();material.diffuse.fromString(color);material.diffuseTint=true;
+  material.glossiness=1-(surface.roughness??.72);material.metalness=surface.metallic??0;
+  material.emissive=new pc.Color().fromString(color).mulScalar(surface.emission??0);
+  if(surface.surfaceType==='masonry'){material.diffuseMap=this.createMasonryTexture();material.diffuseMapTiling=new pc.Vec2(1.8,1.8);material.bumpiness=.22;}
+  material.update();this.materialCache.set(key,material);return material;
+ }
  createMasonryTexture(){
   if(this.masonryTexture)return this.masonryTexture;
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
@@ -62,7 +73,7 @@ export class EngineViewport {
     if(data.kind==='group'||data.kind==='model'){}
     else if(data.kind==='light')node.addComponent('light',{type:'omni',color:new pc.Color(1,.84,.62),intensity:2,range:12});
     else if(data.kind==='camera'){node.addComponent('camera',{fov:60,nearClip:.1,farClip:1000});node.camera.enabled=false;}
-    else{const material=new pc.StandardMaterial();material.diffuse.fromString(data.color);material.diffuseTint=true;material.glossiness=1-(data.materialData?.roughness??.72);material.metalness=data.materialData?.metallic??0;material.emissive=new pc.Color().fromString(data.color).mulScalar(data.materialData?.emission??0);if(data.materialData?.surfaceType==='masonry'){material.diffuseMap=this.createMasonryTexture();material.diffuseMapTiling=new pc.Vec2(1.8,1.8);material.bumpiness=.22;}material.update();node.addComponent('render',{type:data.kind,material});}
+    else{const material=this.getSharedMaterial(data);node.addComponent('render',{type:data.kind,material});}
   }
   this.app.root.addChild(node);this.nodes.set(data.id,node);
   if(data.kind==='model'&&(data.modelData||data.modelAssetId))this.loadModel(data,node);
@@ -107,7 +118,7 @@ export class EngineViewport {
    node.name=data.name;node.enabled=data.visible;
    if(node.parent!==(parent||this.app.root))node.reparent(parent||this.app.root);
    node.setLocalPosition(...data.position);node.setLocalEulerAngles(...data.rotation);node.setLocalScale(...data.scale);
-   if(node.render?.meshInstances?.length){const material=node.render.meshInstances[0].material;if(material?.diffuse){material.diffuse.fromString(data.color);material.glossiness=1-(data.materialData?.roughness??.72);material.metalness=data.materialData?.metallic??0;material.emissive=new pc.Color().fromString(data.color).mulScalar(data.materialData?.emission??0);material.update();}}
+   if(node.render?.meshInstances?.length){const material=this.getSharedMaterial(data);for(const instance of node.render.meshInstances)if(instance.material!==material)instance.material=material;}
   }
   for(const data of this.model.entities){const node=this.nodes.get(data.id);if(node)this.worldBuilderTools?.syncEntity(data,node);}
   this.performanceOptimizer?.sync();
