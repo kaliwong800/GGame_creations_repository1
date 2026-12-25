@@ -32,7 +32,7 @@ export class EngineViewport {
   if(!this.modelSyncBound){this.model.subscribe(()=>this.sync());this.modelSyncBound=true;}
   if(!this.cameraBound){this.bindCamera();this.cameraBound=true;}
   if(!this.lifecycleBound){addEventListener('resize',()=>this.resize());addEventListener('pagehide',()=>this.destroy(),{once:true});this.lifecycleBound=true;}
-  if(!this.contextRecoveryBound){this.canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.contextLost=true;this.setActive(false);console.warn('[Creator] WebGL context lost; waiting for browser restoration.');});this.canvas.addEventListener('webglcontextrestored',()=>{if(!this.contextLost)return;this.contextLost=false;this.releaseGraphicsContext();this.start().catch(error=>{console.error('[Creator] WebGL recovery failed',error);const label=document.querySelector('#engineStatus');if(label)label.textContent='GRAPHICS RECOVERY FAILED';});});this.contextRecoveryBound=true;}
+  if(!this.contextRecoveryBound){this.canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.contextLost=true;this.setActive(false);console.warn('[Creator] WebGL context lost; waiting for browser restoration.');});this.canvas.addEventListener('webglcontextrestored',()=>{if(!this.contextLost)return;this.releaseGraphicsContext();this.contextLost=false;this.start().catch(error=>{console.error('[Creator] WebGL recovery failed',error);const label=document.querySelector('#engineStatus');if(label)label.textContent='GRAPHICS RECOVERY FAILED';});});this.contextRecoveryBound=true;}
   await this.sync();return device.type;
 }
  getSharedMaterial(data){
