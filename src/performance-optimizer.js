@@ -1,9 +1,9 @@
 import * as pc from 'playcanvas';
 
 export class PerformanceOptimizer {
-  constructor(viewport,{chunkSize=64,maxPixelRatio=1.5,lodDistances=[70,180],stats=true}={}) {
+  constructor(viewport,{chunkSize=64,batchSize=256,maxPixelRatio=1.5,lodDistances=[70,180],stats=true}={}) {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
-    this.chunkSize=chunkSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
+    this.chunkSize=chunkSize;this.batchSize=batchSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
     this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
     this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.visibleChunkCount=0;
     this.configureDevice();this.createStaticBatchGroup();
@@ -21,7 +21,7 @@ export class PerformanceOptimizer {
   }
   createStaticBatchGroup() {
     if(!this.app.batcher?.addGroup)return;
-    this.staticGroup=this.app.batcher.addGroup('World Builder Static Props',false,this.chunkSize);
+    this.staticGroup=this.app.batcher.addGroup('World Builder Static Props',false,this.batchSize);
   }
   getRenderComponents(node) { const result=[]; node.forEach(current=>{if(current.render)result.push(current.render);}); return result; }
   collectMeshInstances(node) { return this.getRenderComponents(node).flatMap(component=>component.meshInstances); }
