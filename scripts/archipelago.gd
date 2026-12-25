@@ -71,7 +71,6 @@ func _ready() -> void:
 		player.camera.make_current()
 		player.camera.cull_mask = 0xFFFFFFFF
 		player.camera.force_update_transform()
-		root_viewport.set_camera_3d(player.camera)
 		# Aim slightly down during the startup fallback so the first committed frame
 		# contains visible world geometry instead of an empty horizon.
 		player.camera_pivot.rotation.x = deg_to_rad(-12.0)
