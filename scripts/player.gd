@@ -41,6 +41,7 @@ var sprint_touch_id := -1
 var jump_touch_id := -1
 var last_look_pos := Vector2.ZERO
 var touch_hud: TouchHud
+var minimap_publish_elapsed := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -194,3 +195,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	touch_jump_requested = false
 	move_and_slide()
+	# Publish the live player position for the Creator-side first-person minimap.
+	minimap_publish_elapsed += delta
+	if OS.has_feature("web") and minimap_publish_elapsed >= 0.20:
+		minimap_publish_elapsed = 0.0
+		var storage := JavaScriptBridge.get_interface("localStorage")
+		if storage != null:
+			storage.setItem("gore_island_player_position_v1", JSON.stringify({"x": global_position.x, "y": global_position.y, "z": global_position.z}))
