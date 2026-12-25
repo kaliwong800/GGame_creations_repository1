@@ -63,13 +63,14 @@ func _ready() -> void:
 	# Hydrate Creator architecture before enabling movement so imported floors and terrain
 	# cannot be missed by the first physics frames.
 	await apply_creator_scene()
-	await apply_creator_blueprints()
 	var selected_spawn = _creator_read_player_spawn()
 	if selected_spawn is Vector3:
 		player.position = selected_spawn + Vector3(0, 1.7, 0)
 	player.set_physics_process(true)
 	call_deferred("_settle_player_spawn", player)
 	call_deferred("_creator_start_asset_streaming", player)
+	# Blueprint waits must never hold the player/camera startup path.
+	await apply_creator_blueprints()
 
 func _settle_player_spawn(player: CharacterBody3D) -> void:
 	await get_tree().physics_frame
