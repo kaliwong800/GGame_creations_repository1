@@ -181,7 +181,10 @@ try {
   });
   console.log('LARGE SCENE STORAGE PASS', JSON.stringify(largeSceneProbe));
 
-  await page.locator('[data-view="inspect"]').click();
+  // The navigation chrome is intentionally hidden for this visual runtime test.
+  // Dispatch the actual tab's click handler rather than asking Playwright to click a hidden control.
+  await page.locator('[data-view="inspect"]').evaluate(button => button.click());
+  await page.waitForFunction(() => document.querySelector('#playableIslandFrame')?.getAttribute('src')?.length > 0, null, { timeout: 60000 });
   const frame = page.frameLocator('#playableIslandFrame');
   const canvas = frame.locator('canvas');
   await canvas.waitFor({ state: 'visible', timeout: 60000 });
