@@ -207,9 +207,13 @@ try {
   while (Date.now() < deadline) {
     // Capture through the page compositor, not the WebGL canvas element itself.
     // Godot's WebGL context may not preserve its drawing buffer for element-level screenshots.
-    const bounds = await canvas.boundingBox();
-    if (!bounds || bounds.width < 2 || bounds.height < 2) throw new Error('Godot canvas has no composited bounds');
-    const screenshot = await page.screenshot({ clip: bounds, timeout: 60000 });
+    const iframeElement = page.locator('#playableIslandFrame');
+    const bounds = await iframeElement.boundingBox();
+    if (!bounds || bounds.width < 2 || bounds.height < 2) throw new Error('Godot iframe has no composited bounds');
+    // Capture the iframe element itself. A canvas bounding box from a nested FrameLocator
+    // can be translated incorrectly into the parent viewport and accidentally include the
+    // Creator HUD/minimap, producing a false positive while the game canvas is black.
+    const screenshot = await iframeElement.screenshot({ timeout: 60000 });
     fs.writeFileSync(path.join(debugDir, 'embedded-latest.png'), screenshot);
     pixels = await inspectCanvas(page, screenshot.toString('base64'));
     if (pixels.distinctScenePixels >= 8 && pixels.lumaRange >= 12 && pixels.coloredSamples >= 3) break;
@@ -248,10 +252,10 @@ try {
         opacity:getComputedStyle(frame).opacity, transform:getComputedStyle(frame).transform
       } : null };
     });
-    const cssProbeBounds = await canvas.boundingBox();
+    const cssProbeBounds = await page.locator('#playableIslandFrame').boundingBox();
     let cssProbePixels = null;
     if (cssProbeBounds && cssProbeBounds.width > 2 && cssProbeBounds.height > 2) {
-      const cssProbeShot = await page.screenshot({ clip: cssProbeBounds, timeout: 60000 });
+      const cssProbeShot = await page.locator('#playableIslandFrame').screenshot({ timeout: 60000 });
       fs.writeFileSync(path.join(debugDir, 'embedded-css-probe.png'), cssProbeShot);
       cssProbePixels = await inspectCanvas(page, cssProbeShot.toString('base64'));
     }
