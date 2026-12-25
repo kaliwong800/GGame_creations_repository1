@@ -327,12 +327,18 @@ try {
         renderer: gl?.getParameter(gl.RENDERER) || null, version: gl?.getParameter(gl.VERSION) || null };
     });
 
+    // Release the Creator and lifecycle WebGL contexts before the isolated iframe probe.
+    // Chromium/SwiftShader has a small concurrent-context budget in CI; retaining both pages
+    // can starve a third Godot context and make an unrelated navigation time out.
+    await lifecyclePage.close().catch(() => {});
+    await page.close().catch(() => {});
     const bareFramePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    // Establish a trustworthy localhost origin before setContent. A first-document about:blank
-    // page has an opaque origin, so Godot rejects it with "Secure Context" even when the child
-    // iframe itself points at localhost. setContent then inherits the established localhost origin.
-    await bareFramePage.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    const standaloneUrl = 'http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html';
+    // Navigate directly to the known-good Godot document to establish a trustworthy localhost
+    // origin, then replace its document with the iframe harness. Avoid requesting the Studio root:
+    // it boots another PlayCanvas/WebGL context and is not needed for this isolated test.
+    await bareFramePage.goto(standaloneUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="' + standaloneUrl + '"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await delay(12000);
     const bareFrame = bareFramePage.locator('#bareGodot');
     const bareBounds = await bareFrame.boundingBox();
