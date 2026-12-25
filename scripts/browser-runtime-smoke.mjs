@@ -367,10 +367,10 @@ try {
           contextLost:gl?.isContextLost?.()??null,drawingBuffer:gl?[gl.drawingBufferWidth,gl.drawingBufferHeight]:null,
           renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
       }).catch(error=>({error:error.message}));
-      // Screenshot the iframe's own document. A parent-page clip using iframe
-      // coordinates can capture the parent app instead of the child browsing context.
-      const bareShot = await bareFramePage.screenshot({
-        fullPage: true, timeout: 60000, animations: 'disabled', caret: 'hide'
+      // Capture the child browsing context itself; parent-page screenshots can
+      // include the Creator canvas and produce a false-positive visual pass.
+      const bareShot = await bareFrame.contentFrame().locator('body').screenshot({
+        timeout: 60000, animations: 'disabled', caret: 'hide'
       });
       fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
       barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
