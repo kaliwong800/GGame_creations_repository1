@@ -100,16 +100,29 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 	await get_tree().physics_frame
 	if not is_instance_valid(player):
 		return
-	var start := player.global_position + Vector3.UP * 180.0
-	var finish := player.global_position + Vector3.DOWN * 500.0
-	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	var spawn_was_valid := false
+	var query_start := player.global_position + Vector3.UP * 180.0
+	var query_end := player.global_position + Vector3.DOWN * 500.0
+	var query := PhysicsRayQueryParameters3D.create(query_start, query_end)
 	query.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		# A stale Creator waypoint must never strand the player over water or outside
+		# the generated starter island. Return to the authored NW farm spawn and test again.
+		player.global_position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3.UP * 2.0
+		query_start = player.global_position + Vector3.UP * 180.0
+		query_end = player.global_position + Vector3.DOWN * 500.0
+		query = PhysicsRayQueryParameters3D.create(query_start, query_end)
+		query.exclude = [player.get_rid()]
+		hit = get_world_3d().direct_space_state.intersect_ray(query)
+	else:
+		spawn_was_valid = true
 	if not hit.is_empty():
 		player.global_position = hit.position + Vector3.UP * 1.9
 	else:
+		# Keep the starter area playable even if its terrain collider is missing.
 		var fallback := StaticBody3D.new()
-		fallback.name = "FirstPersonEmergencyGround"
+		fallback.name = "FirstPersonStarterEmergencyGround"
 		fallback.position = Vector3(player.global_position.x, 0.0, player.global_position.z)
 		var floor_mesh := MeshInstance3D.new()
 		var floor_box := BoxMesh.new()
@@ -128,9 +141,10 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 		add_child(fallback)
 		player.global_position.y = 2.0
 	if player.camera:
+		player.camera.current = true
 		player.camera.make_current()
 	player.reset_physics_interpolation()
-	print("[FirstPersonDiagnostic] ", JSON.stringify({"camera_current": player.camera != null and player.camera.current, "spawn": [player.global_position.x, player.global_position.y, player.global_position.z], "ground_hit": not hit.is_empty(), "world_scale": WORLD_SCALE}))
+	print("[FirstPersonDiagnostic] ", JSON.stringify({"camera_current": player.camera != null and player.camera.current, "spawn": [player.global_position.x, player.global_position.y, player.global_position.z], "ground_hit": not hit.is_empty(), "creator_waypoint_valid": spawn_was_valid, "starter_fallback": not spawn_was_valid, "world_scale": WORLD_SCALE}))
 
 func environment_setup() -> void:
 	var env := WorldEnvironment.new()
