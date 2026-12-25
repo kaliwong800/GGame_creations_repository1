@@ -1,4 +1,4 @@
-name: Build and publish gore_island live web preview
+name: Build and publish Apotheosis of the Phlegethon live preview
 # Keep this workflow eligible for explicit and branch-push validation.
 # Validate the four live studio views, map layers, waypoint interactions and playable Godot export before publishing.
 
@@ -27,17 +27,17 @@ permissions:
   id-token: write
 
 concurrency:
-  group: gore-island-pages
+  group: apotheosis-phlegethon-pages
   cancel-in-progress: true
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     environment:
-      name: github-pages-build-26-preview
+      name: apotheosis-of-the-phlegethon-preview
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout gore_island
+      - name: Checkout Apotheosis of the Phlegethon
         uses: actions/checkout@v4
 
       - name: Download Godot 4.4.1
@@ -111,7 +111,7 @@ jobs:
           npm test
           printf '{"commit":"%s","run_id":"%s","run_number":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" > public/build-info.json
           npm run build
-          grep -q '<title>gore_island Studio</title>' dist/index.html
+          grep -q '<title>Apotheosis of the Phlegethon Studio</title>' dist/index.html
           grep -q 'mobileShelfBody' dist/assets/*.js
           grep -q 'mobile-shelf' dist/assets/*.css
           grep -q 'mascotArena' dist/assets/*.js
@@ -127,7 +127,7 @@ jobs:
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
           grep -q 'camera.far = 1000.0' scripts/player.gd
-          grep -q 'GORE_ISLAND / LIVE CARTOGRAPHY' dist/index.html
+          grep -q 'APOTHEOSIS / LIVE CARTOGRAPHY' dist/index.html
           grep -q 'data-map-tool="zone"' dist/index.html
           grep -q 'data-map-tool="biome"' dist/index.html
           grep -q 'data-map-layer="contours"' dist/index.html
@@ -172,6 +172,6 @@ jobs:
         with:
           path: site
 
-      - name: Deploy live gore_island preview
+      - name: Deploy live Apotheosis of the Phlegethon preview
         id: deployment
         uses: actions/deploy-pages@v4
