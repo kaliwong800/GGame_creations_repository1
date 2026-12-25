@@ -190,6 +190,8 @@ func environment_setup() -> void:
 	sun.rotation_degrees = Vector3(-12.0 - daylight * 48.0, (time_of_day - 12.0) * 12.0, 0)
 	sun.light_energy = (0.35 + daylight * 0.9) * (0.62 if weather == "storm" else 1.0)
 	sun.shadow_enabled = quality == "high" and not OS.has_feature("web")
+	if sun.shadow_enabled:
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 55.0 if quality == "low" else (125.0 if quality == "high" else 90.0)
 	sun.shadow_bias = 0.035
 	sun.shadow_blur = 1.1
