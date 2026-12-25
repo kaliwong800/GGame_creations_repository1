@@ -55,3 +55,13 @@ First-person integration verification: Actions run #51273223824 succeeded and pu
 - Distant zombies stop moving beyond 60m.
 - 60 FPS is a target, not a guarantee across unknown mobile devices. These changes reduce rendering/simulation work but require device profiling for measured FPS claims.
 - The world remains instantiated at startup; visibility/frustum culling reduces what is drawn, but this is not yet asynchronous asset streaming.
+
+## 2026-12-25 — Graphics lifecycle, Godot runtime and mobile rendering hardening
+- Changed viewport-wide shutdown to use a single GPU-resource owner: WorldBuilderTools and PerformanceOptimizer clear CPU registries during AppBase teardown instead of manually destroying attached meshes, vertex buffers and materials first.
+- Made graphics release idempotent and added a Chromium WEBGL_lose_context loss/restore scenario to the browser smoke test. The smoke test also continues to verify that the Godot canvas renders visible scene pixels rather than merely existing.
+- Preserved the existing IndexedDB + service-worker + Godot HTTPRequest scene handoff; this already avoids the localStorage scene-size limit. Added visible Godot diagnostics for endpoint, HTTP, empty-payload and schema failures instead of silently returning.
+- Explicitly selected Godot's single-threaded Web export for GitHub Pages and enabled mobile VRAM texture compression. The workflow now checks these export settings before building.
+- Reduced repeated city-building draw calls by batching facade piers, floor bands and balconies into MultiMesh groups. Added derivative-based world-space bump detail to the existing triplanar PBR shader; native high-quality builds use two-split directional shadows while Web keeps shadows disabled for mobile frame-time headroom.
+- Added regression coverage for resource ownership, context-loss handling, IndexedDB handoff, export settings, city batching, and shader/shadow configuration.
+- **Verification status:** source-level checks were inspected in this session. GitHub Actions did not return a workflow run for the new commits, and this environment could not clone the repository or execute Node/Godot/Chromium locally. Therefore the runtime smoke test, Godot export, production build, deployment and real-device FPS remain unverified; do not treat this implementation as a verified release.
+- Protected branch good-savepoint-2026-12-23 remains present and untouched.
