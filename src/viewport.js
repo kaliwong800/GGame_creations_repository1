@@ -3,7 +3,7 @@ import { WorldBuilderTools } from './world-builder-tools.js';
 import { PerformanceOptimizer } from './performance-optimizer.js';
 import { getDeviceProfile } from './device-profile.js';
 export class EngineViewport {
- constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
+ constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
   const profile=getDeviceProfile({coarsePointer:mobile,mobile});
@@ -17,7 +17,7 @@ export class EngineViewport {
   device.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,profile.maxPixelRatio);
   const options=new pc.AppOptions();options.graphicsDevice=device;options.batchManager=pc.BatchManager;
   options.componentSystems=[pc.RenderComponentSystem,pc.CameraComponentSystem,pc.LightComponentSystem];
-  this.app=new pc.AppBase(this.canvas);this.app.init(options);
+  this.app=new pc.AppBase(this.canvas);this.app.init(options);this._graphicsReleaseInProgress=false;this._graphicsReleased=false;
   this.app.loader.addHandler('container',new pc.ContainerHandler(this.app));
   this.app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);this.app.setCanvasResolution(pc.RESOLUTION_AUTO);
   this.app.scene.ambientLight=new pc.Color(.42,.48,.43);
@@ -222,42 +222,37 @@ export class EngineViewport {
  setMoveInput(direction,active){if(active)this.moveInputs.add(direction);else this.moveInputs.delete(direction);if(this.moveInputs.size&&!this.moveFrame){let previous=performance.now();const tick=now=>{const dt=Math.min(.05,(now-previous)/1000);previous=now;if(!this.firstPerson||!this.moveInputs.size){this.moveFrame=0;return;}const yaw=this.yaw*Math.PI/180,f=new pc.Vec3(Math.sin(yaw),0,Math.cos(yaw)),r=new pc.Vec3(Math.cos(yaw),0,-Math.sin(yaw)),w=new pc.Vec3();if(this.moveInputs.has('forward'))w.add(f);if(this.moveInputs.has('back'))w.sub(f);if(this.moveInputs.has('right'))w.add(r);if(this.moveInputs.has('left'))w.sub(r);const sprint=this.moveInputs.has('sprint'),speed=sprint?10:5.5;if(w.lengthSq())w.normalize().mulScalar(speed);this.fpVelocity=this.fpVelocity||new pc.Vec3();this.fpVelocity.x+=(w.x-this.fpVelocity.x)*Math.min(1,dt*9);this.fpVelocity.z+=(w.z-this.fpVelocity.z)*Math.min(1,dt*9);this.fpPosition.x+=this.fpVelocity.x*dt;this.fpPosition.z+=this.fpVelocity.z*dt;this.fpVelocityY=(this.fpVelocityY||0)-19*dt;this.fpPosition.y+=this.fpVelocityY*dt;if(this.fpPosition.y<1.7){this.fpPosition.y=1.7;this.fpVelocityY=0;this.fpGrounded=true;this.moveInputs.delete('jump');}else this.fpGrounded=false;const moving=Math.hypot(this.fpVelocity.x,this.fpVelocity.z);this.fpBob=Math.sin(now*.012)*Math.min(.045,moving*.007);this.camera.camera.fov+=((sprint?84:75)-this.camera.camera.fov)*Math.min(1,dt*4);this.updateCamera();this.camera.setPosition(this.fpPosition.x,this.fpPosition.y+this.fpBob,this.fpPosition.z);const c=document.querySelector('#inspectCoords');if(c)c.textContent=`X ${this.fpPosition.x.toFixed(1)} · Y ${this.fpPosition.y.toFixed(1)} · Z ${this.fpPosition.z.toFixed(1)}`;this.moveFrame=requestAnimationFrame(tick);};this.moveFrame=requestAnimationFrame(tick);}}
  resetCamera(){this.yaw=35;this.pitch=-28;this.distance=17;this.target.set(0,0,0);this.updateCamera();}
  releaseGraphicsContext(){
+  if(this._graphicsReleaseInProgress||this._graphicsReleased)return;
+  this._graphicsReleaseInProgress=true;
   if(this.moveFrame){cancelAnimationFrame(this.moveFrame);this.moveFrame=0;}
   this.moveInputs.clear();
   const app=this.app,device=app?.graphicsDevice,gl=device?.gl;
   const contextLost=!!this.contextLost||!!device?.contextLost||!!device?._destroyed||!gl||(typeof gl.isContextLost==='function'&&gl.isContextLost());
   this.app=null;
   try{app?.stop?.();}catch(error){console.warn('[Creator] Could not stop the render loop cleanly.',error);}
+  try{this.worldBuilderTools?.pointerUp();}catch(error){console.warn('[Creator] World-tool pointer release failed.',error);}
+  // During a full AppBase shutdown, the graphics device owns the GPU-resource
+  // lifecycle. Managers only release their CPU-side registries and overlays.
+  try{this.worldBuilderTools?.dispose({releaseGpuResources:false});}catch(error){console.warn('[Creator] World-tool CPU cleanup failed.',error);}
+  try{this.performanceOptimizer?.dispose({releaseGpuResources:false});}catch(error){console.warn('[Creator] Performance overlay cleanup failed.',error);}
   if(contextLost){
-   // A lost WebGL context cannot safely delete buffers, meshes, textures or materials.
-   // Release JavaScript ownership and let the browser reclaim the invalid GPU objects.
-   this.worldBuilderTools?.pointerUp();
-   this.performanceOptimizer?.overlay?.remove();
-   console.warn('[Creator] WebGL context is lost; skipping GPU resource destruction and releasing CPU references.');
-  }else{
-   // Context loss can occur between the initial health check and resource disposal.
-   // Each custom teardown stage is isolated so one stale GPU handle cannot abort the
-   // remaining CPU-side cleanup or surface as an uncaught browser page error.
-   try{this.worldBuilderTools?.pointerUp();}catch(error){console.warn('[Creator] World-tool pointer release failed.',error);}
+   console.warn('[Creator] WebGL context is lost; skipping AppBase and GPU resource destruction.');
+  }else if(app){
    const stillUsable=()=>!!device&&!device.contextLost&&!device._destroyed&&!!device.gl&&!(typeof device.gl.isContextLost==='function'&&device.gl.isContextLost());
    if(stillUsable()){
-    try{this.worldBuilderTools?.dispose();}catch(error){console.warn('[Creator] World-tool GPU cleanup skipped after a graphics-device teardown error.',error);}
-   }
-   if(stillUsable()){
-    try{this.performanceOptimizer?.dispose();}catch(error){console.warn('[Creator] Performance-resource cleanup skipped after a graphics-device teardown error.',error);}
-   }
-   if(stillUsable()){
-    try{app?.destroy();}catch(error){console.warn('[Creator] PlayCanvas shutdown was interrupted by graphics-device loss.',error);}
+    try{app.destroy();}catch(error){console.warn('[Creator] PlayCanvas shutdown was interrupted by graphics-device loss.',error);}
+   }else{
+    console.warn('[Creator] Graphics device became unavailable during shutdown; browser recovery owns remaining GPU cleanup.');
    }
   }
   for(const url of this.assetUrls.values())URL.revokeObjectURL(url);
   this.assetUrls.clear();this.nodes.clear();this.entitySignatures.clear();
-  if(!contextLost){
-   for(const material of this.materialCache.values())material.destroy?.();
-   this.masonryTexture?.destroy();this.masonryNormalTexture?.destroy();
-  }
+  // Do not manually destroy Mesh, VertexBuffer, Texture or Material objects here:
+  // their graphics-device lifetime ends with AppBase.destroy(), and a lost context
+  // cannot safely accept deleteBuffer calls.
   this.materialCache.clear();this.masonryTexture=null;this.masonryNormalTexture=null;this.masonryCanvas=null;
   this.modelLoads.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;
+  this._graphicsReleased=true;this._graphicsReleaseInProgress=false;
  }
  destroy(){if(this.destroyed)return;this.destroyed=true;this.releaseGraphicsContext();}
 }
