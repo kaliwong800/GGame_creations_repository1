@@ -118,6 +118,15 @@ test('Godot Web readiness is published only after an actual completed render fra
 });
 
 
+test('Godot WebGL uses built-in materials instead of custom shader paths for the world',()=>{
+  assert.match(worldSource,/func _world_material\([^\n]+\) -> Material:[\s\S]*?if OS\.has_feature\("web"\):[\s\S]*?StandardMaterial3D\.new\(\)/);
+  assert.match(worldSource,/func _foliage_material\([^\n]+\) -> Material:[\s\S]*?if OS\.has_feature\("web"\):[\s\S]*?StandardMaterial3D\.new\(\)/);
+  assert.match(worldSource,/func _water_material\([^\n]+\) -> Material:[\s\S]*?if OS\.has_feature\("web"\):[\s\S]*?StandardMaterial3D\.new\(\)/);
+  assert.match(worldSource,/if OS\.has_feature\("web"\):\s*e\.background_mode = Environment\.BG_COLOR/);
+  assert.match(worldSource,/water\.material_override = _water_material/);
+  assert.match(worldSource,/var pond_mat := _water_material/);
+});
+
 test('marsh horde startup is frame-budgeted for WebGL',()=>{
   assert.match(worldSource,/await crash_marsh\(\)/);
   const marsh=worldSource.match(/func crash_marsh\(\) -> void:[\s\S]*?(?=\nfunc )/)?.[0]||'';
