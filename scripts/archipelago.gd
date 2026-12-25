@@ -84,21 +84,21 @@ func _ready() -> void:
 	_create_startup_ground(player.global_position)
 	# Commit one real frame before expensive procedural generation. This prevents
 	# mobile browsers from presenting a blank canvas while the world is constructed.
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	# Let the Creator host distinguish a rendered Godot frame from a canvas that
 	# merely allocated WebGL resources. This marker is set only after frame_post_draw.
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true';", true)
-	print("[GodotRuntime] FIRST_FRAME_RENDERED")
+	print("[GodotRuntime] FIRST_FRAME_BOOTSTRAP_YIELDED")
 	environment_setup()
 	_set_runtime_stage("environment_ready")
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	archipelago()
 	_set_runtime_stage("islands_ready")
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	city(Vector3.ZERO, 7, 11.5, 82.0, 84127)
 	_set_runtime_stage("central_city_ready")
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	farm_town()
 	_set_runtime_stage("farm_ready")
 	# The authored starter biome is now present; remove the temporary startup floor
@@ -108,13 +108,13 @@ func _ready() -> void:
 		startup_ground.queue_free()
 	if player.camera_pivot:
 		player.camera_pivot.rotation.x = 0.0
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	future_city()
 	_set_runtime_stage("future_city_ready")
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	crash_marsh()
 	_set_runtime_stage("marsh_ready")
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	# Creator scene hydration must not delay first frame; camera is already active.
 	await apply_creator_scene()
 	_set_runtime_stage("creator_scene_ready")
@@ -128,7 +128,7 @@ func _ready() -> void:
 	_set_runtime_stage("blueprints_ready")
 	# This is the authoritative readiness marker: the authored world, player spawn,
 	# Creator scene hydration and Blueprint startup have all completed.
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
 	print("[GodotRenderProbe] WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
