@@ -115,6 +115,14 @@ try {
   await page.screenshot({ path: path.join(debugDir, 'castle-overhead.png'), fullPage: true, timeout: 60000 });
   console.log('CASTLE OVERHEAD SCREENSHOT CAPTURED');
 
+  const creatorBudget = await page.locator('#worldPerformanceOverlay').textContent();
+  const drawCalls = Number(creatorBudget?.match(/DRAW CALLS\\s+([\\d,]+)/)?.[1]?.replaceAll(',', '') || 0);
+  const triangles = Number(creatorBudget?.match(/TRIANGLES ~([\\d,]+)/)?.[1]?.replaceAll(',', '') || 0);
+  if (!drawCalls || drawCalls > 150 || triangles > 250000) {
+    throw new Error('Creator render budget exceeded: ' + JSON.stringify({ drawCalls, triangles, creatorBudget }));
+  }
+  console.log('CREATOR MOBILE RENDER BUDGET PASS', JSON.stringify({ drawCalls, triangles }));
+
   const lifecyclePage = await browser.newPage();
   const lifecycleErrors = [];
   lifecyclePage.on('pageerror', error => lifecycleErrors.push(error.message));
