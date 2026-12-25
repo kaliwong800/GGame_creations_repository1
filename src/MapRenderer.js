@@ -276,12 +276,35 @@ export class MapRenderer{
  drawMiniMap(){
   const mini=document.querySelector('#inspectMiniMap');if(!mini)return;
   const ctx=mini.getContext('2d');if(!ctx)return;
-  const w=mini.width,h=mini.height,cx=w/2,cy=h/2;ctx.clearRect(0,0,w,h);
+  const w=mini.width,h=mini.height,cx=w/2,cy=h/2;
+  ctx.clearRect(0,0,w,h);
   const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#142014');bg.addColorStop(1,'#050c08');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-  const islands=[{x:cx,y:cy,rx:30,ry:27,color:'#536044',seed:1},{x:cx-48,y:cy-43,rx:23,ry:21,color:'#625b35',seed:2},{x:cx+48,y:cy-43,rx:23,ry:21,color:'#53614a',seed:3},{x:cx-48,y:cy+43,rx:23,ry:21,color:'#536044',seed:4},{x:cx+48,y:cy+43,rx:23,ry:21,color:'#48543a',seed:5}];
-  ctx.strokeStyle='#3b4930';ctx.lineWidth=9;for(const island of islands.slice(1)){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(island.x,island.y);ctx.stroke();}
-  for(const island of islands){ctx.beginPath();for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=1+.12*Math.sin(a*3+island.seed)+.06*Math.sin(a*5+1.4)+.03*Math.cos(a*7+island.seed),x=island.x+Math.cos(a)*island.rx*r,y=island.y+Math.sin(a)*island.ry*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fillStyle=island.color;ctx.fill();ctx.strokeStyle='#a99b67';ctx.lineWidth=1;ctx.stroke();}
+  // Geographic base is the same archipelago used by the world map; live Creator
+  // entities are then projected over it from the current scene model every draw.
+  const scale=Math.min(w,h)/2500, mapPoint=(x,z)=>({x:cx+x*scale,y:cy+z*scale});
+  const islands=[{x:0,z:0,rx:294,rz:294,color:'#536044',seed:1},{x:-720,z:-660,rx:228,rz:228,color:'#625b35',seed:2},{x:720,z:-660,rx:228,rz:228,color:'#53614a',seed:3},{x:-720,z:660,rx:228,rz:228,color:'#536044',seed:4},{x:720,z:660,rx:228,rz:228,color:'#48543a',seed:5}];
+  ctx.strokeStyle='#34442d';ctx.lineWidth=Math.max(3,8*scale);for(const island of islands.slice(1)){const a=mapPoint(0,0),b=mapPoint(island.x,island.z);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  for(const island of islands){ctx.beginPath();for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=1+.12*Math.sin(a*3+island.seed)+.06*Math.sin(a*5+1.4)+.03*Math.cos(a*7+island.seed),p=mapPoint(island.x+Math.cos(a)*island.rx*r,island.z+Math.sin(a)*island.rz*r);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.closePath();ctx.fillStyle=island.color;ctx.fill();ctx.strokeStyle='#a99b67';ctx.lineWidth=1;ctx.stroke();}
+  // Draw the current Creator scene, not a baked five-island thumbnail.
+  for(const entity of this.model.entities){
+   if(!entity.visible||['group','camera','light'].includes(entity.kind))continue;
+   const pos=entity.position||[0,0,0],sc=entity.scale||[1,1,1],p=mapPoint(pos[0],pos[2]);
+   if(entity.kind==='terrain'){
+    const td=entity.terrainData||{},rw=Math.max(2,(td.width||128)*Math.abs(sc[0])*scale),rh=Math.max(2,(td.depth||128)*Math.abs(sc[2])*scale);
+    ctx.fillStyle='rgba(105,145,77,.52)';ctx.strokeStyle='#b7c68a';ctx.lineWidth=1;ctx.fillRect(p.x-rw/2,p.y-rh/2,rw,rh);ctx.strokeRect(p.x-rw/2,p.y-rh/2,rw,rh);
+   }else if(entity.kind==='foliage'){
+    const instances=entity.foliageData?.instances||[];const stride=Math.max(1,Math.ceil(instances.length/120));ctx.fillStyle='#8b9d59';
+    for(let i=0;i<instances.length;i+=stride){const q=instances[i].position||[0,0,0],v=mapPoint(pos[0]+q[0]*sc[0],pos[2]+q[2]*sc[2]);ctx.fillRect(v.x-1,v.y-1,2,2);}
+   }else{
+    const rw=Math.max(2,Math.abs(sc[0])*scale*8),rh=Math.max(2,Math.abs(sc[2])*scale*8),angle=(entity.rotation?.[1]||0)*Math.PI/180;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(angle);ctx.fillStyle=entity.kind==='model'?'#d2b87a':(entity.color||'#a7b98a');ctx.globalAlpha=.9;ctx.fillRect(-rw/2,-rh/2,rw,rh);ctx.restore();
+   }
+  }
+  if(this.layerState.zones)for(const zone of this.zones){if(!zone.points?.length)continue;ctx.beginPath();zone.points.forEach((pt,i)=>{const p=mapPoint(pt.x,pt.z);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle=zone.color||'#8b7b4b';ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;}
+  if(this.layerState.waypoints)for(const pin of this.pins){const p=mapPoint(pin.x,pin.z);ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fillStyle='#e0c875';ctx.fill();}
+  try{const raw=localStorage.getItem('gore_island_player_position_v1'),player=raw?JSON.parse(raw):null;if(player&&Number.isFinite(player.x)&&Number.isFinite(player.z)){const p=mapPoint(player.x,player.z);ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle='#7fffc1';ctx.shadowColor='#7fffc1';ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;}}catch{}
   ctx.fillStyle='#eafff1';ctx.font='900 12px sans-serif';ctx.textAlign='center';ctx.fillText('N',w/2,13);ctx.beginPath();ctx.moveTo(w/2,17);ctx.lineTo(w/2,23);ctx.strokeStyle='#d6ffe8';ctx.lineWidth=1.5;ctx.stroke();
  }
+
  dispose(){cancelAnimationFrame(this.frame);this.observer?.disconnect();this.unsubscribe?.();window.removeEventListener('scene:mutated',this.onMutated);}
 }
