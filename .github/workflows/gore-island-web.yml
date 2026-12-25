@@ -109,6 +109,7 @@ jobs:
 
       - name: Test and build creator studio
         shell: bash
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           npm install --no-audit --no-fund
@@ -163,7 +164,7 @@ jobs:
           test -s "site/game/builds/$GITHUB_SHA/index.js"
           test -s "site/game/builds/$GITHUB_SHA/index.wasm"
           test -s "site/game/builds/$GITHUB_SHA/index.pck"
-          node scripts/browser-runtime-smoke.mjs
+          timeout 300s node scripts/browser-runtime-smoke.mjs
 
       - name: Upload Godot browser diagnostics
         if: always()
