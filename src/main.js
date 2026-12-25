@@ -106,9 +106,10 @@ async function startGodotRuntime(frame){
     const gl=canvas&&(canvas.getContext('webgl2')||canvas.getContext('webgl'));
     const sized=!!rect&&rect.width>=2&&rect.height>=2&&canvas.width>=2&&canvas.height>=2;
     const contextReady=!!gl&&!gl.isContextLost()&&gl.drawingBufferWidth>=2&&gl.drawingBufferHeight>=2;
-    if(sized&&contextReady){
+    const sceneReady=doc?.documentElement?.dataset?.godotSceneReady==='true';
+    if(sized&&contextReady&&sceneReady){
      settled=true;cleanup();frame.dataset.runtimeState='ready';frame.dataset.loaded='true';
-     if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · CANVAS INITIALIZED';
+     if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · FIRST FRAME RENDERED';
      notifyGodotResize(frame);
      status('FIRST-PERSON RUNTIME INITIALIZED');resolve();return;
     }
