@@ -89,7 +89,12 @@ try {
   await page.locator('[data-view="creator"]').click();
   await page.locator('#viewport').waitFor({ state: 'visible' });
   if (!(await page.locator('#addTerrain').isVisible())) throw new Error('Creator building tools are not visible');
-  await page.waitForFunction(() => /ROYAL CASTLE SCENE LOADED|ROYAL CASTLE OPENING SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT/.test(document.querySelector('#saveState')?.textContent || ''), null, { timeout: 60000 });
+  await page.waitForFunction(() => {
+    const state = document.querySelector('#saveState')?.textContent || '';
+    return /ROYAL CASTLE SCENE LOADED|ROYAL CASTLE OPENING SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT|CREATOR BOOT FAILED/.test(state);
+  }, null, { timeout: 60000 });
+  const bootState = await page.locator('#saveState').textContent();
+  if (bootState?.includes('CREATOR BOOT FAILED')) throw new Error('Creator startup failed before First-Person test: ' + bootState + ' · ' + await page.locator('#sceneStatus').textContent().catch(() => ''));
 
   await page.addStyleTag({ content: `
     .topbar,.main-menu,.bottom-bar,.left-panel,.inspector,.viewport-toolbar,.viewport-modebar,.viewport-overlay,.mini-map-button,#transformGizmo { display:none!important; }
