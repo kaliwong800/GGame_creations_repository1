@@ -28,14 +28,24 @@ float noise3(vec3 p) {
 }
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 void fragment() {
 	float broad = noise3(world_position * detail_scale);
 	float medium = noise3(world_position * detail_scale * 4.7);
 	float fine = noise3(world_position * detail_scale * 21.0);
-	float weathering = (broad * 0.48 + medium * 0.34 + fine * 0.18 - 0.5) * detail_strength;
+	float relief = broad * 0.48 + medium * 0.34 + fine * 0.18;
+	float weathering = (relief - 0.5) * detail_strength;
 	float fleck = smoothstep(0.76, 0.94, fine) * 0.075;
+	// Derivative-based world-space bump detail avoids UV stretching on resized walls.
+	vec3 dpdx = dFdx(world_position);
+	vec3 dpdy = dFdy(world_position);
+	vec3 tangent_x = cross(dpdy, world_normal);
+	vec3 tangent_y = cross(world_normal, dpdx);
+	float denominator = max(abs(dot(dpdx, tangent_x)), 0.0001);
+	vec3 height_gradient = (tangent_x * dFdx(relief) + tangent_y * dFdy(relief)) / denominator;
+	vec3 perturbed_world_normal = normalize(world_normal - height_gradient * detail_strength * 0.12);
+	NORMAL = normalize(mat3(VIEW_MATRIX) * perturbed_world_normal);
 	vec3 surface_color = base_color.rgb * (1.0 + weathering + fleck);
 	if (masonry_enabled) {
 		vec3 weights = pow(abs(normalize(world_normal)), vec3(4.0));
