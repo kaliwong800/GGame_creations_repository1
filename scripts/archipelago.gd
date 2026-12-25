@@ -59,6 +59,9 @@ func _ready() -> void:
 	if player.camera:
 		player.camera.current = true
 		player.camera.make_current()
+		# Aim slightly down during the startup fallback so the first committed frame
+		# contains visible world geometry instead of an empty horizon.
+		player.camera_pivot.rotation.x = deg_to_rad(-12.0)
 	# A lightweight visible fallback is available even while procedural geometry builds.
 	_create_startup_ground(player.global_position)
 	# Commit one real frame before expensive procedural generation. This prevents
@@ -76,6 +79,13 @@ func _ready() -> void:
 	city(Vector3.ZERO, 7, 11.5, 82.0, 84127)
 	await RenderingServer.frame_post_draw
 	farm_town()
+	# The authored starter biome is now present; remove the temporary startup floor
+	# and restore the normal first-person horizon before the remaining islands build.
+	var startup_ground := get_node_or_null("FirstPersonStartupGround")
+	if startup_ground != null:
+		startup_ground.queue_free()
+	if player.camera_pivot:
+		player.camera_pivot.rotation.x = 0.0
 	await RenderingServer.frame_post_draw
 	future_city()
 	await RenderingServer.frame_post_draw
@@ -98,7 +108,7 @@ func _create_startup_ground(spawn: Vector3) -> void:
 	ground.position = Vector3(spawn.x, 0.0, spawn.z)
 	var mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(48.0, 48.0)
+	plane.size = Vector2(160.0, 160.0)
 	mesh.mesh = plane
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.19, 0.28, 0.15)
@@ -107,7 +117,7 @@ func _create_startup_ground(spawn: Vector3) -> void:
 	ground.add_child(mesh)
 	var collider := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(48.0, 0.2, 48.0)
+	shape.size = Vector3(160.0, 0.2, 160.0)
 	collider.shape = shape
 	ground.add_child(collider)
 	add_child(ground)
