@@ -68,3 +68,12 @@ test('performance optimizer disposal defers proxy mesh and material destruction 
   assert.equal(material.calls, 0);
   assert.equal(optimizer.propLods.size, 0);
 });
+
+
+test('GLB texture loading applies the active device texture-size cap', async () => {
+  const source = await readFile(new URL('../src/viewport.js', import.meta.url), 'utf8');
+  assert.match(source, /limitImportedTextures\(containerResource\)/);
+  assert.match(source, /getTextureTargetSize\(sourceWidth,sourceHeight,maxSize\)/);
+  assert.match(source, /texture\.setSource\(canvas\)/);
+  assert.match(source, /limitImportedTextures\(asset\.resource\)/);
+});
