@@ -292,6 +292,14 @@ try {
     await lifecyclePage.close().catch(() => {});
     await page.close().catch(() => {});
     const bareFramePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const bareErrors = [];
+    bareFramePage.on('pageerror', error => bareErrors.push('page: ' + error.message));
+    bareFramePage.on('console', message => {
+      if (message.type() === 'error' || /Godot|FirstPerson|ERROR|WARNING/i.test(message.text())) bareErrors.push(message.type() + ': ' + message.text());
+    });
+    bareFramePage.on('requestfailed', request => {
+      if (request.url().includes('/game/')) bareErrors.push('request: ' + request.url() + ' · ' + request.failure()?.errorText);
+    });
     let barePixels = null;
     let bareDiagnostic = null;
     try {
@@ -321,19 +329,25 @@ try {
           contextLost:gl?.isContextLost?.()??null,drawingBuffer:gl?[gl.drawingBufferWidth,gl.drawingBufferHeight]:null,
           renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
       }).catch(error=>({error:error.message}));
-      const bareBounds = await bareFrame.boundingBox();
-      if (bareBounds && bareBounds.width > 2 && bareBounds.height > 2) {
-        const bareShot = await bareFramePage.screenshot({ clip: bareBounds, timeout: 60000, animations: 'disabled', caret: 'hide' });
-        fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
-        barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
-      }
+      // Screenshot the iframe's own document. A parent-page clip using iframe
+      // coordinates can capture the parent app instead of the child browsing context.
+      const bareShot = await bareFrame.contentFrame().locator('body').screenshot({
+        timeout: 60000, animations: 'disabled', caret: 'hide'
+      });
+      fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
+      barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
+      bareDiagnostic.errors = bareErrors;
     } catch(error) {
       bareDiagnostic = {error:error.message};
     } finally {
       await bareFramePage.close().catch(() => {});
     }
+    const standaloneVisible = !!barePixels && barePixels.distinctScenePixels >= 8 &&
+      barePixels.lumaRange >= 12 && barePixels.coloredSamples >= 3;
     throw new Error('Godot scene did not produce visible world pixels. ' + JSON.stringify({
-      embedded: embeddedFailure, bareIframe: { ...barePixels, ...bareDiagnostic }, browserErrors: errors
+      embedded: embeddedFailure,
+      bareIframe: { ...barePixels, ...bareDiagnostic, standaloneVisible },
+      browserErrors: errors
     }));
   }
 
