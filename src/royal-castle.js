@@ -13,7 +13,7 @@ function tower(name,x,z,radius,height,color=PALETTE.stone,rotation=0){
 function ringWall(label,radius,height,thickness,segments){
  const arc=2*Math.PI*radius/segments;
  for(let i=0;i<segments;i++){
-  const a=i*2*Math.PI/segments, x=Math.cos(a)*radius,z=Math.sin(a)*radius,yaw=(a*180/Math.PI)+90;
+  const a=i*2*Math.PI/segments, x=Math.cos(a)*radius,z=Math.sin(a)*radius,yaw=270-(a*180/Math.PI);
   add(label+' · curtain wall '+String(i+1).padStart(2,'0'),'box',[x,height/2,z],[arc*1.04,height,thickness],i%4===0?PALETTE.pale:PALETTE.stone,[0,yaw,0]);
   for(let j of [-.28,.28]){
    const mx=Math.cos(a)*radius+Math.cos(a+Math.PI/2)*arc*j;
@@ -23,7 +23,7 @@ function ringWall(label,radius,height,thickness,segments){
  }
  for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*radius,z=Math.sin(a)*radius;tower(label+' · round bastion '+(i+1),x,z,thickness*1.05,height+4,PALETTE.stone,a);}
  for(let i=0;i<4;i++){
-  const a=i*Math.PI/2,x=Math.cos(a)*radius,z=Math.sin(a)*radius,yaw=a*180/Math.PI+90;
+  const a=i*Math.PI/2,x=Math.cos(a)*radius,z=Math.sin(a)*radius,yaw=270-a*180/Math.PI;
   add(label+' · monumental gatehouse',( 'box'),[x,height*.58,z],[thickness*2.1,height*1.18,thickness*2.5],PALETTE.pale,[0,yaw,0]);
   add(label+' · gate arch shadow','box',[x,height*.38,z],[thickness*.68,height*.66,thickness*2.58],PALETTE.dark,[0,yaw,0]);
   add(label+' · portcullis','box',[x,height*.34,z],[thickness*.48,height*.56,thickness*2.62],PALETTE.wood,[0,yaw,0]);
