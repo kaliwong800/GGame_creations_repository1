@@ -67,3 +67,12 @@ test('Creator scene handoff remains IndexedDB-backed and reports Godot load fail
   assert.match(godot, /CREATOR SCENE SYNC ERROR/);
   assert.doesNotMatch(godot, /get_interface\("localStorage"\)[\s\S]{0,180}gameScene/);
 });
+
+
+test('procedural city facade repeats are batched into MultiMesh draw groups', async () => {
+  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
+  assert.match(godot, /_add_building_multimesh\(body, "BuildingPiers"/);
+  assert.match(godot, /_add_building_multimesh\(body, "BuildingFloorBands"/);
+  assert.match(godot, /_add_building_multimesh\(body, "BuildingBalconies"/);
+  assert.match(godot, /func _add_building_multimesh[\s\S]*?MultiMesh\.new\(\)[\s\S]*?set_instance_transform/);
+});
