@@ -328,6 +328,10 @@ try {
     });
 
     const bareFramePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    // Establish a trustworthy localhost origin before setContent. A first-document about:blank
+    // page has an opaque origin, so Godot rejects it with "Secure Context" even when the child
+    // iframe itself points at localhost. setContent then inherits the established localhost origin.
+    await bareFramePage.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await delay(12000);
     const bareFrame = bareFramePage.locator('#bareGodot');
@@ -338,10 +342,10 @@ try {
       fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
       barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
     }
-    const bareFrameContent = await bareFrame.contentFrame();
-    const bareDiagnostic = await bareFrameContent.evaluate(() => {
-      const c=document.querySelector('canvas'), gl=c?.getContext('webgl2');
-      return {title:document.title,canvas:c?[c.width,c.height]:null,css:c?[c.getBoundingClientRect().width,c.getBoundingClientRect().height]:null,
+    const bareFrameContent = bareFrame.contentFrame();
+    const bareDiagnostic = await bareFrameContent.locator('canvas').evaluate(c => {
+      const gl=c.getContext('webgl2');
+      return {title:document.title,secureContext:isSecureContext,origin:location.origin,canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],
         renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
     }).catch(error=>({error:error.message}));
     await bareFramePage.close();
