@@ -290,22 +290,24 @@ try {
     let barePixels = null;
     let bareDiagnostic = null;
     try {
-      await bareFramePage.goto(standaloneUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="' + standaloneUrl + '"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 15000 });
-      await delay(8000);
+      await bareFramePage.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#081b17"><iframe id="bareGodot" title="Bare Godot comparison" allow="autoplay; fullscreen; gamepad; pointer-lock" style="position:fixed;inset:0;width:100vw;height:100vh;border:0;display:block" src="' + standaloneUrl + '"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 15000 });
       const bareFrame = bareFramePage.locator('#bareGodot');
+      await bareFrame.waitFor({ state: 'visible', timeout: 15000 });
+      await bareFrame.contentFrame().locator('canvas').waitFor({ state: 'visible', timeout: 60000 });
+      await delay(10000);
+      bareDiagnostic = await bareFrame.contentFrame().locator('canvas').evaluate(c => {
+        const gl=c.getContext('webgl2')||c.getContext('webgl');
+        return {title:document.title,secureContext:isSecureContext,visibility:document.visibilityState,origin:location.origin,
+          canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],
+          contextLost:gl?.isContextLost?.()??null,drawingBuffer:gl?[gl.drawingBufferWidth,gl.drawingBufferHeight]:null,
+          renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
+      }).catch(error=>({error:error.message}));
       const bareBounds = await bareFrame.boundingBox();
       if (bareBounds && bareBounds.width > 2 && bareBounds.height > 2) {
-        const bareShot = await bareFramePage.screenshot({ clip: bareBounds, timeout: 15000 });
+        const bareShot = await bareFramePage.screenshot({ clip: bareBounds, timeout: 60000, animations: 'disabled', caret: 'hide' });
         fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
         barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
       }
-      bareDiagnostic = await bareFramePage.locator('#bareGodot').contentFrame().locator('canvas').evaluate(c => {
-        const gl=c.getContext('webgl2')||c.getContext('webgl');
-        return {title:document.title,secureContext:isSecureContext,origin:location.origin,canvas:[c.width,c.height],
-          css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],contextLost:gl?.isContextLost?.()??null,
-          renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
-      }).catch(error=>({error:error.message}));
     } catch(error) {
       bareDiagnostic = {error:error.message};
     } finally {
