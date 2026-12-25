@@ -90,7 +90,7 @@ func _ready() -> void:
 		render_probe.material_override = probe_material
 		render_probe.position = Vector3(0.0, 0.0, -6.0)
 		player.camera.add_child(render_probe)
-		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera, " cull_mask=", player.camera.cull_mask, " update_mode=", root_viewport.render_target_update_mode, " camera_position=", player.camera.global_position)
+		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera, " cull_mask=", player.camera.cull_mask, " camera_position=", player.camera.global_position)
 	# A lightweight visible fallback is available even while procedural geometry builds.
 	_create_startup_ground(player.global_position)
 	# Record the first completed renderer frame independently from scene bootstrap.
