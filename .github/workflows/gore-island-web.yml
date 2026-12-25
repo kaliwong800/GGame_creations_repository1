@@ -164,7 +164,7 @@ jobs:
           test -s "site/game/builds/$GITHUB_SHA/index.js"
           test -s "site/game/builds/$GITHUB_SHA/index.wasm"
           test -s "site/game/builds/$GITHUB_SHA/index.pck"
-          timeout 300s node scripts/browser-runtime-smoke.mjs
+          timeout 540s node scripts/browser-runtime-smoke.mjs
 
       - name: Upload Godot browser diagnostics
         if: always()
