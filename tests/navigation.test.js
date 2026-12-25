@@ -6,6 +6,8 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const map=readFileSync(new URL('../src/MapRenderer.js',import.meta.url),'utf8');
 const pSource=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
+const worldSource=readFileSync(new URL('../scripts/archipelago.gd',import.meta.url),'utf8');
+const browserSmoke=readFileSync(new URL('../scripts/browser-runtime-smoke.mjs',import.meta.url),'utf8');
 
 test('the three primary tabs have matching view panels',()=>{
   for(const view of ['creator','map','inspect']){
@@ -45,6 +47,13 @@ test('First-Person syncs the Creator scene before starting Godot',()=>{
   assert.match(main,/GODOT WEB RUNTIME · FIRST FRAME RENDERED/);
   assert.match(main,/godotSceneReady==='true'/);
   assert.match(main,/frame\.src=url\.href/);
+});
+
+test('Godot browser readiness distinguishes first frame from completed world',()=>{
+  assert.match(worldSource,/SHADING_MODE_UNSHADED/);
+  assert.match(worldSource,/camera_pivot\.rotation\.x = deg_to_rad\(-12\.0\)/);
+  assert.match(worldSource,/dataset\.godotWorldReady = 'true'/);
+  assert.match(browserSmoke,/dataset\?\.godotWorldReady === 'true'/);
 });
 
 test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
