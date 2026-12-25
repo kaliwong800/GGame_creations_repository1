@@ -249,7 +249,7 @@ try {
     await page.waitForFunction(() => {
       const iframe = document.querySelector('#playableIslandFrame');
       return iframe?.contentDocument?.documentElement?.dataset?.godotWorldReady === 'true';
-    }, null, { timeout: 120000 });
+    }, null, { timeout: 120000, polling: 250 });
   } catch (error) {
     const runtimeState = await page.evaluate(() => {
       const iframe = document.querySelector('#playableIslandFrame');
