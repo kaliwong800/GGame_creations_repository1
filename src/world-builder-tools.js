@@ -465,11 +465,35 @@ export class WorldBuilderTools {
     const localDelta=this.worldDeltaToParentLocal(source,delta),position=data.position.map((value,index)=>value+localDelta[['x','y','z'][index]]);
     this.model.update(sourceId,{position:this.gridSnap?this.snapPosition(position):position});return true;
   }
-  destroyNode(id) {
+  destroyNode(id,{releaseGpuResources=true}={}) {
     const terrain=this.terrainRecords.get(id);
-    if(terrain){for(const chunk of terrain.chunks.values()){const materials=chunk.meshInstances.map(mi=>mi.material);chunk.node.destroy();chunk.mesh.destroy();for(const material of materials)material?.destroy();}this.terrainRecords.delete(id);}
+    if(terrain){
+      if(releaseGpuResources)for(const chunk of terrain.chunks.values()){
+        const materials=new Set(chunk.meshInstances.map(mi=>mi.material).filter(Boolean));
+        chunk.node.destroy();
+        chunk.mesh.destroy();
+        for(const material of materials)material.destroy?.();
+      }
+      this.terrainRecords.delete(id);
+    }
     const foliage=this.foliageRecords.get(id);
-    if(foliage){for(const chunk of foliage.chunks.values()){chunk.node.destroy();for(const set of Object.values(chunk.sets)){set.vb.destroy();for(const mi of set.meshes){mi.mesh?.destroy();mi.material?.destroy();}}}this.foliageRecords.delete(id);}
+    if(foliage){
+      if(releaseGpuResources)for(const chunk of foliage.chunks.values()){
+        const buffers=new Set(),meshes=new Set(),materials=new Set();
+        for(const set of Object.values(chunk.sets)){
+          if(set.vb)buffers.add(set.vb);
+          for(const mi of set.meshes){if(mi.mesh)meshes.add(mi.mesh);if(mi.material)materials.add(mi.material);}
+        }
+        chunk.node.destroy();
+        for(const buffer of buffers)buffer.destroy?.();
+        for(const mesh of meshes)mesh.destroy?.();
+        for(const material of materials)material.destroy?.();
+      }
+      this.foliageRecords.delete(id);
+    }
   }
-  dispose() {for(const id of [...this.terrainRecords.keys(),...this.foliageRecords.keys()])this.destroyNode(id);}
+  dispose({releaseGpuResources=true}={}) {
+    if(!releaseGpuResources){this.terrainRecords.clear();this.foliageRecords.clear();return;}
+    for(const id of [...this.terrainRecords.keys(),...this.foliageRecords.keys()])this.destroyNode(id,{releaseGpuResources:true});
+  }
 }
