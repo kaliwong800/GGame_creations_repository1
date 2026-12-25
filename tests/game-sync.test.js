@@ -103,3 +103,10 @@ test('mobile Web texture compression has the matching project import setting', a
   assert.match(preset, /^vram_texture_compression\/for_mobile=true$/m);
   assert.match(preset, /^vram_texture_compression\/for_desktop=false$/m);
 });
+
+
+test('GLB collision shapes are captured before static render meshes are batched', async () => {
+  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
+  const ordered = godot.match(/_creator_add_glb_collisions\(imported\)[\\s\\S]{0,180}_creator_optimize_static_glb\(imported\)/g) || [];
+  assert.equal(ordered.length, 2, 'both inline and streamed GLB imports must build collision before optimization');
+});
