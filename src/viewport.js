@@ -2,6 +2,7 @@ import * as pc from 'playcanvas';
 import { WorldBuilderTools } from './world-builder-tools.js';
 import { PerformanceOptimizer } from './performance-optimizer.js';
 import { getDeviceProfile } from './device-profile.js';
+import { getTextureTargetSize } from './texture-budget.js';
 export class EngineViewport {
  constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
@@ -105,6 +106,34 @@ export class EngineViewport {
   return node;
 }
  releaseModelBudget(id){const bytes=this.modelAssetBytes.get(id)||0;if(bytes){this.loadedModelBytes=Math.max(0,this.loadedModelBytes-bytes);this.modelAssetBytes.delete(id);}}
+ limitImportedTextures(containerResource){
+  const textures=containerResource?.textures;
+  if(!Array.isArray(textures)||!textures.length)return 0;
+  const maxSize=this.deviceProfile?.textureMaxSize||1024;
+  let resized=0;
+  for(const texture of textures){
+   let source;
+   try{source=texture?.getSource?.();}catch{source=null;}
+   if(!source)continue;
+   const sourceWidth=Number(source.width||source.naturalWidth||0),sourceHeight=Number(source.height||source.naturalHeight||0);
+   const target=getTextureTargetSize(sourceWidth,sourceHeight,maxSize);
+   if(!target||target.width===sourceWidth&&target.height===sourceHeight)continue;
+   const canvas=document.createElement('canvas');canvas.width=target.width;canvas.height=target.height;
+   const context=canvas.getContext('2d');
+   if(!context)continue;
+   try{
+    context.drawImage(source,0,0,target.width,target.height);
+    texture.setSource(canvas);
+    texture.mipmaps=true;
+    texture.minFilter=pc.FILTER_LINEAR_MIPMAP_LINEAR;
+    texture.magFilter=pc.FILTER_LINEAR;
+    texture.anisotropy=Math.min(4,this.app?.graphicsDevice?.maxAnisotropy||1);
+    resized++;
+   }catch(error){console.warn('[Creator] Imported texture downscale skipped.',error);}
+  }
+  if(resized)console.info('[Creator] Imported textures capped at '+maxSize+' px · '+resized+' resized.');
+  return resized;
+ }
  async loadModel(data,node){
   if(this.modelLoads.has(data.id))return;
   this.modelLoads.add(data.id);
@@ -127,6 +156,7 @@ export class EngineViewport {
    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);this.releaseModelBudget(data.id);return;}
    ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{
     if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}if(error||!asset?.resource){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);console.error('GLB import failed',error);return;}
+    this.limitImportedTextures(asset.resource);
     if(this.app!==ownerApp||this.nodes.get(data.id)!==node){this.releaseModelBudget(data.id);return;}
     const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);
    });
