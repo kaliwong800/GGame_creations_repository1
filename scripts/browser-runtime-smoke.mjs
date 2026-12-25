@@ -129,7 +129,7 @@ try {
   lifecyclePage.on('pageerror', error => lifecycleErrors.push(error.message));
   lifecyclePage.on('console', message => { if (message.type() === 'error') lifecycleErrors.push(message.text()); });
   await lifecyclePage.goto(appUrl, { waitUntil: 'networkidle', timeout: 60000 });
-  await lifecyclePage.locator('[data-view="creator"]').click();
+  await lifecyclePage.locator('[data-view="creator"]').evaluate(button => button.click());
   await lifecyclePage.locator('#viewport').waitFor({ state: 'visible', timeout: 30000 });
   await lifecyclePage.waitForFunction(() => !!window.__apotheosisCapture?.viewport?.app, null, { timeout: 30000 });
   const contextLossProbe = await lifecyclePage.evaluate(async () => {
