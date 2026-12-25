@@ -237,14 +237,21 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 func environment_setup() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_SKY
-	e.sky = Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.10, 0.23, 0.30)
-	sky_material.sky_horizon_color = Color(0.55, 0.64, 0.58)
-	sky_material.ground_bottom_color = Color(0.035, 0.075, 0.065)
-	sky_material.ground_horizon_color = Color(0.25, 0.34, 0.22)
-	e.sky.sky_material = sky_material
+	# Keep the browser path on Godot's built-in Compatibility materials. This
+	# avoids a shader-compile failure leaving every authored mesh transparent/black
+	# on WebGL implementations with incomplete derivative support.
+	if OS.has_feature("web"):
+		e.background_mode = Environment.BG_COLOR
+		e.background_color = Color(0.10, 0.18, 0.16)
+	else:
+		e.background_mode = Environment.BG_SKY
+		e.sky = Sky.new()
+		var sky_material := ProceduralSkyMaterial.new()
+		sky_material.sky_top_color = Color(0.10, 0.23, 0.30)
+		sky_material.sky_horizon_color = Color(0.55, 0.64, 0.58)
+		sky_material.ground_bottom_color = Color(0.035, 0.075, 0.065)
+		sky_material.ground_horizon_color = Color(0.25, 0.34, 0.22)
+		e.sky.sky_material = sky_material
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.48, 0.59, 0.66)
 	e.ambient_light_energy = 0.78
@@ -321,11 +328,7 @@ func archipelago() -> void:
 	plane.size = Vector2(650, 650)
 	water.mesh = plane
 	water.position.y = -5.5
-	var wm := ShaderMaterial.new()
-	wm.shader = WATER_SHADER
-	wm.set_shader_parameter("deep_color", Color(0.012, 0.075, 0.095))
-	wm.set_shader_parameter("shallow_color", Color(0.035, 0.22, 0.23))
-	water.material_override = wm
+	water.material_override = _water_material(Color(0.012, 0.075, 0.095), Color(0.035, 0.22, 0.23))
 	world_root.add_child(water)
 	# The shared world root scales every landmass, bridge and biome to three times its former footprint.
 	blob("CentralCityIsland", Vector3.ZERO, 98.0, 98.0, 1)
@@ -760,7 +763,14 @@ func _add_window_transform(chunks: Dictionary, world_pos: Vector3, rotation: Bas
 	var center := Vector3((float(key.x) + 0.5) * chunk_size, 0.0, (float(key.y) + 0.5) * chunk_size)
 	chunks[key].append(Transform3D(rotation, world_pos - center))
 
-func _world_material(color: Color, roughness: float, detail_scale: float, metallic: float) -> ShaderMaterial:
+func _world_material(color: Color, roughness: float, detail_scale: float, metallic: float) -> Material:
+	if OS.has_feature("web"):
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = color
+		fallback.roughness = roughness
+		fallback.metallic = metallic
+		fallback.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return fallback
 	var material := ShaderMaterial.new()
 	material.shader = WORLD_SURFACE_SHADER
 	material.set_shader_parameter("base_color", color)
@@ -769,11 +779,30 @@ func _world_material(color: Color, roughness: float, detail_scale: float, metall
 	material.set_shader_parameter("surface_metallic", metallic)
 	return material
 
-func _foliage_material(color: Color, wind_strength: float) -> ShaderMaterial:
+func _foliage_material(color: Color, wind_strength: float) -> Material:
+	if OS.has_feature("web"):
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = color
+		fallback.roughness = 0.94
+		fallback.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return fallback
 	var material := ShaderMaterial.new()
 	material.shader = FOLIAGE_SHADER
 	material.set_shader_parameter("leaf_color", color)
 	material.set_shader_parameter("wind_strength", wind_strength)
+	return material
+
+func _water_material(deep: Color, shallow: Color) -> Material:
+	if OS.has_feature("web"):
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = shallow
+		fallback.roughness = 0.18
+		fallback.metallic = 0.12
+		return fallback
+	var material := ShaderMaterial.new()
+	material.shader = WATER_SHADER
+	material.set_shader_parameter("deep_color", deep)
+	material.set_shader_parameter("shallow_color", shallow)
 	return material
 
 func _make_organic_canopy_mesh(seed_value: int, rings: int, segments: int) -> ArrayMesh:
@@ -886,10 +915,7 @@ func future_city() -> void:
 
 func crash_marsh() -> void:
 	var pond_mesh := _make_organic_canopy_mesh(901, 8, 16)
-	var pond_mat := ShaderMaterial.new()
-	pond_mat.shader = WATER_SHADER
-	pond_mat.set_shader_parameter("deep_color", Color(0.012, 0.045, 0.04))
-	pond_mat.set_shader_parameter("shallow_color", Color(0.045, 0.13, 0.085))
+	var pond_mat := _water_material(Color(0.012, 0.045, 0.04), Color(0.045, 0.13, 0.085))
 	for i in range(7):
 		var pond := MeshInstance3D.new()
 		pond.mesh = pond_mesh
