@@ -79,3 +79,11 @@ test('GLB texture loading applies the active device texture-size cap', async () 
   assert.match(source, /texture\.setSource\(canvas\)/);
   assert.match(source, /limitImportedTextures\(asset\.resource\)/);
 });
+
+
+test('static mesh batches use a wider world-space bound than culling chunks', async () => {
+  const source = await readFile(new URL('../src/performance-optimizer.js', import.meta.url), 'utf8');
+  assert.match(source, /batchSize=256/);
+  assert.match(source, /addGroup\('World Builder Static Props',false,this\.batchSize\)/);
+  assert.match(source, /this\.chunkSize=chunkSize;this\.batchSize=batchSize/);
+});
