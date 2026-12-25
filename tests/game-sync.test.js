@@ -76,3 +76,21 @@ test('procedural city facade repeats are batched into MultiMesh draw groups', as
   assert.match(godot, /_add_building_multimesh\(body, "BuildingBalconies"/);
   assert.match(godot, /func _add_building_multimesh[\s\S]*?MultiMesh\.new\(\)[\s\S]*?set_instance_transform/);
 });
+
+
+test('world surface shader keeps triplanar coordinates and world-space bump normals', async () => {
+  const shader = await readFile(new URL('../shaders/world_surface.gdshader', import.meta.url), 'utf8');
+  assert.match(shader, /world_position\.zy/);
+  assert.match(shader, /world_position\.xz/);
+  assert.match(shader, /world_position\.xy/);
+  assert.match(shader, /MODEL_NORMAL_MATRIX/);
+  assert.match(shader, /dFdx\(world_position\)/);
+  assert.match(shader, /NORMAL = normalize\(mat3\(VIEW_MATRIX\)/);
+});
+
+test('native high-quality lighting uses bounded two-split directional shadows', async () => {
+  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
+  assert.match(godot, /SHADOW_PARALLEL_2_SPLITS/);
+  assert.match(godot, /sun\.directional_shadow_max_distance/);
+  assert.match(godot, /quality == "high" and not OS\.has_feature\("web"\)/);
+});
