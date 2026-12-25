@@ -245,10 +245,34 @@ try {
   }, null, { timeout: 60000 });
   // Do not confuse the early fallback frame with a playable world. Wait until Godot
   // has generated every authored biome, hydrated Creator data and enabled the player.
-  await page.waitForFunction(() => {
-    const iframe = document.querySelector('#playableIslandFrame');
-    return iframe?.contentDocument?.documentElement?.dataset?.godotWorldReady === 'true';
-  }, null, { timeout: 120000 });
+  try {
+    await page.waitForFunction(() => {
+      const iframe = document.querySelector('#playableIslandFrame');
+      return iframe?.contentDocument?.documentElement?.dataset?.godotWorldReady === 'true';
+    }, null, { timeout: 120000 });
+  } catch (error) {
+    const runtimeState = await page.evaluate(() => {
+      const iframe = document.querySelector('#playableIslandFrame');
+      const doc = iframe?.contentDocument;
+      const canvas = doc?.querySelector('canvas');
+      const gl = canvas?.getContext('webgl2') || canvas?.getContext('webgl');
+      return {
+        stage: doc?.documentElement?.dataset?.godotStage || 'no-stage-marker',
+        sceneReady: doc?.documentElement?.dataset?.godotSceneReady === 'true',
+        worldReady: doc?.documentElement?.dataset?.godotWorldReady === 'true',
+        frameState: iframe?.dataset.runtimeState || 'unknown',
+        canvas: canvas ? [canvas.width, canvas.height] : null,
+        contextLost: gl?.isContextLost?.() ?? null,
+        title: doc?.title || null,
+        bodyText: doc?.body?.innerText?.slice(0, 500) || null
+      };
+    });
+    const frameBounds = await page.locator('#playableIslandFrame').boundingBox();
+    if (frameBounds?.width > 1 && frameBounds?.height > 1) {
+      await page.screenshot({ path: path.join(debugDir, 'world-startup-timeout.png'), clip: frameBounds, timeout: 30000 }).catch(() => {});
+    }
+    throw new Error('Godot world startup timed out; last runtime stage: ' + JSON.stringify(runtimeState) + ' · ' + error.message);
+  }
 
   // A WebGL context only proves that the browser allocated graphics resources.
   // Keep sampling the composited canvas until the game scene itself is visibly rendered.
