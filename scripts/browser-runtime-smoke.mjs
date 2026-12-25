@@ -139,7 +139,7 @@ try {
     return !!viewport?.app && !viewport.contextLost && !!viewport.app.graphicsDevice.gl &&
       !viewport.app.graphicsDevice.gl.isContextLost();
   }, null, { timeout: 30000 });
-  const teardownErrors = errors.filter(item => /deleteBuffer|INVALID_OPERATION|null is not an object|destroy.*buffer/i.test(item.message || ''));
+  const teardownErrors = errors.filter(item => /deleteBuffer|INVALID_OPERATION|null is not an object|destroy.*buffer/i.test(item));
   if (teardownErrors.length) throw new Error('WebGL context recovery emitted teardown errors: ' + JSON.stringify(teardownErrors));
   console.log('WEBGL CONTEXT LOSS / RESTORE PASS', JSON.stringify(contextLossProbe));
 
