@@ -42,6 +42,7 @@ func _apply_phone_performance_profile() -> void:
 
 
 func _ready() -> void:
+	_set_runtime_stage("starting")
 	_apply_phone_performance_profile()
 	# Install the player and its active camera BEFORE generating the world. The previous
 	# order built thousands of procedural nodes before a camera existed, so slow phones
@@ -73,12 +74,16 @@ func _ready() -> void:
 		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true';", true)
 	print("[GodotRuntime] FIRST_FRAME_RENDERED")
 	environment_setup()
+	_set_runtime_stage("environment_ready")
 	await RenderingServer.frame_post_draw
 	archipelago()
+	_set_runtime_stage("islands_ready")
 	await RenderingServer.frame_post_draw
 	city(Vector3.ZERO, 7, 11.5, 82.0, 84127)
+	_set_runtime_stage("central_city_ready")
 	await RenderingServer.frame_post_draw
 	farm_town()
+	_set_runtime_stage("farm_ready")
 	# The authored starter biome is now present; remove the temporary startup floor
 	# and restore the normal first-person horizon before the remaining islands build.
 	var startup_ground := get_node_or_null("FirstPersonStartupGround")
@@ -88,11 +93,14 @@ func _ready() -> void:
 		player.camera_pivot.rotation.x = 0.0
 	await RenderingServer.frame_post_draw
 	future_city()
+	_set_runtime_stage("future_city_ready")
 	await RenderingServer.frame_post_draw
 	crash_marsh()
+	_set_runtime_stage("marsh_ready")
 	await RenderingServer.frame_post_draw
 	# Creator scene hydration must not delay first frame; camera is already active.
 	await apply_creator_scene()
+	_set_runtime_stage("creator_scene_ready")
 	var selected_spawn = _creator_read_player_spawn()
 	if selected_spawn is Vector3:
 		player.position = selected_spawn + Vector3(0, 1.7, 0)
@@ -100,12 +108,19 @@ func _ready() -> void:
 	call_deferred("_settle_player_spawn", player)
 	call_deferred("_creator_start_asset_streaming", player)
 	await apply_creator_blueprints()
+	_set_runtime_stage("blueprints_ready")
 	# This is the authoritative readiness marker: the authored world, player spawn,
 	# Creator scene hydration and Blueprint startup have all completed.
 	await RenderingServer.frame_post_draw
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
 	print("[GodotRuntime] WORLD_READY")
+
+
+func _set_runtime_stage(stage: String) -> void:
+	print("[GodotRuntime] STAGE=", stage)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("document.documentElement.dataset.godotStage = " + JSON.stringify(stage) + ";", true)
 
 
 func _create_startup_ground(spawn: Vector3) -> void:
