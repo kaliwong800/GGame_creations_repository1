@@ -1367,8 +1367,10 @@ func _creator_show_scene_sync_error(message: String) -> void:
 	push_warning("Creator scene sync failed: %s" % message)
 
 
-func _on_creator_scene_request_completed(result: Array) -> void:
-	_creator_scene_request_result = result
+func _on_creator_scene_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
+	# HTTPRequest.request_completed emits four positional arguments, not one Array.
+	# Preserve the tuple for the validation logic below and always release the waiter.
+	_creator_scene_request_result = [result, response_code, headers, body]
 	_creator_scene_request_done = true
 
 
