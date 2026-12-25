@@ -21,6 +21,7 @@ var _creator_asset_loaded_bytes := 0
 var _creator_asset_memory_budget_bytes := 512 * 1024 * 1024
 var _creator_scene_request_done := false
 var _creator_scene_request_result: Array = []
+var _creator_scene_fetch_callback
 var _render_probe: MeshInstance3D
 var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
@@ -77,7 +78,7 @@ func _ready() -> void:
 		player.camera_pivot.rotation.x = deg_to_rad(-12.0)
 		# Temporary browser render probe: a camera-attached unshaded marker proves whether
 		# the active Godot viewport is actually drawing, independent of world generation.
-		var _render_probe := MeshInstance3D.new()
+		_render_probe = MeshInstance3D.new()
 		_render_probe.name = "GodotBrowserRenderProbe"
 		var probe_mesh := BoxMesh.new()
 		probe_mesh.size = Vector3(3.0, 3.0, 0.25)
@@ -1373,11 +1374,17 @@ func _creator_show_scene_sync_error(message: String) -> void:
 	push_warning("Creator scene sync failed: %s" % message)
 
 
-func _on_creator_scene_request_completed(result: int, response_code: int, headers: PackedStringArray, body: PackedByteArray) -> void:
-	# HTTPRequest.request_completed emits four positional arguments, not one Array.
-	# Preserve the tuple for the validation logic below and always release the waiter.
-	_creator_scene_request_result = [result, response_code, headers, body]
+func _on_creator_scene_fetch_completed(args: Array) -> void:
+	# JavaScriptBridge callbacks receive one Array containing the JavaScript arguments.
+	if args.size() < 2:
+		_creator_scene_request_result = [-1, "Browser fetch returned an incomplete response."]
+	else:
+		_creator_scene_request_result = [int(args[0]), str(args[1])]
 	_creator_scene_request_done = true
+	var window := JavaScriptBridge.get_interface("window")
+	if window != null:
+		window.__goreCreatorSceneFetchCallback = null
+	_creator_scene_fetch_callback = null
 
 
 # Apply supported Creator Studio objects to the playable Godot world.
@@ -1389,34 +1396,34 @@ func apply_creator_scene() -> void:
 	if typeof(scene_url) != TYPE_STRING or str(scene_url).is_empty():
 		_creator_show_scene_sync_error("The runtime could not resolve the Creator scene endpoint.")
 		return
-	var request := HTTPRequest.new()
-	request.timeout = 8.0
-	add_child(request)
 	_creator_scene_request_done = false
 	_creator_scene_request_result.clear()
-	request.request_completed.connect(_on_creator_scene_request_completed, CONNECT_ONE_SHOT)
-	var request_error := request.request(scene_url)
-	if request_error != OK:
-		request.queue_free()
-		_creator_show_scene_sync_error("Scene request could not start: %s" % error_string(request_error))
+	# Use the browser's native Fetch API so the service worker can serve the IndexedDB
+	# scene consistently inside the Godot iframe. Keep the callback reference alive
+	# until the Promise settles; JavaScriptBridge callbacks receive one Array argument.
+	_creator_scene_fetch_callback = JavaScriptBridge.create_callback(_on_creator_scene_fetch_completed)
+	var window := JavaScriptBridge.get_interface("window")
+	if window == null:
+		_creator_scene_fetch_callback = null
+		_creator_show_scene_sync_error("The browser window interface is unavailable.")
 		return
-	# Some Web export/browser combinations do not deliver HTTPRequest's timeout signal.
-	# Keep the main loop alive and enforce a separate deadline so startup can never hang.
-	var deadline := Time.get_ticks_msec() + 10000
+	window.__goreCreatorSceneFetchCallback = _creator_scene_fetch_callback
+	var fetch_script := "fetch(" + JSON.stringify(str(scene_url)) + ", {cache: 'no-store'}).then(async response => window.__goreCreatorSceneFetchCallback(response.status, await response.text())).catch(error => window.__goreCreatorSceneFetchCallback(0, String(error)));"
+	JavaScriptBridge.eval(fetch_script, true)
+	var deadline := Time.get_ticks_msec() + 15000
 	while not _creator_scene_request_done and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	if not _creator_scene_request_done:
-		request.cancel_request()
-		request.queue_free()
-		_creator_show_scene_sync_error("Creator scene request timed out after 10 seconds; continuing with the generated starter world.")
+		window.__goreCreatorSceneFetchCallback = null
+		_creator_scene_fetch_callback = null
+		_creator_show_scene_sync_error("Creator scene fetch timed out after 15 seconds; continuing with the generated starter world.")
 		return
 	var result := _creator_scene_request_result
-	request.queue_free()
-	if result.size() < 4 or int(result[1]) != 200:
-		var response_code := int(result[1]) if result.size() > 1 else -1
-		_creator_show_scene_sync_error("Scene storage returned HTTP %d. Reopen First-Person after Creator sync completes." % response_code)
+	if result.size() < 2 or int(result[0]) != 200:
+		var response_code := int(result[0]) if result.size() > 0 else -1
+		_creator_show_scene_sync_error("Scene storage returned HTTP %d: %s. Reopen First-Person after Creator sync completes." % [response_code, str(result[1]) if result.size() > 1 else "No response body"])
 		return
-	var raw: String = result[3].get_string_from_utf8()
+	var raw: String = str(result[1])
 	if raw.is_empty():
 		_creator_show_scene_sync_error("The saved Creator scene is empty.")
 		return
