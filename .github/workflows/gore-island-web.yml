@@ -18,6 +18,9 @@ on:
       - "vite.config.js"
       - "public/**"
       - "preview/**"
+      - "README.md"
+      - "BUILD_LOG.md"
+      - "PROJECT_STATE.md"
       - ".github/workflows/gore-island-web.yml"
   workflow_dispatch:
 
