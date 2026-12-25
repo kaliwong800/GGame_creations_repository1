@@ -1,4 +1,4 @@
-# gore_island
+# Apotheosis of the Phlegethon
 
 Mobile-first 3D Creator Studio and a playable Godot 4.4.1 zombie-survival island prototype.
 
