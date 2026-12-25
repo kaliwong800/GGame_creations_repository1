@@ -115,6 +115,34 @@ try {
   await page.screenshot({ path: path.join(debugDir, 'castle-overhead.png'), fullPage: true, timeout: 60000 });
   console.log('CASTLE OVERHEAD SCREENSHOT CAPTURED');
 
+  const contextLossProbe = await page.evaluate(async () => {
+    const viewport = window.__apotheosisCapture?.viewport;
+    const canvas = viewport?.canvas;
+    const gl = canvas?.getContext('webgl2');
+    const extension = gl?.getExtension('WEBGL_lose_context');
+    if (!viewport || !gl || !extension) throw new Error('WebGL context-loss test prerequisites are unavailable');
+    const lost = new Promise((resolve, reject) => {
+      canvas.addEventListener('webglcontextlost', resolve, { once: true });
+      setTimeout(() => reject(new Error('WebGL context-loss event did not fire')), 5000);
+    });
+    extension.loseContext();
+    await lost;
+    if (!gl.isContextLost()) throw new Error('WebGL context did not enter the lost state');
+    return { lost: true };
+  });
+  await page.evaluate(() => {
+    const canvas = window.__apotheosisCapture.viewport.canvas;
+    canvas.getContext('webgl2').getExtension('WEBGL_lose_context').restoreContext();
+  });
+  await page.waitForFunction(() => {
+    const viewport = window.__apotheosisCapture?.viewport;
+    return !!viewport?.app && !viewport.contextLost && !!viewport.app.graphicsDevice.gl &&
+      !viewport.app.graphicsDevice.gl.isContextLost();
+  }, null, { timeout: 30000 });
+  const teardownErrors = errors.filter(item => /deleteBuffer|INVALID_OPERATION|null is not an object|destroy.*buffer/i.test(item.message || ''));
+  if (teardownErrors.length) throw new Error('WebGL context recovery emitted teardown errors: ' + JSON.stringify(teardownErrors));
+  console.log('WEBGL CONTEXT LOSS / RESTORE PASS', JSON.stringify(contextLossProbe));
+
   const assetStreamProbe = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
