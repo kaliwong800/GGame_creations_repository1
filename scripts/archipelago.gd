@@ -48,8 +48,8 @@ func _ready() -> void:
 	# Explicitly keep the root Web viewport rendering. Do not rely on inherited
 	# SubViewport update defaults after the Creator renderer releases its context.
 	var root_viewport := get_viewport()
-	root_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	root_viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	# The root viewport is a Window, not a SubViewport. Window viewports render
+	# automatically; render_target_update_mode/clear_mode only exist on SubViewport.
 	root_viewport.transparent_bg = false
 	root_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_apply_phone_performance_profile()
