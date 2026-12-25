@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { buildCreatorScenePayload } from '../src/game-sync.js';
 
 test('sync preserves primitive transforms, hierarchy and visibility', () => {
@@ -48,3 +49,21 @@ test('sync carries valid compact GLB data and reports oversized or missing model
 test('sync rejects non-array input', () => { assert.throws(()=>buildCreatorScenePayload(null),TypeError); });
 
 test('sync includes PBR material values for mesh entities',()=>{const result=buildCreatorScenePayload([{id:'wall',kind:'box',color:'#ffffff',materialData:{roughness:.2,metallic:.8,emission:.1}}]);assert.deepEqual(result.payload.entities[0].materialData,{roughness:.2,metallic:.8,emission:.1});});
+
+
+test('Godot web export is single-threaded and enables mobile VRAM compression', async () => {
+  const preset = await readFile(new URL('../export_presets.cfg', import.meta.url), 'utf8');
+  assert.match(preset, /^variant\/thread_support=false$/m);
+  assert.match(preset, /^vram_texture_compression\/for_mobile=true$/m);
+});
+
+test('Creator scene handoff remains IndexedDB-backed and reports Godot load failures visibly', async () => {
+  const worker = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
+  assert.match(worker, /indexedDB\.open\('islandfall-creator-local',\s*3\)/);
+  assert.match(worker, /__gore_scene/);
+  assert.match(godot, /HTTPRequest\.new\(\)/);
+  assert.match(godot, /_creator_show_scene_sync_error\(/);
+  assert.match(godot, /CREATOR SCENE SYNC ERROR/);
+  assert.doesNotMatch(godot, /get_interface\("localStorage"\)[\s\S]{0,180}gameScene/);
+});
