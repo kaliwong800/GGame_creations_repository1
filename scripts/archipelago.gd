@@ -549,6 +549,23 @@ func _add_city_batch(node_name: String, transforms: Array[Transform3D], material
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world_root.add_child(instance)
 
+func _add_building_multimesh(parent: Node3D, node_name: String, mesh: Mesh, transforms: Array[Transform3D], material: Material, range_end: float) -> void:
+	if transforms.is_empty():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multimesh.set_instance_transform(index, transforms[index])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.visibility_range_end = range_end
+	parent.add_child(instance)
+
+
 func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	var body := StaticBody3D.new()
 	body.name = "ArchitecturalBuilding"
@@ -584,14 +601,11 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	roof_volume.visibility_range_end = 125.0
 	body.add_child(roof_volume)
 	var pier_mesh := rounded_box_mesh(Vector3(0.19, maxf(2.0, size.y * 0.82), 0.19), 0.07)
+	var pier_transforms: Array[Transform3D] = []
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			var pier := MeshInstance3D.new()
-			pier.mesh = pier_mesh
-			pier.position = Vector3(sx * size.x * 0.43, 0.0, sz * size.z * 0.43)
-			pier.material_override = accent
-			pier.visibility_range_end = 125.0
-			body.add_child(pier)
+			pier_transforms.append(Transform3D(Basis.IDENTITY, Vector3(sx * size.x * 0.43, 0.0, sz * size.z * 0.43)))
+	_add_building_multimesh(body, "BuildingPiers", pier_mesh, pier_transforms, accent, 125.0)
 	var roof_rail := MeshInstance3D.new()
 	roof_rail.mesh = rounded_box_mesh(Vector3(size.x * 0.74, 0.16, size.z * 0.78), 0.07)
 	roof_rail.position.y = size.y * 0.5 + 0.08
@@ -599,22 +613,16 @@ func building(pos: Vector3, size: Vector3, variation: float) -> void:
 	roof_rail.visibility_range_end = 125.0
 	body.add_child(roof_rail)
 	var floor_band_mesh := rounded_box_mesh(Vector3(size.x * 1.025, 0.11, size.z * 1.025), 0.045)
+	var floor_band_transforms: Array[Transform3D] = []
 	for floor_index in range(1, maxi(1, int(size.y / 3.8))):
-		var floor_band := MeshInstance3D.new()
-		floor_band.mesh = floor_band_mesh
-		floor_band.position.y = -size.y * 0.5 + float(floor_index) * 3.8
-		floor_band.material_override = trim
-		floor_band.visibility_range_end = 120.0
-		body.add_child(floor_band)
+		floor_band_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, -size.y * 0.5 + float(floor_index) * 3.8, 0.0)))
+	_add_building_multimesh(body, "BuildingFloorBands", floor_band_mesh, floor_band_transforms, trim, 120.0)
 	if variation > 0.42 and size.y > 12.0:
 		var balcony_mesh := rounded_box_mesh(Vector3(size.x * 0.58, 0.18, 1.0), 0.07)
+		var balcony_transforms: Array[Transform3D] = []
 		for floor_index in range(1, maxi(2, int(size.y / 7.6))):
-			var balcony := MeshInstance3D.new()
-			balcony.mesh = balcony_mesh
-			balcony.position = Vector3(0.0, -size.y * 0.5 + float(floor_index) * 7.6, size.z * 0.5 + 0.46)
-			balcony.material_override = trim
-			balcony.visibility_range_end = 105.0
-			body.add_child(balcony)
+			balcony_transforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, -size.y * 0.5 + float(floor_index) * 7.6, size.z * 0.5 + 0.46)))
+		_add_building_multimesh(body, "BuildingBalconies", balcony_mesh, balcony_transforms, trim, 105.0)
 	# Recessed entrance surround, dark door, canopy and approach step at street level.
 	var door_frame := MeshInstance3D.new()
 	door_frame.mesh = rounded_box_mesh(Vector3(1.95, 3.15, 0.20), 0.12)
