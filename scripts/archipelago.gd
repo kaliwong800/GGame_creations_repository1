@@ -123,7 +123,7 @@ func _ready() -> void:
 	future_city()
 	_set_runtime_stage("future_city_ready")
 	await get_tree().process_frame
-	crash_marsh()
+	await crash_marsh()
 	_set_runtime_stage("marsh_ready")
 	await get_tree().process_frame
 	# Creator scene hydration must not delay first frame; camera is already active.
@@ -918,12 +918,20 @@ func crash_marsh() -> void:
 	aircraft_wreck(MARSH + Vector3(5, 1.4, -8))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 88221
-	for i in range(42):
+	# WebGL's software-rendered CI and mid-range phones cannot absorb 42 individually
+	# constructed multi-mesh zombies in one frame. Start with a visible local wave;
+	# desktop builds retain the full authored horde.
+	var zombie_count := 12 if OS.has_feature("web") else 42
+	for i in range(zombie_count):
 		var zombie := CharacterBody3D.new()
 		zombie.name = "MarshHorde_%02d" % i
 		zombie.set_script(ZOMBIE_SCRIPT)
 		zombie.position = MARSH + Vector3(rng.randf_range(-43, 43), 1, rng.randf_range(-38, 38))
 		world_root.add_child(zombie)
+		# Let the renderer finish small batches before adding more skeletal meshes.
+		if (i + 1) % 4 == 0:
+			await get_tree().process_frame
+	print("[GodotRuntime] MARSH_HORDE_READY count=", zombie_count, " web=", OS.has_feature("web"))
 
 func large_farmhouse(pos: Vector3) -> void:
 	# Main white farmhouse landmark: broader footprint, deep porch, gabled roof and chimney.
