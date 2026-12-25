@@ -14,8 +14,12 @@ func _initialize() -> void:
 	for mesh_name in checks:
 		if not _has_outward_winding(checks[mesh_name]):
 			push_error("MESH WINDING AUDIT FAIL: %s contains inward-facing or degenerate triangles" % mesh_name)
+			checks.clear()
+			generator.free()
 			quit(1)
 			return
+	checks.clear()
+	generator.free()
 	print("MESH WINDING AUDIT PASS: rounded boxes and architectural shells face outward")
 	quit(0)
 
