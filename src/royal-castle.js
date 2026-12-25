@@ -47,15 +47,13 @@ export function buildRoyalCastleScene(){
  add('Kingdom · natural pale shoreline','cylinder',[0,-1,0],[1010,2,1010],PALETTE.shore);
  add('Kingdom · central green','cylinder',[0,.2,0],[970,1.2,970],PALETTE.grass);
  // Four continuous concentric defensive rings: curved short masonry courses, not square blocks.
- ringWall('First royal circuit · inner wall',178,22,9,72);
- ringWall('Second circuit · noble ward',268,19,8,72);
- ringWall('Third circuit · guild ward',358,16,8,72);
- ringWall('Fourth circuit · outer kingdom',448,14,8,72);
+ ringWall('Inner royal wall',178,22,9,72);
+ ringWall('Middle civic wall',310,18,8,72);
+ ringWall('Outer kingdom wall',448,14,8,72);
  // Densify the inhabited rings with rounded towers and compact circular rooflines.
- roundedDistrict('Inner royal ward',125,18);
- roundedDistrict('Noble residential ward',225,24);
- roundedDistrict('Guild and market ward',315,32);
- roundedDistrict('Outer artisan ward',405,40);
+ roundedDistrict('Royal capital ward',112,18);
+ roundedDistrict('Noble and civic ward',244,28);
+ roundedDistrict('Outer market and artisan ward',378,40);
  // Citadel: circular moat, concentric curtain, cylindrical towers and domed keep.
  add('Citadel · moat','cylinder',[0,.65,0],[250,1.3,250],PALETTE.water);
  add('Citadel · causeway','capsule',[0,1.5,104],[20,2.5,112],PALETTE.pale,[0,0,0]);
