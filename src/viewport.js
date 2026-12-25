@@ -64,12 +64,12 @@ export class EngineViewport {
   texture.setSource(canvas);texture.addressU=pc.ADDRESS_REPEAT;texture.addressV=pc.ADDRESS_REPEAT;
   texture.minFilter=pc.FILTER_LINEAR_MIPMAP_LINEAR;texture.magFilter=pc.FILTER_LINEAR;
   texture.anisotropy=Math.min(8,this.app.graphicsDevice.maxAnisotropy||1);
-  this.masonryTexture=texture;return texture;
+  this.masonryCanvas=canvas;this.masonryTexture=texture;return texture;
  }
  createMasonryNormalTexture(){
   if(this.masonryNormalTexture)return this.masonryNormalTexture;
-  const source=this.createMasonryTexture().getSource();
-  const canvas=source;
+  this.createMasonryTexture();
+  const canvas=this.masonryCanvas;
   const context=canvas.getContext('2d',{willReadFrequently:true});
   const input=context.getImageData(0,0,canvas.width,canvas.height).data;
   const output=document.createElement('canvas');output.width=canvas.width;output.height=canvas.height;
@@ -221,6 +221,6 @@ export class EngineViewport {
  resize(){if(this.app){this.app.graphicsDevice.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,1.5);this.app.resizeCanvas();this.drawGizmo();}}
  setMoveInput(direction,active){if(active)this.moveInputs.add(direction);else this.moveInputs.delete(direction);if(this.moveInputs.size&&!this.moveFrame){let previous=performance.now();const tick=now=>{const dt=Math.min(.05,(now-previous)/1000);previous=now;if(!this.firstPerson||!this.moveInputs.size){this.moveFrame=0;return;}const yaw=this.yaw*Math.PI/180,f=new pc.Vec3(Math.sin(yaw),0,Math.cos(yaw)),r=new pc.Vec3(Math.cos(yaw),0,-Math.sin(yaw)),w=new pc.Vec3();if(this.moveInputs.has('forward'))w.add(f);if(this.moveInputs.has('back'))w.sub(f);if(this.moveInputs.has('right'))w.add(r);if(this.moveInputs.has('left'))w.sub(r);const sprint=this.moveInputs.has('sprint'),speed=sprint?10:5.5;if(w.lengthSq())w.normalize().mulScalar(speed);this.fpVelocity=this.fpVelocity||new pc.Vec3();this.fpVelocity.x+=(w.x-this.fpVelocity.x)*Math.min(1,dt*9);this.fpVelocity.z+=(w.z-this.fpVelocity.z)*Math.min(1,dt*9);this.fpPosition.x+=this.fpVelocity.x*dt;this.fpPosition.z+=this.fpVelocity.z*dt;this.fpVelocityY=(this.fpVelocityY||0)-19*dt;this.fpPosition.y+=this.fpVelocityY*dt;if(this.fpPosition.y<1.7){this.fpPosition.y=1.7;this.fpVelocityY=0;this.fpGrounded=true;this.moveInputs.delete('jump');}else this.fpGrounded=false;const moving=Math.hypot(this.fpVelocity.x,this.fpVelocity.z);this.fpBob=Math.sin(now*.012)*Math.min(.045,moving*.007);this.camera.camera.fov+=((sprint?84:75)-this.camera.camera.fov)*Math.min(1,dt*4);this.updateCamera();this.camera.setPosition(this.fpPosition.x,this.fpPosition.y+this.fpBob,this.fpPosition.z);const c=document.querySelector('#inspectCoords');if(c)c.textContent=`X ${this.fpPosition.x.toFixed(1)} · Y ${this.fpPosition.y.toFixed(1)} · Z ${this.fpPosition.z.toFixed(1)}`;this.moveFrame=requestAnimationFrame(tick);};this.moveFrame=requestAnimationFrame(tick);}}
  resetCamera(){this.yaw=35;this.pitch=-28;this.distance=17;this.target.set(0,0,0);this.updateCamera();}
- releaseGraphicsContext(){if(this.moveFrame){cancelAnimationFrame(this.moveFrame);this.moveFrame=0;}this.moveInputs.clear();this.worldBuilderTools?.pointerUp();this.worldBuilderTools?.dispose();this.performanceOptimizer?.dispose();const app=this.app;this.app=null;try{app?.destroy();}finally{for(const url of this.assetUrls.values())URL.revokeObjectURL(url);this.assetUrls.clear();this.nodes.clear();this.entitySignatures.clear();for(const material of this.materialCache.values())material.destroy?.();this.materialCache.clear();this.masonryTexture?.destroy();this.masonryTexture=null;this.masonryNormalTexture?.destroy();this.masonryNormalTexture=null;this.modelLoads.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;}}
+ releaseGraphicsContext(){if(this.moveFrame){cancelAnimationFrame(this.moveFrame);this.moveFrame=0;}this.moveInputs.clear();this.worldBuilderTools?.pointerUp();this.worldBuilderTools?.dispose();this.performanceOptimizer?.dispose();const app=this.app;this.app=null;try{app?.destroy();}finally{for(const url of this.assetUrls.values())URL.revokeObjectURL(url);this.assetUrls.clear();this.nodes.clear();this.entitySignatures.clear();for(const material of this.materialCache.values())material.destroy?.();this.materialCache.clear();this.masonryTexture?.destroy();this.masonryTexture=null;this.masonryNormalTexture?.destroy();this.masonryNormalTexture=null;this.masonryCanvas=null;this.modelLoads.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;}}
  destroy(){if(this.destroyed)return;this.destroyed=true;this.releaseGraphicsContext();}
 }
