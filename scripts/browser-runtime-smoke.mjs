@@ -265,11 +265,13 @@ try {
     const diagnostic = await page.evaluate(() => {
       const iframe = document.querySelector('#playableIslandFrame');
       const gameCanvas = iframe?.contentDocument?.querySelector('canvas');
-      const gl = gameCanvas?.getContext('webgl2');
+      const gl = gameCanvas?.getContext('webgl2') || gameCanvas?.getContext('webgl');
       return {
         frameState: iframe?.dataset.runtimeState || 'unknown',
         canvas: gameCanvas ? [gameCanvas.width, gameCanvas.height] : null,
         css: gameCanvas ? [gameCanvas.getBoundingClientRect().width, gameCanvas.getBoundingClientRect().height] : null,
+        contextLost: gl?.isContextLost?.() ?? null,
+        drawingBuffer: gl ? [gl.drawingBufferWidth, gl.drawingBufferHeight] : null,
         renderer: gl?.getParameter(gl.RENDERER) || null,
         version: gl?.getParameter(gl.VERSION) || null,
         title: iframe?.contentDocument?.title || null,
@@ -279,84 +281,38 @@ try {
     });
     const embeddedFailure = { ...pixels, ...diagnostic };
     console.error('EMBEDDED GODOT PIXEL DIAGNOSTIC', JSON.stringify(embeddedFailure));
-    const cssFixProbe = await page.evaluate(async () => {
-      const style = document.createElement('style');
-      style.textContent = `
-        .inspect-view, .inspect-stage, .game-frame-host { transform:none!important; filter:none!important; clip-path:none!important; contain:none!important; perspective:none!important; }
-        .inspect-stage, .game-frame-host { overflow:visible!important; border-radius:0!important; }
-        #playableIslandFrame { position:absolute!important; inset:0!important; width:100%!important; height:100%!important; display:block!important; opacity:1!important; visibility:visible!important; transform:none!important; filter:none!important; mix-blend-mode:normal!important; }
-      `;
-      document.head.append(style);
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      const frame = document.querySelector('#playableIslandFrame');
-      const rect = frame?.getBoundingClientRect();
-      return { rect: rect ? [rect.width, rect.height] : null, style: frame ? {
-        display:getComputedStyle(frame).display, visibility:getComputedStyle(frame).visibility,
-        opacity:getComputedStyle(frame).opacity, transform:getComputedStyle(frame).transform
-      } : null };
-    });
-    const cssProbeBounds = await page.locator('#playableIslandFrame').boundingBox();
-    let cssProbePixels = null;
-    if (cssProbeBounds && cssProbeBounds.width > 2 && cssProbeBounds.height > 2) {
-      const cssProbeShot = await page.screenshot({ clip: cssProbeBounds, timeout: 60000 });
-      fs.writeFileSync(path.join(debugDir, 'embedded-css-probe.png'), cssProbeShot);
-      cssProbePixels = await inspectCanvas(page, cssProbeShot.toString('base64'));
-    }
-    // Compare the exact same export outside Creator Studio to isolate iframe issues.
-    await page.locator('#playableIslandFrame').evaluate(frame => frame.remove());
-    await page.goto('http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForFunction(() => !!document.querySelector('canvas'), null, { timeout: 60000 }).catch(() => null);
-    await delay(8000);
-    const standaloneBounds = await page.locator('canvas').first().boundingBox().catch(() => null);
-    let standalonePixels = null;
-    if (standaloneBounds && standaloneBounds.width > 2 && standaloneBounds.height > 2) {
-      const standaloneShot = await page.screenshot({ clip: standaloneBounds, timeout: 60000 });
-      fs.writeFileSync(path.join(debugDir, 'standalone.png'), standaloneShot);
-      standalonePixels = await inspectCanvas(page, standaloneShot.toString('base64'));
-    } else {
-      fs.writeFileSync(path.join(debugDir, 'standalone-page.png'), await page.screenshot({ fullPage: true, timeout: 60000 }));
-      fs.writeFileSync(path.join(debugDir, 'standalone-page.html'), await page.content());
-    }
-    const standaloneDiagnostic = await page.evaluate(() => {
-      const c = document.querySelector('canvas');
-      const gl = c?.getContext('webgl2');
-      return { title: document.title, url: location.href, bodyText: document.body?.innerText?.slice(0, 1000) || null,
-        scripts: [...document.scripts].map(script => script.src || 'inline'),
-        canvas: c ? [c.width, c.height] : null,
-        css: c ? [c.getBoundingClientRect().width, c.getBoundingClientRect().height] : null,
-        renderer: gl?.getParameter(gl.RENDERER) || null, version: gl?.getParameter(gl.VERSION) || null };
-    });
 
-    // Release the Creator and lifecycle WebGL contexts before the isolated iframe probe.
-    // Chromium/SwiftShader has a small concurrent-context budget in CI; retaining both pages
-    // can starve a third Godot context and make an unrelated navigation time out.
+    // Run the decisive standalone-export-in-iframe comparison before optional probes.
+    const standaloneUrl = 'http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html';
     await lifecyclePage.close().catch(() => {});
     await page.close().catch(() => {});
     const bareFramePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const standaloneUrl = 'http://127.0.0.1:4173/game/builds/' + expectedBuild + '/index.html';
-    // Navigate directly to the known-good Godot document to establish a trustworthy localhost
-    // origin, then replace its document with the iframe harness. Avoid requesting the Studio root:
-    // it boots another PlayCanvas/WebGL context and is not needed for this isolated test.
-    await bareFramePage.goto(standaloneUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="' + standaloneUrl + '"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await delay(12000);
-    const bareFrame = bareFramePage.locator('#bareGodot');
-    const bareBounds = await bareFrame.boundingBox();
     let barePixels = null;
-    if (bareBounds) {
-      const bareShot = await bareFramePage.screenshot({ clip: bareBounds, timeout: 60000 });
-      fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
-      barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
+    let bareDiagnostic = null;
+    try {
+      await bareFramePage.goto(standaloneUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await bareFramePage.setContent('<!doctype html><html><body style="margin:0;background:#081b17"><iframe id="bareGodot" allow="autoplay; fullscreen; gamepad; pointer-lock" style="width:100vw;height:100vh;border:0" src="' + standaloneUrl + '"></iframe></body></html>', { waitUntil: 'domcontentloaded', timeout: 15000 });
+      await delay(8000);
+      const bareFrame = bareFramePage.locator('#bareGodot');
+      const bareBounds = await bareFrame.boundingBox();
+      if (bareBounds && bareBounds.width > 2 && bareBounds.height > 2) {
+        const bareShot = await bareFramePage.screenshot({ clip: bareBounds, timeout: 15000 });
+        fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
+        barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
+      }
+      bareDiagnostic = await bareFramePage.locator('#bareGodot').contentFrame().locator('canvas').evaluate(c => {
+        const gl=c.getContext('webgl2')||c.getContext('webgl');
+        return {title:document.title,secureContext:isSecureContext,origin:location.origin,canvas:[c.width,c.height],
+          css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],contextLost:gl?.isContextLost?.()??null,
+          renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
+      }).catch(error=>({error:error.message}));
+    } catch(error) {
+      bareDiagnostic = {error:error.message};
+    } finally {
+      await bareFramePage.close().catch(() => {});
     }
-    const bareFrameContent = bareFrame.contentFrame();
-    const bareDiagnostic = await bareFrameContent.locator('canvas').evaluate(c => {
-      const gl=c.getContext('webgl2');
-      return {title:document.title,secureContext:isSecureContext,origin:location.origin,canvas:[c.width,c.height],css:[c.getBoundingClientRect().width,c.getBoundingClientRect().height],
-        renderer:gl?.getParameter(gl.RENDERER)||null,version:gl?.getParameter(gl.VERSION)||null};
-    }).catch(error=>({error:error.message}));
-    await bareFramePage.close();
     throw new Error('Godot scene did not produce visible world pixels. ' + JSON.stringify({
-      embedded: embeddedFailure, cssFixProbe, cssProbePixels, standalone: { ...standalonePixels, ...standaloneDiagnostic }, bareIframe: { ...barePixels, ...bareDiagnostic }, browserErrors: errors
+      embedded: embeddedFailure, bareIframe: { ...barePixels, ...bareDiagnostic }, browserErrors: errors
     }));
   }
 
