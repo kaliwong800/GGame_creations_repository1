@@ -169,10 +169,20 @@ export class PerformanceOptimizer {
     }
   }
   setActive(active) {if(this.overlay)this.overlay.style.display=active?'block':'none';}
-  dispose() {
+  dispose({releaseGpuResources=true}={}) {
     this.overlay?.remove();
-    for(const entry of this.propLods.values()){entry.medium.destroy();entry.low.destroy();entry.material.destroy();}
+    if(releaseGpuResources){
+      const destroyed=new Set();
+      for(const entry of this.propLods.values()){
+        entry.medium?.destroy();
+        entry.low?.destroy();
+        if(entry.material&&!destroyed.has(entry.material)){destroyed.add(entry.material);entry.material.destroy?.();}
+      }
+      if(this.staticGroup&&this.app?.batcher)this.app.batcher.removeGroup(this.staticGroup.id);
+    }
     this.propLods.clear();
-    if(this.staticGroup&&this.app.batcher)this.app.batcher.removeGroup(this.staticGroup.id);
+    this.staticMembers.clear();
+    this.rootChunks.clear();
+    this.overlay=null;
   }
 }
