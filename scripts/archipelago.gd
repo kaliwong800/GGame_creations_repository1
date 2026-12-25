@@ -65,6 +65,21 @@ func _ready() -> void:
 		# Aim slightly down during the startup fallback so the first committed frame
 		# contains visible world geometry instead of an empty horizon.
 		player.camera_pivot.rotation.x = deg_to_rad(-12.0)
+		# Temporary browser render probe: a camera-attached unshaded marker proves whether
+		# the active Godot viewport is actually drawing, independent of world generation.
+		var render_probe := MeshInstance3D.new()
+		render_probe.name = "GodotBrowserRenderProbe"
+		var probe_mesh := BoxMesh.new()
+		probe_mesh.size = Vector3(3.0, 3.0, 0.25)
+		render_probe.mesh = probe_mesh
+		var probe_material := StandardMaterial3D.new()
+		probe_material.albedo_color = Color(1.0, 0.0, 0.8, 1.0)
+		probe_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		probe_material.no_depth_test = true
+		render_probe.material_override = probe_material
+		render_probe.position = Vector3(0.0, 0.0, -6.0)
+		player.camera.add_child(render_probe)
+		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " camera_position=", player.camera.global_position)
 	# A lightweight visible fallback is available even while procedural geometry builds.
 	_create_startup_ground(player.global_position)
 	# Commit one real frame before expensive procedural generation. This prevents
@@ -116,6 +131,7 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
+	print("[GodotRenderProbe] WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
 	print("[GodotRuntime] WORLD_READY")
 
 
