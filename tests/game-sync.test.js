@@ -113,3 +113,6 @@ test('GLB collision shapes are captured before static render meshes are batched'
     assert.ok(tail.slice(0, 180).includes('_creator_optimize_static_glb(imported)'), 'collision generation must precede mesh optimization');
   }
 });
+
+
+test('does not publish unsafe external asset identifiers to the Godot runtime',()=>{const result=buildCreatorScenePayload([{id:'unsafe',kind:'model',modelAssetId:"asset');alert(1);//",modelAssetSize:1024}]);assert.equal(result.syncedCount,0);assert.equal(result.unsupportedCount,1);});
