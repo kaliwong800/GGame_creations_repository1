@@ -52,8 +52,10 @@ func _ready() -> void:
 	farm_town()
 	future_city()
 	crash_marsh()
-	apply_creator_scene()
-	apply_creator_blueprints()
+	# Creator geometry must finish loading before the player/camera starts. Otherwise
+	# the first physics frames can run against an empty scene and spawn through the floor.
+	await apply_creator_scene()
+	await apply_creator_blueprints()
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
@@ -1457,6 +1459,7 @@ func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> int:
 	imported.name = "ImportedModel_Visual"
 	anchored.add_child(imported)
 	_creator_optimize_static_glb(imported)
+	_creator_add_glb_collisions(imported)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
 	return raw_bytes
 
@@ -1537,8 +1540,34 @@ func _creator_collect_mesh_instances(node: Node, output: Array[MeshInstance3D]) 
 			output.append(child)
 		_creator_collect_mesh_instances(child, output)
 
+
+func _creator_add_glb_collisions(root: Node3D) -> void:
+	# Preserve each imported mesh's local transform while giving static architecture
+	# a matching trimesh collider. This fixes imported floors/walls being walk-through.
+	var instances: Array[MeshInstance3D] = []
+	_creator_collect_mesh_instances(root, instances)
+	for instance in instances:
+		if not is_instance_valid(instance) or instance.mesh == null or instance.mesh.get_surface_count() == 0:
+			continue
+		var shape := instance.mesh.create_trimesh_shape()
+		if shape == null:
+			continue
+		var parent := instance.get_parent()
+		if parent == null:
+			continue
+		var body := StaticBody3D.new()
+		body.name = instance.name + "_Collision"
+		body.transform = instance.transform
+		body.collision_layer = 1
+		body.collision_mask = 1
+		var collider := CollisionShape3D.new()
+		collider.shape = shape
+		body.add_child(collider)
+		parent.add_child(body)
+
 func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
-	var root := Node3D.new()
+	# Terrain is a real static physics surface, not a render-only mesh.
+	var root := StaticBody3D.new()
 	root.name = node_name
 	if typeof(data) != TYPE_DICTIONARY:
 		return root
@@ -1549,6 +1578,7 @@ func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
 	if typeof(heights) != TYPE_ARRAY or heights.size() != (segments + 1) * (segments + 1):
 		return root
 	var st := SurfaceTool.new()
+	var collision_faces := PackedVector3Array()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in range(segments):
 		for x in range(segments):
@@ -1560,12 +1590,9 @@ func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
 			var p10 := Vector3(-width * 0.5 + width * float(x + 1) / segments, float(heights[i10]), -depth * 0.5 + depth * float(z) / segments)
 			var p01 := Vector3(-width * 0.5 + width * float(x) / segments, float(heights[i01]), -depth * 0.5 + depth * float(z + 1) / segments)
 			var p11 := Vector3(-width * 0.5 + width * float(x + 1) / segments, float(heights[i11]), -depth * 0.5 + depth * float(z + 1) / segments)
-			st.add_vertex(p00)
-			st.add_vertex(p01)
-			st.add_vertex(p10)
-			st.add_vertex(p10)
-			st.add_vertex(p01)
-			st.add_vertex(p11)
+			for point in [p00, p01, p10, p10, p01, p11]:
+				st.add_vertex(point)
+				collision_faces.append(point)
 	st.generate_normals()
 	var visual := MeshInstance3D.new()
 	visual.mesh = st.commit()
@@ -1574,6 +1601,11 @@ func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
 	material.roughness = 0.95
 	visual.material_override = material
 	root.add_child(visual)
+	var collider := CollisionShape3D.new()
+	var terrain_shape := ConcavePolygonShape3D.new()
+	terrain_shape.set_faces(collision_faces)
+	collider.shape = terrain_shape
+	root.add_child(collider)
 	return root
 
 
@@ -1651,6 +1683,8 @@ func _creator_import_glb(data_url: String, node_name: String) -> Node3D:
 	anchored.collision_mask = 1
 	anchored.add_child(imported)
 	imported.name = node_name.validate_node_name() + "_Visual"
+	_creator_optimize_static_glb(imported)
+	_creator_add_glb_collisions(imported)
 	return anchored
 
 
