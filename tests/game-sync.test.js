@@ -62,7 +62,8 @@ test('Creator scene handoff remains IndexedDB-backed and reports Godot load fail
   const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
   assert.match(worker, /indexedDB\.open\('islandfall-creator-local',\s*3\)/);
   assert.match(worker, /__gore_scene/);
-  assert.match(godot, /HTTPRequest\.new\(\)/);
+  assert.match(godot, /JavaScriptBridge\.create_callback\(_on_creator_scene_fetch_completed\)/);
+  assert.match(godot, /fetch\(/);
   assert.match(godot, /_creator_show_scene_sync_error\(/);
   assert.match(godot, /CREATOR SCENE SYNC ERROR/);
   assert.doesNotMatch(godot, /get_interface\("localStorage"\)[\s\S]{0,180}gameScene/);
