@@ -42,7 +42,9 @@ test('First-Person syncs the Creator scene before starting Godot',()=>{
   assert.match(main,/if\(view==='inspect'\)\{/);
   assert.match(main,/syncToGame\(true\)/);
   assert.match(main,/frame\.src=url\.href/);
-  assert.match(main,/GODOT WEB RUNTIME · CANVAS INITIALIZED/);
+  assert.match(main,/GODOT WEB RUNTIME · FIRST FRAME RENDERED/);
+  assert.match(main,/godotSceneReady==='true'/);
+  assert.match(main,/frame\.src=url\.href/);
 });
 
 test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
