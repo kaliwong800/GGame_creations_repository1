@@ -64,6 +64,11 @@ func _ready() -> void:
 	# Commit one real frame before expensive procedural generation. This prevents
 	# mobile browsers from presenting a blank canvas while the world is constructed.
 	await RenderingServer.frame_post_draw
+	# Let the Creator host distinguish a rendered Godot frame from a canvas that
+	# merely allocated WebGL resources. This marker is set only after frame_post_draw.
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true';", true)
+	print("[GodotRuntime] FIRST_FRAME_RENDERED")
 	environment_setup()
 	await RenderingServer.frame_post_draw
 	archipelago()
