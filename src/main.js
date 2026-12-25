@@ -137,6 +137,7 @@ async function switchView(view){
  if(view==='inspect'){
   mapRenderer?.setActive(false);
   const synced=await syncToGame(true);
+  if(activeView!==view)return;
   if(!synced){status('FIRST-PERSON BLOCKED · CREATOR SCENE SYNC IS INCOMPLETE','error');return;}
   viewport.setActive(false);
   if(viewport.app){viewport.releaseGraphicsContext();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
