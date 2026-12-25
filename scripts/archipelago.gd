@@ -52,20 +52,22 @@ func _ready() -> void:
 	farm_town()
 	future_city()
 	crash_marsh()
-	# Creator geometry must finish loading before the player/camera starts. Otherwise
-	# the first physics frames can run against an empty scene and spawn through the floor.
-	await apply_creator_scene()
-	await apply_creator_blueprints()
+	# Create the camera immediately so the WebGL canvas never waits on IndexedDB/HTTP
+	# scene hydration to get its first rendered frame. Freeze movement until collisions load.
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
-	# Use a map-selected drop point when one exists; otherwise start at the farmhouse.
+	player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
+	add_child(player)
+	player.set_physics_process(false)
+	# Hydrate Creator architecture before enabling movement so imported floors and terrain
+	# cannot be missed by the first physics frames.
+	await apply_creator_scene()
+	await apply_creator_blueprints()
 	var selected_spawn = _creator_read_player_spawn()
 	if selected_spawn is Vector3:
 		player.position = selected_spawn + Vector3(0, 1.7, 0)
-	else:
-		player.position = (FARM + Vector3(-17.0, 0.0, 8.0)) * WORLD_SCALE + Vector3(0, 2.0, 0)
-	add_child(player)
+	player.set_physics_process(true)
 	call_deferred("_settle_player_spawn", player)
 	call_deferred("_creator_start_asset_streaming", player)
 
