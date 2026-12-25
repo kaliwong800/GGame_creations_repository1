@@ -56,13 +56,16 @@ test('Godot browser readiness distinguishes first frame from completed world',()
   assert.match(browserSmoke,/dataset\?\.godotWorldReady === 'true'/);
 });
 
-test('Godot Creator scene HTTP handoff has a hard timeout and cannot block world readiness',()=>{
+test('Godot Creator scene handoff uses browser Fetch with a bounded asynchronous callback',()=>{
   assert.match(worldSource,/_creator_scene_request_done/);
-  assert.match(worldSource,/Time\.get_ticks_msec\(\) \+ 10000/);
+  assert.match(worldSource,/Time\.get_ticks_msec\(\) \+ 15000/);
   assert.match(worldSource,/await get_tree\(\)\.process_frame/);
-  assert.match(worldSource,/request\.cancel_request\(\)/);
+  assert.match(worldSource,/JavaScriptBridge\.create_callback\(_on_creator_scene_fetch_completed\)/);
+  assert.match(worldSource,/fetch\(/);
+  assert.match(worldSource,/__goreCreatorSceneFetchCallback/);
+  assert.match(worldSource,/func _on_creator_scene_fetch_completed\(args: Array\)/);
   assert.match(worldSource,/continuing with the generated starter world/);
-  assert.match(worldSource,/func _on_creator_scene_request_completed/);
+  assert.doesNotMatch(worldSource,/HTTPRequest\.new\(\)/);
 });
 
 test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
@@ -115,6 +118,8 @@ test('Godot Web readiness is published only after an actual completed render fra
 
 test('temporary Godot render probe is removed after the first completed frame', () => {
   assert.match(worldSource, /var _render_probe: MeshInstance3D/);
+  assert.match(worldSource, /_render_probe = MeshInstance3D\.new\(\)/);
+  assert.doesNotMatch(worldSource, /var _render_probe := MeshInstance3D\.new\(\)/);
   const callback = worldSource.slice(worldSource.indexOf('func _on_first_frame_post_draw'), worldSource.indexOf('func _set_runtime_stage'));
   assert.match(callback, /_render_probe\.queue_free\(\)/);
   assert.match(callback, /_render_probe = null/);
