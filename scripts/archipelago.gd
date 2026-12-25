@@ -82,13 +82,11 @@ func _ready() -> void:
 		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " camera_position=", player.camera.global_position)
 	# A lightweight visible fallback is available even while procedural geometry builds.
 	_create_startup_ground(player.global_position)
-	# Commit one real frame before expensive procedural generation. This prevents
-	# mobile browsers from presenting a blank canvas while the world is constructed.
+	# Record the first completed renderer frame independently from scene bootstrap.
+	# process_frame only means script execution yielded; it does not prove a frame was drawn.
+	if not RenderingServer.frame_post_draw.is_connected(_on_first_frame_post_draw):
+		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
 	await get_tree().process_frame
-	# Let the Creator host distinguish a rendered Godot frame from a canvas that
-	# merely allocated WebGL resources. This marker is set only after frame_post_draw.
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true';", true)
 	print("[GodotRuntime] FIRST_FRAME_BOOTSTRAP_YIELDED")
 	environment_setup()
 	_set_runtime_stage("environment_ready")
@@ -133,6 +131,12 @@ func _ready() -> void:
 		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
 	print("[GodotRenderProbe] WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
 	print("[GodotRuntime] WORLD_READY")
+
+
+func _on_first_frame_post_draw() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true';", true)
+	print("[GodotRuntime] FIRST_FRAME_DRAWN")
 
 
 func _set_runtime_stage(stage: String) -> void:
