@@ -80,6 +80,10 @@ jobs:
           fi
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script scripts/mesh-winding-audit.gd 2>&1 | tee /tmp/godot-mesh-audit.log
           grep -q "MESH WINDING AUDIT PASS" /tmp/godot-mesh-audit.log
+          if grep -E "ObjectDB instances leaked|resources still in use" /tmp/godot-mesh-audit.log; then
+            echo "Mesh winding audit leaked Godot objects or resources."
+            exit 1
+          fi
 
       - name: Export playable web build
         shell: bash
