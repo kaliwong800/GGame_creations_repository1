@@ -111,7 +111,7 @@ export class EngineViewport {
   if(!this.app)return Promise.resolve();
   this.syncRevision+=1;
   if(!this.syncPromise){
-   this.syncPromise=this.flushSync().catch(error=>{console.error('[Creator] incremental scene sync failed',error);throw error;}).finally(()=>{
+   this.syncPromise=this.flushSync().catch(error=>{this.syncError=error;this.syncedRevision=this.syncRevision;console.error('[Creator] incremental scene sync failed',error);}).finally(()=>{
     this.syncPromise=null;
     if(this.app&&this.syncedRevision!==this.syncRevision)this.sync();
    });
