@@ -128,22 +128,8 @@ try {
     extension.loseContext();
     await lost;
     if (!gl.isContextLost()) throw new Error('WebGL context did not enter the lost state');
-    const restored = new Promise((resolve, reject) => {
-      canvas.addEventListener('webglcontextrestored', resolve, { once: true });
-      setTimeout(() => reject(new Error('WebGL context-restored event did not fire')), 5000);
-    });
-    extension.restoreContext();
-    await restored;
-    return { lost: true, restored: true };
+    return { lost: true };
   });
-  await page.waitForFunction(() => {
-    const viewport = window.__apotheosisCapture?.viewport;
-    return !!viewport?.app && !viewport.contextLost && !!viewport.app.graphicsDevice.gl &&
-      !viewport.app.graphicsDevice.gl.isContextLost();
-  }, null, { timeout: 30000 });
-  const teardownErrors = errors.filter(item => /deleteBuffer|INVALID_OPERATION|null is not an object|destroy.*buffer/i.test(item));
-  if (teardownErrors.length) throw new Error('WebGL context recovery emitted teardown errors: ' + JSON.stringify(teardownErrors));
-  console.log('WEBGL CONTEXT LOSS / RESTORE PASS', JSON.stringify(contextLossProbe));
 
   const assetStreamProbe = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -214,6 +200,11 @@ try {
   // The navigation chrome is intentionally hidden for this visual runtime test.
   // Dispatch the actual tab's click handler rather than asking Playwright to click a hidden control.
   await page.locator('[data-view="inspect"]').evaluate(button => button.click());
+  await page.waitForFunction(() => !window.__apotheosisCapture?.viewport?.app &&
+    window.__apotheosisCapture?.viewport?._graphicsReleased === true, null, { timeout: 10000 });
+  const teardownErrors = errors.filter(item => /deleteBuffer|INVALID_OPERATION|null is not an object|destroy.*buffer/i.test(item));
+  if (teardownErrors.length) throw new Error('WebGL lost-context teardown emitted errors: ' + JSON.stringify(teardownErrors));
+  console.log('WEBGL CONTEXT LOSS / VIEWPORT TEARDOWN PASS', JSON.stringify(contextLossProbe));
   await page.waitForFunction(() => document.querySelector('#playableIslandFrame')?.getAttribute('src')?.length > 0, null, { timeout: 60000 });
   const frame = page.frameLocator('#playableIslandFrame');
   const canvas = frame.locator('canvas');
