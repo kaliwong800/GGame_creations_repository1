@@ -58,6 +58,8 @@ test('performance optimizer disposal defers proxy mesh and material destruction 
   optimizer.overlay = overlay;
   optimizer.propLods = new Map([['prop', { medium, low, material }]]);
   optimizer.staticGroup = null;
+  optimizer.staticMembers = new Map();
+  optimizer.rootChunks = new Map();
   optimizer.app = { batcher: null };
 
   optimizer.dispose({ releaseGpuResources: false });
