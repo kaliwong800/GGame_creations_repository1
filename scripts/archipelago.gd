@@ -100,6 +100,12 @@ func _ready() -> void:
 	call_deferred("_settle_player_spawn", player)
 	call_deferred("_creator_start_asset_streaming", player)
 	await apply_creator_blueprints()
+	# This is the authoritative readiness marker: the authored world, player spawn,
+	# Creator scene hydration and Blueprint startup have all completed.
+	await RenderingServer.frame_post_draw
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
+	print("[GodotRuntime] WORLD_READY")
 
 
 func _create_startup_ground(spawn: Vector3) -> void:
@@ -113,6 +119,7 @@ func _create_startup_ground(spawn: Vector3) -> void:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.19, 0.28, 0.15)
 	material.roughness = 1.0
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material_override = material
 	ground.add_child(mesh)
 	var collider := CollisionShape3D.new()
@@ -177,7 +184,12 @@ func environment_setup() -> void:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_SKY
 	e.sky = Sky.new()
-	e.sky.sky_material = ProceduralSkyMaterial.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.10, 0.23, 0.30)
+	sky_material.sky_horizon_color = Color(0.55, 0.64, 0.58)
+	sky_material.ground_bottom_color = Color(0.035, 0.075, 0.065)
+	sky_material.ground_horizon_color = Color(0.25, 0.34, 0.22)
+	e.sky.sky_material = sky_material
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.48, 0.59, 0.66)
 	e.ambient_light_energy = 0.78
