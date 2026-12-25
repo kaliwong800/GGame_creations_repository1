@@ -271,6 +271,13 @@ export class EngineViewport {
    const stillUsable=()=>!!device&&!device.contextLost&&!device._destroyed&&!!device.gl&&!(typeof device.gl.isContextLost==='function'&&device.gl.isContextLost());
    if(stillUsable()){
     try{app.destroy();}catch(error){console.warn('[Creator] PlayCanvas shutdown was interrupted by graphics-device loss.',error);}
+    // AppBase.destroy() disposes PlayCanvas resources but does not guarantee that
+    // the browser releases the canvas' WebGL context. First-Person starts a second
+    // WebGL renderer (Godot) immediately afterward; explicitly relinquish this
+    // context so it cannot consume a browser GPU-context slot or retain the canvas.
+    try{
+     if(gl&&!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }catch(error){console.warn('[Creator] Could not explicitly release the editor WebGL context.',error);}
    }else{
     console.warn('[Creator] Graphics device became unavailable during shutdown; browser recovery owns remaining GPU cleanup.');
    }
