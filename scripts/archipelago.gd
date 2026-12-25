@@ -1547,7 +1547,7 @@ func _creator_add_glb_collisions(root: Node3D) -> void:
 	var instances: Array[MeshInstance3D] = []
 	_creator_collect_mesh_instances(root, instances)
 	for instance in instances:
-		if not is_instance_valid(instance) or instance.mesh == null or instance.mesh.get_surface_count() == 0:
+		if not is_instance_valid(instance) or instance.is_queued_for_deletion() or instance.mesh == null or instance.mesh.get_surface_count() == 0:
 			continue
 		var shape := instance.mesh.create_trimesh_shape()
 		if shape == null:
