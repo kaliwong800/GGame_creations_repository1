@@ -27,7 +27,7 @@ Repository lineage: original internal project lineage / Build #26. The product n
   - Playable Godot world: https://kaliwong800.github.io/GGame_creations_repository1/game/
 
 ## Known limitations — do not mark complete without implementation and verification
-- The Creator Studio scene editor is not yet wired to author the Godot runtime world directly; its local PlayCanvas scene and Godot game are separate.
+- Creator Studio and the playable game remain separate PlayCanvas and Godot runtimes, but supported Creator objects are serialized through IndexedDB and hydrated by the Godot Web runtime on First-Person entry. Unsupported entity types, native Android scene handoff and live bidirectional editing remain incomplete.
 - Online MMO services, server-authoritative multiplayer, persistence, anti-cheat, inventory/loot, full combat, working sliding barn doors, and starter weapon selection remain incomplete.
 - Physical Android touch feel, Bluetooth controller compatibility on target devices, bridge/shore walkability and real FPS have not been measured on-device.
 - Procedural trees/buildings are still prototype geometry, not final scanned or hand-authored AAA asset packs.
