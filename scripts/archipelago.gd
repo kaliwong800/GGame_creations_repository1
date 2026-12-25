@@ -45,6 +45,13 @@ func _apply_phone_performance_profile() -> void:
 
 func _ready() -> void:
 	_set_runtime_stage("starting")
+	# Explicitly keep the root Web viewport rendering. Do not rely on inherited
+	# SubViewport update defaults after the Creator renderer releases its context.
+	var root_viewport := get_viewport()
+	root_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root_viewport.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	root_viewport.transparent_bg = false
+	root_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_apply_phone_performance_profile()
 	# Install the player and its active camera BEFORE generating the world. The previous
 	# order built thousands of procedural nodes before a camera existed, so slow phones
@@ -62,6 +69,9 @@ func _ready() -> void:
 	if player.camera:
 		player.camera.current = true
 		player.camera.make_current()
+		player.camera.cull_mask = 0xFFFFFFFF
+		player.camera.force_update_transform()
+		root_viewport.set_camera_3d(player.camera)
 		# Aim slightly down during the startup fallback so the first committed frame
 		# contains visible world geometry instead of an empty horizon.
 		player.camera_pivot.rotation.x = deg_to_rad(-12.0)
@@ -76,10 +86,12 @@ func _ready() -> void:
 		probe_material.albedo_color = Color(1.0, 0.0, 0.8, 1.0)
 		probe_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		probe_material.no_depth_test = true
+		probe_material.disable_receive_shadows = true
+		render_probe.layers = 1
 		render_probe.material_override = probe_material
 		render_probe.position = Vector3(0.0, 0.0, -6.0)
 		player.camera.add_child(render_probe)
-		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " camera_position=", player.camera.global_position)
+		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera, " cull_mask=", player.camera.cull_mask, " update_mode=", root_viewport.render_target_update_mode, " camera_position=", player.camera.global_position)
 	# A lightweight visible fallback is available even while procedural geometry builds.
 	_create_startup_ground(player.global_position)
 	# Record the first completed renderer frame independently from scene bootstrap.
