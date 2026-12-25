@@ -19,6 +19,8 @@ var _creator_asset_stream_player: Node3D
 var _creator_asset_stream_busy := false
 var _creator_asset_loaded_bytes := 0
 var _creator_asset_memory_budget_bytes := 512 * 1024 * 1024
+var _creator_masonry_material_cache: Dictionary = {}
+var _creator_standard_material_cache: Dictionary = {}
 
 func _apply_phone_performance_profile() -> void:
 	if not OS.has_feature("web"):
@@ -59,12 +61,21 @@ func _ready() -> void:
 		player.camera.make_current()
 	# A lightweight visible fallback is available even while procedural geometry builds.
 	_create_startup_ground(player.global_position)
+	# Commit one real frame before expensive procedural generation. This prevents
+	# mobile browsers from presenting a blank canvas while the world is constructed.
+	await RenderingServer.frame_post_draw
 	environment_setup()
+	await RenderingServer.frame_post_draw
 	archipelago()
+	await RenderingServer.frame_post_draw
 	city(Vector3.ZERO, 7, 11.5, 82.0, 84127)
+	await RenderingServer.frame_post_draw
 	farm_town()
+	await RenderingServer.frame_post_draw
 	future_city()
+	await RenderingServer.frame_post_draw
 	crash_marsh()
+	await RenderingServer.frame_post_draw
 	# Creator scene hydration must not delay first frame; camera is already active.
 	await apply_creator_scene()
 	var selected_spawn = _creator_read_player_spawn()
@@ -1214,6 +1225,40 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 # CI: revalidate the Build #26 world runtime alongside the editor UI pass.
 
 
+func _creator_get_masonry_material(base_color: Color, roughness: float, metallic: float) -> ShaderMaterial:
+	var key := "%s|%.3f|%.3f" % [base_color.to_html(false), roughness, metallic]
+	var cached = _creator_masonry_material_cache.get(key)
+	if cached is ShaderMaterial:
+		return cached
+	var material := ShaderMaterial.new()
+	material.shader = WORLD_SURFACE_SHADER
+	material.set_shader_parameter("base_color", base_color)
+	material.set_shader_parameter("surface_roughness", roughness)
+	material.set_shader_parameter("surface_metallic", metallic)
+	material.set_shader_parameter("detail_scale", 0.12)
+	material.set_shader_parameter("detail_strength", 0.22)
+	material.set_shader_parameter("masonry_enabled", true)
+	_creator_masonry_material_cache[key] = material
+	return material
+
+
+func _creator_get_standard_material(base_color: Color, roughness: float, metallic: float, glow: float) -> StandardMaterial3D:
+	var key := "%s|%.3f|%.3f|%.3f" % [base_color.to_html(false), roughness, metallic, glow]
+	var cached = _creator_standard_material_cache.get(key)
+	if cached is StandardMaterial3D:
+		return cached
+	var material := StandardMaterial3D.new()
+	material.albedo_color = base_color
+	material.roughness = roughness
+	material.metallic = metallic
+	if glow > 0.0:
+		material.emission_enabled = true
+		material.emission = base_color
+		material.emission_energy_multiplier = glow
+	_creator_standard_material_cache[key] = material
+	return material
+
+
 # Apply supported Creator Studio objects to the playable Godot world.
 # The browser editor and Godot runtime share this small, same-origin scene payload.
 func apply_creator_scene() -> void:
@@ -1251,6 +1296,7 @@ func apply_creator_scene() -> void:
 	world_root.add_child(synced_root)
 	var created: Dictionary = {}
 	var valid: Array = []
+	var creation_batch := 0
 	for item in entities:
 		if typeof(item) != TYPE_DICTIONARY:
 			continue
@@ -1285,27 +1331,13 @@ func apply_creator_scene() -> void:
 				"plane": visual.mesh = PlaneMesh.new()
 			var surface: Dictionary = item.get("materialData", {})
 			var base_color := Color.from_string(str(item.get("color", "#91ad82")), Color(0.57, 0.68, 0.51))
+			var roughness := clampf(float(surface.get("roughness", 0.72)), 0.0, 1.0)
+			var metallic := clampf(float(surface.get("metallic", 0.0)), 0.0, 1.0)
+			var glow := clampf(float(surface.get("emission", 0.0)), 0.0, 2.0)
 			if str(surface.get("surfaceType", "")) == "masonry":
-				var masonry_material := ShaderMaterial.new()
-				masonry_material.shader = WORLD_SURFACE_SHADER
-				masonry_material.set_shader_parameter("base_color", base_color)
-				masonry_material.set_shader_parameter("surface_roughness", clampf(float(surface.get("roughness", 0.9)), 0.0, 1.0))
-				masonry_material.set_shader_parameter("surface_metallic", clampf(float(surface.get("metallic", 0.0)), 0.0, 1.0))
-				masonry_material.set_shader_parameter("detail_scale", 0.12)
-				masonry_material.set_shader_parameter("detail_strength", 0.22)
-				masonry_material.set_shader_parameter("masonry_enabled", true)
-				visual.material_override = masonry_material
+				visual.material_override = _creator_get_masonry_material(base_color, roughness, metallic)
 			else:
-				var material := StandardMaterial3D.new()
-				material.albedo_color = base_color
-				material.roughness = clampf(float(surface.get("roughness", 0.72)), 0.0, 1.0)
-				material.metallic = clampf(float(surface.get("metallic", 0.0)), 0.0, 1.0)
-				var glow := clampf(float(surface.get("emission", 0.0)), 0.0, 2.0)
-				if glow > 0.0:
-					material.emission_enabled = true
-					material.emission = material.albedo_color
-					material.emission_energy_multiplier = glow
-				visual.material_override = material
+				visual.material_override = _creator_get_standard_material(base_color, roughness, metallic, glow)
 			node.add_child(visual)
 			if bool(physics.get("collision", true)) and body_type != "none":
 				var shape_node := CollisionShape3D.new()
@@ -1352,6 +1384,10 @@ func apply_creator_scene() -> void:
 		node.visible = bool(item.get("visible", true))
 		created[str(item.get("id", ""))] = node
 		valid.append(item)
+		creation_batch += 1
+		if creation_batch % 48 == 0:
+			await get_tree().process_frame
+	var parenting_batch := 0
 	for item in valid:
 		var node: Node3D = created[str(item.get("id", ""))]
 		var parent_id := str(item.get("parentId", ""))
@@ -1364,6 +1400,9 @@ func apply_creator_scene() -> void:
 				_creator_register_streamed_glb(str(item.get("modelAssetId", "")), node, int(item.get("modelAssetSize", 0)))
 			else:
 				_creator_optimize_static_glb(node)
+		parenting_batch += 1
+		if parenting_batch % 48 == 0:
+			await get_tree().process_frame
 
 
 func _creator_register_streamed_glb(asset_id: String, anchored: StaticBody3D, file_bytes: int) -> void:
