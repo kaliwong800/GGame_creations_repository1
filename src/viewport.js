@@ -235,10 +235,20 @@ export class EngineViewport {
    this.performanceOptimizer?.overlay?.remove();
    console.warn('[Creator] WebGL context is lost; skipping GPU resource destruction and releasing CPU references.');
   }else{
-   this.worldBuilderTools?.pointerUp();
-   this.worldBuilderTools?.dispose();
-   this.performanceOptimizer?.dispose();
-   try{app?.destroy();}catch(error){console.error('[Creator] PlayCanvas shutdown failed while the context was still available.',error);}
+   // Context loss can occur between the initial health check and resource disposal.
+   // Each custom teardown stage is isolated so one stale GPU handle cannot abort the
+   // remaining CPU-side cleanup or surface as an uncaught browser page error.
+   try{this.worldBuilderTools?.pointerUp();}catch(error){console.warn('[Creator] World-tool pointer release failed.',error);}
+   const stillUsable=()=>!!device&&!device.contextLost&&!device._destroyed&&!!device.gl&&!(typeof device.gl.isContextLost==='function'&&device.gl.isContextLost());
+   if(stillUsable()){
+    try{this.worldBuilderTools?.dispose();}catch(error){console.warn('[Creator] World-tool GPU cleanup skipped after a graphics-device teardown error.',error);}
+   }
+   if(stillUsable()){
+    try{this.performanceOptimizer?.dispose();}catch(error){console.warn('[Creator] Performance-resource cleanup skipped after a graphics-device teardown error.',error);}
+   }
+   if(stillUsable()){
+    try{app?.destroy();}catch(error){console.warn('[Creator] PlayCanvas shutdown was interrupted by graphics-device loss.',error);}
+   }
   }
   for(const url of this.assetUrls.values())URL.revokeObjectURL(url);
   this.assetUrls.clear();this.nodes.clear();this.entitySignatures.clear();
