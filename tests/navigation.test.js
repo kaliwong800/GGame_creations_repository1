@@ -100,3 +100,12 @@ test('Creator remains in its PlayCanvas editor; Godot is activated only in Inspe
   assert.match(main,/mapRenderer\?\.setActive\(!document\.hidden&&view==='map'\)/,'Map rendering must only run while the Map tab is active');
   assert.match(html,/WORLD BUILDING TOOLS/);
 });
+
+test('Godot Web startup never waits on frame_post_draw before the browser has rendered',()=>{
+  const ready=worldSource.slice(worldSource.indexOf('func _ready() -> void:'),worldSource.indexOf('func _set_runtime_stage'));
+  assert.match(ready,/await get_tree\(\)\.process_frame/);
+  assert.doesNotMatch(ready,/await RenderingServer\.frame_post_draw/);
+  assert.match(ready,/FIRST_FRAME_BOOTSTRAP_YIELDED/);
+  assert.match(browserSmoke,/distinctScenePixels >= 8/);
+  assert.match(browserSmoke,/lumaRange >= 12/);
+});
