@@ -19,6 +19,8 @@ var _creator_asset_stream_player: Node3D
 var _creator_asset_stream_busy := false
 var _creator_asset_loaded_bytes := 0
 var _creator_asset_memory_budget_bytes := 512 * 1024 * 1024
+var _creator_scene_request_done := false
+var _creator_scene_request_result: Array = []
 var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
 
@@ -1334,6 +1336,11 @@ func _creator_show_scene_sync_error(message: String) -> void:
 	push_warning("Creator scene sync failed: %s" % message)
 
 
+func _on_creator_scene_request_completed(result: Array) -> void:
+	_creator_scene_request_result = result
+	_creator_scene_request_done = true
+
+
 # Apply supported Creator Studio objects to the playable Godot world.
 # The browser editor and Godot runtime share this small, same-origin scene payload.
 func apply_creator_scene() -> void:
@@ -1344,14 +1351,27 @@ func apply_creator_scene() -> void:
 		_creator_show_scene_sync_error("The runtime could not resolve the Creator scene endpoint.")
 		return
 	var request := HTTPRequest.new()
-	request.timeout = 45.0
+	request.timeout = 8.0
 	add_child(request)
+	_creator_scene_request_done = false
+	_creator_scene_request_result.clear()
+	request.request_completed.connect(_on_creator_scene_request_completed, CONNECT_ONE_SHOT)
 	var request_error := request.request(scene_url)
 	if request_error != OK:
 		request.queue_free()
 		_creator_show_scene_sync_error("Scene request could not start: %s" % error_string(request_error))
 		return
-	var result = await request.request_completed
+	# Some Web export/browser combinations do not deliver HTTPRequest's timeout signal.
+	# Keep the main loop alive and enforce a separate deadline so startup can never hang.
+	var deadline := Time.get_ticks_msec() + 10000
+	while not _creator_scene_request_done and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	if not _creator_scene_request_done:
+		request.cancel_request()
+		request.queue_free()
+		_creator_show_scene_sync_error("Creator scene request timed out after 10 seconds; continuing with the generated starter world.")
+		return
+	var result := _creator_scene_request_result
 	request.queue_free()
 	if result.size() < 4 or int(result[1]) != 200:
 		var response_code := int(result[1]) if result.size() > 1 else -1
