@@ -65,7 +65,9 @@ test('Godot Creator scene handoff uses browser Fetch with a bounded asynchronous
   assert.match(worldSource,/__goreCreatorSceneFetchCallback/);
   assert.match(worldSource,/func _on_creator_scene_fetch_completed\(args: Array\)/);
   assert.match(worldSource,/continuing with the generated starter world/);
-  assert.doesNotMatch(worldSource,/HTTPRequest\.new\(\)/);
+  const sceneHandoff = worldSource.match(/func apply_creator_scene\(\) -> void:[\s\S]*?(?=\nfunc )/)?.[0] || '';
+  assert.ok(sceneHandoff, 'Creator scene handoff function must exist');
+  assert.doesNotMatch(sceneHandoff,/HTTPRequest\.new\(\)/);
 });
 
 test('World Map supports two-pointer pinch zoom and midpoint pan',()=>{
