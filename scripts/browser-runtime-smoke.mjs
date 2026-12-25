@@ -87,6 +87,8 @@ try {
 
   const appUrl = 'http://localhost:4173/?capture=1';
   await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const secureOrigin = await page.evaluate(() => ({ secure: window.isSecureContext, isolated: window.crossOriginIsolated, origin: location.origin }));
+  if (!secureOrigin.secure) throw new Error('Godot browser smoke test requires a secure top-level context: ' + JSON.stringify(secureOrigin));
   await page.locator('[data-view="creator"]').click();
   await page.locator('#viewport').waitFor({ state: 'visible' });
   if (!(await page.locator('#addTerrain').isVisible())) throw new Error('Creator building tools are not visible');
