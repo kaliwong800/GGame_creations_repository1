@@ -1693,8 +1693,10 @@ func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> int:
 		return 0
 	imported.name = "ImportedModel_Visual"
 	anchored.add_child(imported)
-	_creator_optimize_static_glb(imported)
+	# Build collision from original mesh transforms before the render meshes are merged.
+	# The optimizer queues source meshes for deletion, so collision generation must run first.
 	_creator_add_glb_collisions(imported)
+	_creator_optimize_static_glb(imported)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
 	return raw_bytes
 
@@ -1918,8 +1920,10 @@ func _creator_import_glb(data_url: String, node_name: String) -> Node3D:
 	anchored.collision_mask = 1
 	anchored.add_child(imported)
 	imported.name = node_name.validate_node_name() + "_Visual"
-	_creator_optimize_static_glb(imported)
+	# Build collision from original mesh transforms before the render meshes are merged.
+	# The optimizer queues source meshes for deletion, so collision generation must run first.
 	_creator_add_glb_collisions(imported)
+	_creator_optimize_static_glb(imported)
 	return anchored
 
 
