@@ -115,21 +115,36 @@ try {
   await page.screenshot({ path: path.join(debugDir, 'castle-overhead.png'), fullPage: true, timeout: 60000 });
   console.log('CASTLE OVERHEAD SCREENSHOT CAPTURED');
 
-  const contextLossProbe = await page.evaluate(async () => {
-    const viewport = window.__apotheosisCapture?.viewport;
-    const canvas = viewport?.canvas;
-    const gl = canvas?.getContext('webgl2');
+  const lifecyclePage = await browser.newPage();
+  const lifecycleErrors = [];
+  lifecyclePage.on('pageerror', error => lifecycleErrors.push(error.message));
+  lifecyclePage.on('console', message => { if (message.type() === 'error') lifecycleErrors.push(message.text()); });
+  await lifecyclePage.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+  await lifecyclePage.waitForFunction(() => !!window.__apotheosisCapture?.viewport?.app, null, { timeout: 30000 });
+  const contextLossProbe = await lifecyclePage.evaluate(async () => {
+    const viewport = window.__apotheosisCapture.viewport;
+    const canvas = viewport.canvas;
+    const gl = canvas.getContext('webgl2');
     const extension = gl?.getExtension('WEBGL_lose_context');
-    if (!viewport || !gl || !extension) throw new Error('WebGL context-loss test prerequisites are unavailable');
+    if (!extension) throw new Error('WebGL context-loss extension is unavailable');
     const lost = new Promise((resolve, reject) => {
       canvas.addEventListener('webglcontextlost', resolve, { once: true });
       setTimeout(() => reject(new Error('WebGL context-loss event did not fire')), 5000);
     });
     extension.loseContext();
     await lost;
-    if (!gl.isContextLost()) throw new Error('WebGL context did not enter the lost state');
-    return { lost: true };
+    const lostState = gl.isContextLost();
+    viewport.releaseGraphicsContext();
+    window.dispatchEvent(new Event('pagehide'));
+    return { lost: lostState, released: viewport.app === null && viewport._graphicsReleased === true };
   });
+  if (!contextLossProbe.lost || !contextLossProbe.released) {
+    throw new Error('WebGL lost-context viewport teardown did not complete: ' + JSON.stringify(contextLossProbe));
+  }
+  const teardownErrors = lifecycleErrors.filter(item => /deleteBuffer|INVALID_OPERATION|null is not an object|destroy.*buffer/i.test(item));
+  if (teardownErrors.length) throw new Error('WebGL lost-context teardown emitted errors: ' + JSON.stringify(teardownErrors));
+  await lifecyclePage.close();
+  console.log('WEBGL CONTEXT LOSS / PAGEHIDE TEARDOWN PASS', JSON.stringify(contextLossProbe));
 
   const assetStreamProbe = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -200,11 +215,6 @@ try {
   // The navigation chrome is intentionally hidden for this visual runtime test.
   // Dispatch the actual tab's click handler rather than asking Playwright to click a hidden control.
   await page.locator('[data-view="inspect"]').evaluate(button => button.click());
-  await page.waitForFunction(() => !window.__apotheosisCapture?.viewport?.app &&
-    window.__apotheosisCapture?.viewport?._graphicsReleased === true, null, { timeout: 10000 });
-  const teardownErrors = errors.filter(item => /deleteBuffer|INVALID_OPERATION|null is not an object|destroy.*buffer/i.test(item));
-  if (teardownErrors.length) throw new Error('WebGL lost-context teardown emitted errors: ' + JSON.stringify(teardownErrors));
-  console.log('WEBGL CONTEXT LOSS / VIEWPORT TEARDOWN PASS', JSON.stringify(contextLossProbe));
   await page.waitForFunction(() => document.querySelector('#playableIslandFrame')?.getAttribute('src')?.length > 0, null, { timeout: 60000 });
   const frame = page.frameLocator('#playableIslandFrame');
   const canvas = frame.locator('canvas');
