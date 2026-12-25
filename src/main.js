@@ -60,6 +60,13 @@ async function ensureCreatorRenderer(view){
  await engineRestorePromise;
  if(activeView===view)viewportManager?.show(view);
 }
+async function ensureCreatorStorageBridge(){
+ if(!('serviceWorker'in navigator))throw new Error('This browser does not support the Creator-to-Godot storage bridge.');
+ await navigator.serviceWorker.register('./sw.js');
+ await navigator.serviceWorker.ready;
+ if(!navigator.serviceWorker.controller){await Promise.race([new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,8000))]);}
+ if(!navigator.serviceWorker.controller)throw new Error('The Creator storage service worker did not take control. Reload the studio once, then reopen First-Person.');
+}
 function notifyGodotResize(frame){
  try{const child=frame?.contentWindow;if(!child)return;const send=()=>{try{child.dispatchEvent(new child.Event('resize'));child.focus();}catch(error){console.warn('[FirstPerson] resize dispatch failed',error);}};requestAnimationFrame(()=>requestAnimationFrame(send));}catch(error){console.warn('[FirstPerson] resize notification failed',error);}
 }
@@ -136,9 +143,17 @@ async function switchView(view){
  const frame=$('#playableIslandFrame');
  if(view==='inspect'){
   mapRenderer?.setActive(false);
+  try{await ensureCreatorStorageBridge();}catch(error){status('FIRST-PERSON BLOCKED · '+error.message,'error');return;}
   const synced=await syncToGame(true);
   if(activeView!==view)return;
   if(!synced){status('FIRST-PERSON BLOCKED · CREATOR SCENE SYNC IS INCOMPLETE','error');return;}
+  try{
+   const sceneResponse=await fetch(new URL('./__gore_scene',document.baseURI),{cache:'no-store'});
+   if(!sceneResponse.ok)throw new Error('Creator scene bridge returned HTTP '+sceneResponse.status);
+   const scenePayload=await sceneResponse.json();
+   if(scenePayload?.format!=='GoreIslandCreatorScene'||scenePayload?.version!==1)throw new Error('Creator scene bridge returned an invalid scene payload');
+  }catch(error){status('FIRST-PERSON BLOCKED · '+error.message,'error');return;}
+  if(activeView!==view)return;
   viewport.setActive(false);
   if(viewport.app){viewport.releaseGraphicsContext();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
   const host=$('#inspectGameHost');
