@@ -313,7 +313,13 @@ try {
         version: gl?.getParameter(gl.VERSION) || null,
         title: iframe?.contentDocument?.title || null,
         bodyText: iframe?.contentDocument?.body?.innerText?.slice(0, 500) || null,
-        scripts: [...(iframe?.contentDocument?.scripts || [])].map(script => script.src || 'inline')
+        scripts: [...(iframe?.contentDocument?.scripts || [])].map(script => script.src || 'inline'),
+        documentVisibility: iframe?.contentDocument?.visibilityState || null,
+        canvasStyle: gameCanvas ? (() => { const s=getComputedStyle(gameCanvas); return {display:s.display,visibility:s.visibility,opacity:s.opacity,zIndex:s.zIndex,position:s.position,transform:s.transform}; })() : null,
+        canvasParentStyle: gameCanvas?.parentElement ? (() => { const s=getComputedStyle(gameCanvas.parentElement); return {tag:gameCanvas.parentElement.tagName,id:gameCanvas.parentElement.id,display:s.display,visibility:s.visibility,opacity:s.opacity,zIndex:s.zIndex,position:s.position,overflow:s.overflow}; })() : null,
+        bodyStyle: iframe?.contentDocument?.body ? (() => { const s=getComputedStyle(iframe.contentDocument.body); return {display:s.display,visibility:s.visibility,opacity:s.opacity,background:s.backgroundColor}; })() : null,
+        glError: gl?.getError?.() ?? null,
+        viewportAttributes: [...(iframe?.contentDocument?.querySelectorAll('[id]') || [])].slice(0,20).map(node=>({tag:node.tagName,id:node.id,hidden:node.hidden}))
       };
     });
     const embeddedFailure = { ...pixels, ...diagnostic };
@@ -363,8 +369,8 @@ try {
       }).catch(error=>({error:error.message}));
       // Screenshot the iframe's own document. A parent-page clip using iframe
       // coordinates can capture the parent app instead of the child browsing context.
-      const bareShot = await bareFrame.contentFrame().locator('body').screenshot({
-        timeout: 60000, animations: 'disabled', caret: 'hide'
+      const bareShot = await bareFramePage.screenshot({
+        fullPage: true, timeout: 60000, animations: 'disabled', caret: 'hide'
       });
       fs.writeFileSync(path.join(debugDir, 'bare-iframe.png'), bareShot);
       barePixels = await inspectCanvas(bareFramePage, bareShot.toString('base64'));
