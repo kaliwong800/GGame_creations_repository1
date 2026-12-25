@@ -120,7 +120,7 @@ test('Godot Web readiness is published only after an actual completed render fra
 
 test('marsh horde startup is frame-budgeted for WebGL',()=>{
   assert.match(worldSource,/await crash_marsh\(\)/);
-  const marsh=worldSource.match(/func crash_marsh\(\) -> void:[\\s\\S]*?(?=\\nfunc )/)?.[0]||'';
+  const marsh=worldSource.match(/func crash_marsh\(\) -> void:[\s\S]*?(?=\nfunc )/)?.[0]||'';
   assert.ok(marsh,'marsh generator must exist');
   assert.match(marsh,/var zombie_count := 12 if OS\.has_feature\("web"\) else 42/);
   assert.match(marsh,/\(i \+ 1\) % 4 == 0/);
