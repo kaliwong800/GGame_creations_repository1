@@ -9,8 +9,9 @@ export class EngineViewport {
   const profile=getDeviceProfile({coarsePointer:mobile,mobile});
   this.deviceProfile=profile;
   let device;
-  // WebGL2 is the stable mobile path; avoid WebGPU startup/context failures on low-memory phones.
-  const deviceTypes=mobile?[pc.DEVICETYPE_WEBGL2]:[pc.DEVICETYPE_WEBGPU,pc.DEVICETYPE_WEBGL2];
+  // Use WebGL2 consistently across mobile and desktop. WebGPU adapter discovery can
+  // stall headless/low-end browsers before Creator boot completes, leaving the studio blank.
+  const deviceTypes=[pc.DEVICETYPE_WEBGL2];
   try{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes,antialias:profile.antialias,alpha:false});}
   catch{device=await pc.createGraphicsDevice(this.canvas,{deviceTypes:[pc.DEVICETYPE_WEBGL2],antialias:false,alpha:false});}
   device.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,profile.maxPixelRatio);
