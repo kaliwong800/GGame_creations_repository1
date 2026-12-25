@@ -111,3 +111,11 @@ test('Godot Web readiness is published only after an actual completed render fra
   assert.match(browserSmoke,/distinctScenePixels >= 8/);
   assert.match(browserSmoke,/lumaRange >= 12/);
 });
+
+
+test('temporary Godot render probe is removed after the first completed frame', () => {
+  assert.match(worldSource, /var _render_probe: MeshInstance3D/);
+  const callback = worldSource.slice(worldSource.indexOf('func _on_first_frame_post_draw'), worldSource.indexOf('func _set_runtime_stage'));
+  assert.match(callback, /_render_probe\.queue_free\(\)/);
+  assert.match(callback, /_render_probe = null/);
+});
