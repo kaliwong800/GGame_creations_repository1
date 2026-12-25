@@ -89,7 +89,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q '^variant/thread_support=false
+          grep -q "variant/thread_support=false" export_presets.cfg
+          grep -q "vram_texture_compression/for_mobile=true" export_presets.cfg
+          mkdir -p build/web
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee /tmp/godot-export.log
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-export.log; then
             echo "Web export reported a script error."
             exit 1
