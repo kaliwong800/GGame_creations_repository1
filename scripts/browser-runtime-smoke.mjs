@@ -334,6 +334,8 @@ try {
         godotSceneReady: iframe?.contentDocument?.documentElement?.dataset?.godotSceneReady === 'true',
         godotFirstFrameDrawn: iframe?.contentDocument?.documentElement?.dataset?.godotFirstFrameDrawn === 'true',
         godotFrameObjects: iframe?.contentDocument?.documentElement?.dataset?.godotFrameObjects || 'not-reported',
+        godotPixelCenter: iframe?.contentDocument?.documentElement?.dataset?.godotPixelCenter || 'not-reported',
+        godotPixelGlError: iframe?.contentDocument?.documentElement?.dataset?.godotPixelGlError || 'not-reported',
         godotWorldReady: iframe?.contentDocument?.documentElement?.dataset?.godotWorldReady === 'true',
         canvas: gameCanvas ? [gameCanvas.width, gameCanvas.height] : null,
         css: gameCanvas ? [gameCanvas.getBoundingClientRect().width, gameCanvas.getBoundingClientRect().height] : null,
