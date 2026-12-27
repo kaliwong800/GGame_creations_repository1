@@ -102,8 +102,16 @@ try {
       saveState: document.querySelector('#saveState')?.textContent || null,
       sceneStatus: document.querySelector('#sceneStatus')?.textContent || null,
       captureHook: !!window.__apotheosisCapture,
+      engineStatus: document.querySelector('#engineStatus')?.textContent || null,
+      documentReadyState: document.readyState,
       viewportApp: !!window.__apotheosisCapture?.viewport?.app,
       entityCount: window.__apotheosisCapture?.model?.entities?.length ?? null,
+      syncedNodes: window.__apotheosisCapture?.viewport?.nodes?.size ?? null,
+      syncRevision: window.__apotheosisCapture?.viewport?.syncRevision ?? null,
+      syncedRevision: window.__apotheosisCapture?.viewport?.syncedRevision ?? null,
+      syncError: window.__apotheosisCapture?.viewport?.syncError?.message || null,
+      syncPending: !!window.__apotheosisCapture?.viewport?.syncPromise,
+      pageErrors: errors.slice(-12),
       database: indexedDB.databases ? null : 'enumeration unavailable'
     }));
     throw new Error('Creator boot status timed out: ' + JSON.stringify(creatorBootDiagnostic) + ' · ' + error.message);
