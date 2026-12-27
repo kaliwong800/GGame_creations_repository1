@@ -17,7 +17,6 @@ on:
       - "package.json"
       - "vite.config.js"
       - "public/**"
-      - "preview/**"
       - "README.md"
       - "BUILD_LOG.md"
       - "PROJECT_STATE.md"
@@ -117,8 +116,6 @@ jobs:
           npx playwright install --with-deps chromium
           npm run check
           npm run audit:map
-          sed -n '/<script type="module">/,/<\/script>/p' preview/index.html | sed '1d;$d' > /tmp/preview-inline.mjs
-          node --check /tmp/preview-inline.mjs
           npm test
           printf '{"commit":"%s","run_id":"%s","run_number":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" > public/build-info.json
           npm run build
@@ -134,7 +131,13 @@ jobs:
           grep -q 'data-view="inspect"' dist/index.html
           grep -q 'id="inspectMiniMap"' dist/index.html
           grep -q 'drawMiniMap' dist/assets/*.js
-          grep -q 'LIVE GODOT ISLAND' dist/index.html
+          grep -q 'LIVE PHLEGETHON RUNTIME' dist/index.html
+          grep -q 'PHLEGETHON PROLOGUE SCENE BUILT' dist/assets/*.js
+          grep -q 'drawPhlegethon' dist/assets/*.js
+          grep -q 'ApotheosisCreatorScene' dist/assets/*.js
+          grep -q 'PhlegethonWorld' scripts/archipelago.gd
+          ! grep -Eq 'MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland' scripts/archipelago.gd
+          ! grep -Eq 'drawArchipelago|CRASH MARSH|CENTRAL CITY' src/MapRenderer.js
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
           grep -q 'camera.far = 1000.0' scripts/player.gd
@@ -149,11 +152,6 @@ jobs:
           cp -a build/web/. site/game/
           mkdir -p "site/game/builds/$GITHUB_SHA"
           cp -a build/web/. "site/game/builds/$GITHUB_SHA/"
-          mkdir -p site/preview
-          cp -a preview/. site/preview/
-          test -s site/preview/index.html
-          test -s site/preview/world-builder-tools.js
-          test -s site/preview/performance-optimizer.js
           test -s site/index.html
           test -s site/build-info.json
           test -s site/game/index.html
