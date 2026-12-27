@@ -333,7 +333,7 @@ export class EngineViewport {
   // their graphics-device lifetime ends with AppBase.destroy(), and a lost context
   // cannot safely accept deleteBuffer calls.
   this.materialCache.clear();this.masonryTexture=null;this.masonryNormalTexture=null;this.masonryCanvas=null;
-  this.modelLoads.clear();this.modelAssets.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;
+  this.modelLoads.clear();this.modelLoadTokens.clear();this.modelSources.clear();this.modelAssetBytes.clear();this.loadedModelBytes=0;this.modelAssets.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;
   this._graphicsReleased=true;this._graphicsReleaseInProgress=false;
  }
  destroy(){if(this.destroyed)return;this.destroyed=true;this.releaseGraphicsContext();}
