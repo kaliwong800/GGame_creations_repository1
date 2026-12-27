@@ -306,6 +306,7 @@ export class WorldBuilderTools {
       const inverse = record.root.getWorldTransform().clone().invert();
       inverse.transformPoint(cameraWorld, cameraLocal);
       for (const chunk of record.chunks.values()) {
+        if (!chunk.node.enabled || !chunk.sets.low.meshes.some(mesh => mesh.visible)) continue;
         const set = chunk.sets.low;
         set.vb.setData(this.makeMatrices(chunk.points, chunk.origin, 'tree', 'low', cameraLocal));
       }
@@ -419,7 +420,8 @@ export class WorldBuilderTools {
     const terrain=this.model.entities.find(e=>e.id===hit.terrainId),td=terrain?.terrainData;if(!td)return;
     if(this.lastPaintPoint&&Math.hypot(hit.local.x-this.lastPaintPoint.x,hit.local.z-this.lastPaintPoint.z)<this.brush.radius*.4)return;
     this.lastPaintPoint=hit.local.clone();
-    const count=Math.max(1,Math.floor(Math.PI*this.brush.radius*this.brush.radius*this.scatter.density));
+    const deviceCap=this.viewport.deviceProfile?.maxFoliageInstances||2400;
+    const count=Math.min(deviceCap-this.paintBuffer.length,Math.max(1,Math.floor(Math.PI*this.brush.radius*this.brush.radius*this.scatter.density)));
     for(let i=0;i<count;i++){
       const angle=Math.random()*Math.PI*2,distance=Math.sqrt(Math.random())*this.brush.radius,x=hit.local.x+Math.cos(angle)*distance,z=hit.local.z+Math.sin(angle)*distance;
       if(Math.abs(x)>td.width/2||Math.abs(z)>td.depth/2)continue;
@@ -427,7 +429,7 @@ export class WorldBuilderTools {
       if(slope>this.scatter.slopeLimit)continue;
       const scale=this.scatter.scaleMin+Math.random()*(this.scatter.scaleMax-this.scatter.scaleMin);
       this.paintBuffer.push({position:[x,this.sampleHeight(td,x,z),z],rotation:Math.random()*360,scale,normal:normal.toArray()});
-      if(this.paintBuffer.length>=12000)break;
+      if(this.paintBuffer.length>=deviceCap)break;
     }
   }
 
