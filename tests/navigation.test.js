@@ -241,3 +241,20 @@ test('Foliage billboard work skips offscreen chunks and triangle diagnostics are
  assert.match(optimizer,/last\.distance\(cameraPosition\)>2/);
  assert.match(optimizer,/now-this\.lastTriangleAudit>2000/);
 });
+
+test('Foliage chunks share bounded geometry and material resources instead of duplicating GPU assets',()=>{
+ const builder=readFileSync(new URL('../src/world-builder-tools.js',import.meta.url),'utf8');
+ assert.match(builder,/foliageMaterialCache=new Map\(\)/);
+ assert.match(builder,/foliageGeometryCache=new Map\(\)/);
+ assert.match(builder,/getFoliageGeometry\(type,lod\)/);
+ assert.match(builder,/this\.foliageMaterialCache\.clear\(\)/);
+ assert.match(builder,/this\.foliageGeometryCache\.clear\(\)/);
+ assert.doesNotMatch(builder,/for\(const mi of set\.meshes\)\{mi\.mesh\?\.destroy\(\);mi\.material\?\.destroy\(\);\}/);
+});
+test('Renderer shutdown clears imported model budgets and stale async-load tokens',()=>{
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ assert.match(viewport,/this\.modelLoadTokens\.clear\(\)/);
+ assert.match(viewport,/this\.modelSources\.clear\(\)/);
+ assert.match(viewport,/this\.modelAssetBytes\.clear\(\)/);
+ assert.match(viewport,/this\.loadedModelBytes=0/);
+});
