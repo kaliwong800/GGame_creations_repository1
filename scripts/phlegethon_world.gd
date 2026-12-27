@@ -55,7 +55,7 @@ func _ready() -> void:
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
-	player.position = PHLEGETHON_SPAWN * WORLD_SCALE + Vector3.UP * 2.0
+	player.position = PHLEGETHON_SPAWN + Vector3.UP * 2.0
 	add_child(player)
 	player.set_physics_process(false)
 	if player.camera:
@@ -99,6 +99,7 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
 	print("[GodotRenderProbe] CORE_WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
+	print("[GodotRenderProbe] WORLD_CAMERA position=", player.camera.global_position, " forward=", -player.camera.global_transform.basis.z, " player=", player.global_position, " world_scale=", world_root.scale)
 	print("[GodotRuntime] WORLD_READY")
 
 
@@ -242,7 +243,7 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 	if hit.is_empty():
 		# A stale Creator waypoint must never strand the player over water or outside
 		# the generated starter island. Return to the authored Phlegethon starting platform and test again.
-		player.global_position = PHLEGETHON_SPAWN * WORLD_SCALE + Vector3.UP * 2.0
+		player.global_position = PHLEGETHON_SPAWN + Vector3.UP * 2.0
 		query_start = player.global_position + Vector3.UP * 180.0
 		query_end = player.global_position + Vector3.DOWN * 500.0
 		query = PhysicsRayQueryParameters3D.create(query_start, query_end)
