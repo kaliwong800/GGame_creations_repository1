@@ -45,7 +45,6 @@ func _ready() -> void:
 	_set_runtime_stage("starting")
 	var root_viewport := get_viewport()
 	root_viewport.transparent_bg = false
-	root_viewport.render_target_update_mode = Viewport.UPDATE_ALWAYS
 	root_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_apply_phone_performance_profile()
 	# Clean Souls-type prologue: no legacy archipelago, city, farm, marsh, wreck or mobs.
@@ -78,7 +77,7 @@ func _ready() -> void:
 		_render_probe.material_override = probe_material
 		_render_probe.position = Vector3(0.0, 0.0, -6.0)
 		player.camera.add_child(_render_probe)
-		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera)
+		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_active_viewport.get_camera_3d() == player.camera)
 	_create_startup_ground(player.global_position)
 	if not RenderingServer.frame_post_draw.is_connected(_on_first_frame_post_draw):
 		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
@@ -199,11 +198,10 @@ func _activate_runtime_camera(player: CharacterBody3D) -> void:
 	if not is_instance_valid(player) or player.camera == null or not player.camera.is_inside_tree():
 		push_error("[GodotRuntime] Cannot activate the Phlegethon gameplay camera.")
 		return
-	var viewport := player.camera.get_viewport()
-	if viewport == null:
+	var active_viewport: Viewport = player.camera.get_viewport()
+	if active_viewport == null:
 		push_error("[GodotRuntime] Gameplay camera has no active viewport.")
 		return
-	viewport.render_target_update_mode = Viewport.UPDATE_ALWAYS
 	player.camera.enabled = true
 	player.camera.cull_mask = 0xFFFFFFFF
 	player.camera.near = 0.05
@@ -211,7 +209,7 @@ func _activate_runtime_camera(player: CharacterBody3D) -> void:
 	player.camera.current = true
 	player.camera.make_current()
 	player.camera.force_update_transform()
-	print("[GodotRuntime] CAMERA_ACTIVE current=", player.camera.current, " viewport_camera=", viewport.get_camera_3d() == player.camera, " viewport=", viewport.get_visible_rect().size)
+	print("[GodotRuntime] CAMERA_ACTIVE current=", player.camera.current, " viewport_camera=", viewport.get_camera_3d() == player.camera, " viewport=", active_viewport.get_visible_rect().size)
 
 
 func _on_first_frame_post_draw() -> void:
