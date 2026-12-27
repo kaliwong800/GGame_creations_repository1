@@ -140,3 +140,9 @@ test('Creator scene and runtime storage are isolated from retired prototype data
  assert.match(worldSource,/__apotheosisCreatorSceneFetchCallback/);assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/apotheosis-creator-local/);
  assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/__apotheosis_scene/);
 });
+
+test('player spawn remains in the same 1:1 coordinates as synchronized Creator geometry',()=>{
+ assert.match(worldSource,/player\.position = PHLEGETHON_SPAWN \+ Vector3\.UP \* 2\.0/);
+ assert.doesNotMatch(worldSource,/PHLEGETHON_SPAWN \* WORLD_SCALE/);
+ assert.match(worldSource,/synced_root\.scale = Vector3\.ONE \/ WORLD_SCALE/);
+});
