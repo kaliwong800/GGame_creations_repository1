@@ -42,6 +42,10 @@ func _apply_phone_performance_profile() -> void:
 
 
 func _ready() -> void:
+	# Godot Web can retain a valid WebGL context while its scene render loop is paused.
+	# Re-enable the RenderingServer loop before building the world or activating cameras.
+	RenderingServer.render_loop_enabled = true
+	print("[GodotRenderProbe] RENDER_LOOP_ENABLED=", RenderingServer.render_loop_enabled)
 	_set_runtime_stage("starting")
 	var root_viewport := get_viewport()
 	root_viewport.transparent_bg = false
@@ -79,6 +83,8 @@ func _ready() -> void:
 		player.camera.add_child(_render_probe)
 		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera)
 	_create_startup_ground(player.global_position)
+	if not RenderingServer.frame_pre_draw.is_connected(_on_first_frame_pre_draw):
+		RenderingServer.frame_pre_draw.connect(_on_first_frame_pre_draw)
 	if not RenderingServer.frame_post_draw.is_connected(_on_first_frame_post_draw):
 		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
 	await get_tree().process_frame
@@ -211,7 +217,12 @@ func _activate_runtime_camera(player: CharacterBody3D) -> void:
 	print("[GodotRuntime] CAMERA_ACTIVE current=", player.camera.current, " viewport_camera=", active_viewport.get_camera_3d() == player.camera, " viewport=", active_viewport.get_visible_rect().size)
 
 
+func _on_first_frame_pre_draw() -> void:
+	print("[GodotRenderProbe] FIRST_FRAME_PRE_DRAW viewport=", get_viewport().get_visible_rect().size, " render_loop=", RenderingServer.render_loop_enabled)
+
+
 func _on_first_frame_post_draw() -> void:
+	print("[GodotRenderProbe] FIRST_FRAME_POST_DRAW")
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true';", true)
 	# The probe is diagnostic only. Remove it after the first completed draw so it
