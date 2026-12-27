@@ -59,7 +59,7 @@ test('Godot web export is single-threaded and enables mobile VRAM compression', 
 
 test('Creator scene handoff remains IndexedDB-backed and reports Godot load failures visibly', async () => {
   const worker = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
-  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
+  const godot = await readFile(new URL('../scripts/phlegethon_world.gd', import.meta.url), 'utf8');
   assert.match(worker, /indexedDB\.open\('apotheosis-creator-local',\s*3\)/);
   assert.match(worker, /__apotheosis_scene/);
   assert.match(godot, /JavaScriptBridge\.create_callback\(_on_creator_scene_fetch_completed\)/);
@@ -90,7 +90,7 @@ test('mobile Web texture compression has the matching project import setting', a
 
 
 test('GLB collision shapes are captured before static render meshes are batched', async () => {
-  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
+  const godot = await readFile(new URL('../scripts/phlegethon_world.gd', import.meta.url), 'utf8');
   const collisionCalls = godot.split('_creator_add_glb_collisions(imported)');
   assert.equal(collisionCalls.length - 1, 2, 'both GLB import paths must create collisions');
   for (const tail of collisionCalls.slice(1)) {
@@ -102,7 +102,7 @@ test('GLB collision shapes are captured before static render meshes are batched'
 test('does not publish unsafe external asset identifiers to the Godot runtime',()=>{const result=buildCreatorScenePayload([{id:'unsafe',kind:'model',modelAssetId:"asset');alert(1);//",modelAssetSize:1024}]);assert.equal(result.syncedCount,0);assert.equal(result.unsupportedCount,1);});
 
 test('Phlegethon world startup contains the new ruin environment and no legacy horde', async () => {
- const godot=await readFile(new URL('../scripts/archipelago.gd',import.meta.url),'utf8');
+ const godot=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
  assert.match(godot,/func _build_phlegethon_prologue/);assert.match(godot,/PhlegethonPrologueWorld/);assert.match(godot,/ObsidianDemonRuins/);assert.match(godot,/hostile_npcs=0/);
  assert.doesNotMatch(godot,/MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
 });
