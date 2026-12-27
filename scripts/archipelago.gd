@@ -1,8 +1,11 @@
 extends Node3D
 
-# Build #26 lineage: preserve the canonical world while refining instanced farm foliage.
-# Keep all world-generation changes on the Build #26 improvement branch.
+# Active Godot world generator for Apotheosis of the Phlegethon.
+# Legacy filename retained only to preserve the existing project resource path.
 
+const WORLD_SURFACE_SHADER = preload("res://shaders/world_surface.gdshader")
+const FOLIAGE_SHADER = preload("res://shaders/foliage_detail.gdshader")
+const WATER_SHADER = preload("res://shaders/water_surface.gdshader")
 const WORLD_SCALE := 3.0
 const PHLEGETHON_SPAWN := Vector3(0.0, 0.0, 20.0)
 var world_root: Node3D
