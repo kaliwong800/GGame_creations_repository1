@@ -927,7 +927,7 @@ func _creator_update_asset_streaming() -> void:
 		elif str(record.get("state", "")) == "idle" and distance <= 260.0:
 			candidates.append(record)
 		elif str(record.get("state", "")) == "waiting_budget" and distance <= 260.0:
-			var estimated_bytes := max(128 * 1024 * 1024, int(record.get("size", 0)) * 3)
+			var estimated_bytes: int = maxi(128 * 1024 * 1024, int(record.get("size", 0)) * 3)
 			if estimated_bytes <= _creator_asset_memory_budget_bytes and _creator_asset_loaded_bytes + estimated_bytes <= _creator_asset_memory_budget_bytes:
 				candidates.append(record)
 		elif str(record.get("state", "")) == "failed" and distance <= 260.0 and int(record.get("retry_count", 0)) < 3 and Time.get_ticks_msec() >= int(record.get("retry_at", 0)):
