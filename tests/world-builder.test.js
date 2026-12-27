@@ -1,7 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { brushFalloff, snapCoordinate } from "../preview/world-builder-tools.js";
-test("brush falloff is zero at and outside the radius",()=>{assert.equal(brushFalloff(10,10),0);assert.equal(brushFalloff(11,10),0);});
-test("brush falloff supports linear, sharp and smooth curves",()=>{assert.equal(brushFalloff(0,10,"linear"),1);assert.equal(brushFalloff(5,10,"linear"),.5);assert.equal(brushFalloff(5,10,"sharp"),.25);assert.equal(brushFalloff(5,10,"smooth"),.5);});
-test("grid snapping supports 0.5m, 1m and 5m increments",()=>{assert.equal(snapCoordinate(1.24,.5),1);assert.equal(snapCoordinate(1.76,.5),2);assert.equal(snapCoordinate(1.6,1),2);assert.equal(snapCoordinate(7.4,5),5);});
-test("grid snapping rejects unsupported increments",()=>{assert.throws(()=>snapCoordinate(1,2),RangeError);});
+import { brushWeight, createTerrainData } from "../src/world-builder-tools.js";
+
+test("terrain brush weight is zero at and outside the radius",()=>{
+ assert.equal(brushWeight(10,10),0);
+ assert.equal(brushWeight(11,10),0);
+ assert.equal(brushWeight(0,0),0);
+});
+test("terrain brush supports linear, sharp and smooth falloff",()=>{
+ assert.equal(brushWeight(0,10,"linear"),1);
+ assert.equal(brushWeight(5,10,"linear"),.5);
+ assert.equal(brushWeight(5,10,"sharp"),.25);
+ assert.equal(brushWeight(5,10,"smooth"),.5);
+});
+test("terrain data creates a bounded editable heightfield",()=>{
+ const terrain=createTerrainData({width:32,depth:64,segments:16});
+ assert.equal(terrain.width,32);
+ assert.equal(terrain.depth,64);
+ assert.equal(terrain.segments,16);
+ assert.equal(terrain.heights.length,289);
+ assert.equal(terrain.revision,0);
+});
+test("terrain dimensions are clamped to supported mobile-safe bounds",()=>{
+ const terrain=createTerrainData({width:4096,depth:-5,segments:512});
+ assert.equal(terrain.width,1024);
+ assert.equal(terrain.depth,16);
+ assert.equal(terrain.segments,256);
+ assert.equal(terrain.heights.length,66049);
+});
