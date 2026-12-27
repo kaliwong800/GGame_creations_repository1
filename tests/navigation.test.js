@@ -247,8 +247,8 @@ test('Foliage chunks share bounded geometry and material resources instead of du
  assert.match(builder,/foliageMaterialCache=new Map\(\)/);
  assert.match(builder,/foliageGeometryCache=new Map\(\)/);
  assert.match(builder,/getFoliageGeometry\(type,lod\)/);
- assert.match(builder,/this\.foliageMaterialCache\.clear\(\)/);
- assert.match(builder,/this\.foliageGeometryCache\.clear\(\)/);
+ assert.match(builder,/this\.foliageMaterialCache\?\.clear\(\)/);
+ assert.match(builder,/this\.foliageGeometryCache\?\.clear\(\)/);
  assert.doesNotMatch(builder,/for\(const mi of set\.meshes\)\{mi\.mesh\?\.destroy\(\);mi\.material\?\.destroy\(\);\}/);
 });
 test('Renderer shutdown clears imported model budgets and stale async-load tokens',()=>{
