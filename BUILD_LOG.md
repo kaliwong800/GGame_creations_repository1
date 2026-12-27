@@ -1,3 +1,7 @@
+# Historical build log
+
+This file records pre-pivot work on the retired zombie-survival prototype. It is not the active game specification. The active game is Apotheosis of the Phlegethon; see README.md, GAME_DESIGN.md and PROJECT_STATE.md. Do not restore the old archipelago, farm, city, crash marsh or zombie systems from entries below.
+
 # Build Log — Apotheosis of the Phlegethon
 
 ## Canonical baseline
