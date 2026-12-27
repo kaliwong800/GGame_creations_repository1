@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { buildCreatorScenePayload } from '../src/game-sync.js';
+import { buildKingdomOpeningScene } from '../src/kingdom-opening.js';
+import { buildPhlegethonOpeningScene } from '../src/phlegethon-opening.js';
 
 test('sync preserves primitive transforms, hierarchy and visibility', () => {
   const result = buildCreatorScenePayload([
@@ -105,4 +107,26 @@ test('Phlegethon world startup contains the new ruin environment and no legacy h
  const godot=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
  assert.match(godot,/func _build_phlegethon_prologue/);assert.match(godot,/PhlegethonPrologueWorld/);assert.match(godot,/ObsidianDemonRuins/);assert.match(godot,/hostile_npcs=0/);
  assert.doesNotMatch(godot,/MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
+});
+
+test('Kingdom floor one opens as a detailed royal throne room and never mixes Hell assets', () => {
+  const kingdom=buildKingdomOpeningScene();
+  assert.ok(kingdom.length>=100, 'the room must contain detailed architectural dressing');
+  assert.ok(kingdom.every(item=>item.floorId==='kingdom'));
+  assert.ok(kingdom.some(item=>/Great doorway|double door/.test(item.name)));
+  assert.ok(kingdom.some(item=>/Royal crimson runner/.test(item.name)));
+  assert.ok(kingdom.some(item=>/Throne high carved back/.test(item.name)));
+  assert.ok(kingdom.some(item=>/Gothic window/.test(item.name)));
+  assert.ok(kingdom.some(item=>/Chandelier/.test(item.name)));
+  const hell=buildPhlegethonOpeningScene();
+  assert.ok(hell.length>0 && hell.every(item=>item.floorId==='hell'));
+  assert.equal(kingdom.some(item=>hell.some(other=>item.id===other.id)),false);
+});
+
+test('Creator-to-Godot payload retains floor ownership for independent room loading', () => {
+  const result=buildCreatorScenePayload([
+    {id:'royal-floor',kind:'box',floorId:'kingdom'},
+    {id:'lava-floor',kind:'plane',floorId:'hell'}
+  ]);
+  assert.deepEqual(result.payload.entities.map(item=>item.floorId),['kingdom','hell']);
 });
