@@ -238,7 +238,10 @@ export class EngineViewport {
     if(modelSourceChanged){
      this.modelLoadTokens.delete(data.id);this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);
      if(node.modelEntity){node.modelEntity.destroy();node.modelEntity=null;}
-     this.releaseModelAsset(data.id);this.modelSources.delete(data.id);this.loadModel(data,node);
+     this.releaseModelAsset(data.id);this.modelSources.delete(data.id);
+     if(data.modelAssetId||data.modelData)this.loadModel(data,node);
+    }else if(data.kind==='model'&&!previousSource&&(data.modelAssetId||data.modelData)){
+     this.loadModel(data,node);
     }
     if(this.entitySignatures.get(data.id)!==signature){
      const parent=data.parentId?this.nodes.get(data.parentId):null;
