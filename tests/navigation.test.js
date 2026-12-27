@@ -128,7 +128,7 @@ test('temporary Godot render probe is removed after the first completed frame', 
 });
 
 test('Phlegethon is the only active Godot world and hostile spawns are disabled',()=>{
- assert.match(worldSource,/PhlegethonPrologueWorld/);assert.match(worldSource,/func _build_phlegethon_prologue/);assert.match(worldSource,/hostile_npcs=0/);
+ assert.match(worldSource,/PhlegethonPrologueWorld/);assert.match(worldSource,/func _build_phlegethon_prologue/);assert.match(worldSource,/hostile_npcs=0/);assert.match(worldSource,/PhlegethonStarterGeometry/);assert.match(worldSource,/starter_geometry\.free\(\)/);
  assert.doesNotMatch(worldSource,/func archipelago\(|func farm_town\(|func crash_marsh\(|MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
 });
 test('World Map and minimap show Phlegethon instead of the retired archipelago',()=>{
