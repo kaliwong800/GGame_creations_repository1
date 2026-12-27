@@ -191,3 +191,9 @@ test('Godot browser diagnostics sample the actual WebGL framebuffer after first 
   assert.match(worldSource,/g\.readPixels\(/);
   assert.match(browserSmoke,/godotPixelGlError/);
 });
+
+test('Black-screen diagnostics compare the current WebGL framebuffer with iframe compositor styles',()=>{
+  assert.match(browserSmoke,/framebufferCenterNow/);
+  assert.match(browserSmoke,/ancestorStyles/);
+  assert.match(browserSmoke,/contextAttributes/);
+});
