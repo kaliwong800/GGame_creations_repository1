@@ -263,7 +263,7 @@ export class MapRenderer{
   const inner=74*scale;ctx.fillStyle='#302a31';ctx.strokeStyle='#8a6250';ctx.fillRect(p.x-inner/2,p.y-inner/2,inner,inner);ctx.strokeRect(p.x-inner/2,p.y-inner/2,inner,inner);
   ctx.fillStyle='#09080e';ctx.beginPath();ctx.moveTo(cx,cy-76*scale);ctx.lineTo(cx-22*scale,cy-43*scale);ctx.lineTo(cx+21*scale,cy-50*scale);ctx.closePath();ctx.fill();
   ctx.fillStyle='#ff681b';for(let i=0;i<5;i++){const q=mapPoint(-27+i*13,29);ctx.fillRect(q.x-2,q.y-1,4,2);}
-  // Draw the current Creator scene, not a baked five-island thumbnail.
+  // Draw the current Creator scene, not a baked legacy map thumbnail.
   for(const entity of this.model.entities){
    if(!entity.visible||['group','camera','light'].includes(entity.kind))continue;
    const pos=entity.position||[0,0,0],sc=entity.scale||[1,1,1],p=mapPoint(pos[0],pos[2]);
