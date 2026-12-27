@@ -1,1 +1,1 @@
-export { MapRenderer as GoreIslandMap } from './MapRenderer.js';
+export { MapRenderer as ApotheosisWorldMap } from './MapRenderer.js';
