@@ -1162,12 +1162,26 @@ func _creator_build_terrain(data: Variant, node_name: String) -> Node3D:
 	root.name = node_name
 	if typeof(data) != TYPE_DICTIONARY:
 		return root
-	var segments := clampi(int(data.get("segments", 64)), 16, 256)
+	var requested_segments := clampi(int(data.get("segments", 64)), 16, 256)
 	var width := clampf(float(data.get("width", 128.0)), 16.0, 1024.0)
 	var depth := clampf(float(data.get("depth", 128.0)), 16.0, 1024.0)
 	var heights = data.get("heights", [])
-	if typeof(heights) != TYPE_ARRAY or heights.size() != (segments + 1) * (segments + 1):
+	if typeof(heights) != TYPE_ARRAY or heights.size() != (requested_segments + 1) * (requested_segments + 1):
 		return root
+	# Avoid 256² mobile terrain grids (131k triangles plus duplicate collision vertices).
+	# Keep the original footprint and sample the authored heightfield down to a GPU-safe grid.
+	var max_segments := 128 if OS.has_feature("web") else 192
+	var segments := mini(requested_segments, max_segments)
+	if segments < requested_segments:
+		var source_heights = heights
+		var reduced_heights: Array = []
+		for z in range(segments + 1):
+			var source_z := roundi(float(z) * requested_segments / segments)
+			for x in range(segments + 1):
+				var source_x := roundi(float(x) * requested_segments / segments)
+				reduced_heights.append(source_heights[source_z * (requested_segments + 1) + source_x])
+		heights = reduced_heights
+		print("[Creator] Terrain resolution capped: ", requested_segments, " -> ", segments, " segments.")
 	var st := SurfaceTool.new()
 	var collision_faces := PackedVector3Array()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1208,6 +1222,11 @@ func _creator_build_foliage(data: Variant, node_name: String) -> Node3D:
 	var instances = data.get("instances", [])
 	if typeof(instances) != TYPE_ARRAY or instances.is_empty() or instances.size() > 12000:
 		return root
+	var mobile_cap := 3600 if OS.has_feature("web") else 9000
+	var instance_stride := maxi(1, ceili(float(instances.size()) / mobile_cap))
+	var visible_instance_count := ceili(float(instances.size()) / instance_stride)
+	if instance_stride > 1:
+		print("[Creator] Foliage density reduced for runtime budget: ", instances.size(), " -> ", visible_instance_count, " instances.")
 	var kind := str(data.get("type", "grass"))
 	var mesh: Mesh
 	var material := StandardMaterial3D.new()
@@ -1229,9 +1248,9 @@ func _creator_build_foliage(data: Variant, node_name: String) -> Node3D:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = mesh
-	multi.instance_count = instances.size()
-	for index in range(instances.size()):
-		var point = instances[index]
+	multi.instance_count = visible_instance_count
+	for index in range(visible_instance_count):
+		var point = instances[index * instance_stride]
 		if typeof(point) != TYPE_DICTIONARY:
 			continue
 		var pos = point.get("position", [0.0, 0.0, 0.0])
