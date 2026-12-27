@@ -1,7 +1,7 @@
 import {getDeviceProfile,TARGET_ASSET_MAX_BYTES} from './device-profile.js';
 // Project metadata and binary assets live in separate IndexedDB stores.
 // Asset metadata reads never retrieve multi-gigabyte Blob payloads.
-const DB_NAME='islandfall-creator-local',PROJECTS='projects',ASSETS='assets',ASSET_BLOBS='assetBlobs',KEY='current';
+const DB_NAME='apotheosis-creator-local',PROJECTS='projects',ASSETS='assets',ASSET_BLOBS='assetBlobs',KEY='current';
 export const MAX_MODEL_BYTES=128*1024*1024;
 export const TARGET_ASSET_BUDGET_BYTES=TARGET_ASSET_MAX_BYTES;
 const GB=1024**3;
