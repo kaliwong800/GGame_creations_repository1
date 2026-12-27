@@ -77,7 +77,7 @@ func _ready() -> void:
 		_render_probe.material_override = probe_material
 		_render_probe.position = Vector3(0.0, 0.0, -6.0)
 		player.camera.add_child(_render_probe)
-		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_active_viewport.get_camera_3d() == player.camera)
+		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera)
 	_create_startup_ground(player.global_position)
 	if not RenderingServer.frame_post_draw.is_connected(_on_first_frame_post_draw):
 		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
