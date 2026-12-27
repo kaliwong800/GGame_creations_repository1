@@ -185,3 +185,9 @@ test('World Map canvas respects the phone GPU pixel-ratio cap and skips hidden m
   assert.match(map,/dpr\(\)\{return Math\.min\(devicePixelRatio\|\|1,this\.viewport\.deviceProfile\?\.maxPixelRatio\|\|1\);\}/);
   assert.match(map,/if\(!mini\|\|document\.hidden\|\|mini\.getClientRects\(\)\.length===0\)return/);
 });
+
+test('Godot browser diagnostics sample the actual WebGL framebuffer after first draw',()=>{
+  assert.match(worldSource,/godotPixelCenter/);
+  assert.match(worldSource,/g\.readPixels\(/);
+  assert.match(browserSmoke,/godotPixelGlError/);
+});
