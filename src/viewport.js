@@ -4,7 +4,7 @@ import { PerformanceOptimizer } from './performance-optimizer.js';
 import { getDeviceProfile } from './device-profile.js';
 import { getTextureTargetSize } from './texture-budget.js';
 export class EngineViewport {
- constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.modelAssets=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
+ constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.modelAssets=new Map();this.modelLoadTokens=new Map();this.modelSources=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
   const profile=getDeviceProfile({coarsePointer:mobile,mobile});
@@ -112,7 +112,12 @@ export class EngineViewport {
   try{asset.unload?.();}catch(error){console.warn('[Creator] Model asset unload failed.',error);}
   try{ownerApp?.assets?.remove?.(asset);}catch(error){console.warn('[Creator] Model asset registry cleanup failed.',error);}
  }
- releaseModelBudget(id){const bytes=this.modelAssetBytes.get(id)||0;if(bytes){this.loadedModelBytes=Math.max(0,this.loadedModelBytes-bytes);this.modelAssetBytes.delete(id);}}
+ releaseModelBudget(id,token=null){if(token&&this.modelLoadTokens.get(id)!==token)return;const bytes=this.modelAssetBytes.get(id)||0;if(bytes){this.loadedModelBytes=Math.max(0,this.loadedModelBytes-bytes);this.modelAssetBytes.delete(id);}}
+ entitySignature(data){
+  const {modelData,terrainData,foliageData,...compact}=data;
+  return JSON.stringify({ ...compact, modelDataBytes:modelData?.length||0,
+   terrainRevision:terrainData?.revision??null,foliageRevision:foliageData?.revision??null });
+ }
  limitImportedTextures(containerResource){
   const textures=containerResource?.textures;
   if(!Array.isArray(textures)||!textures.length)return 0;
@@ -143,31 +148,51 @@ export class EngineViewport {
  }
  async loadModel(data,node){
   if(this.modelLoads.has(data.id))return;
-  this.modelLoads.add(data.id);
-  const ownerApp=this.app;let url=null,allocatedBytes=0;
+  const ownerApp=this.app,token=Symbol(data.id);this.modelLoads.add(data.id);this.modelLoadTokens.set(data.id,token);
+  this.modelSources.set(data.id,{assetId:data.modelAssetId||null,modelData:data.modelData||null,fileName:data.modelFileName||''});
+  let url=null;
+  const finish=()=>{if(this.modelLoadTokens.get(data.id)===token){this.modelLoadTokens.delete(data.id);this.modelLoads.delete(data.id);}};
   try{
+   let blob=null;
    if(data.modelAssetId){
     const record=await this.assetStore?.getAsset(data.modelAssetId);
     if(!record?.blob)throw new Error('Stored model asset is missing.');
-    allocatedBytes=(Number(record.size)||record.blob.size||0)*3;
-    if(this.loadedModelBytes+allocatedBytes>this.deviceProfile.assetCacheBytes)throw new Error('Phone memory limit reached. The active model cache is '+(this.deviceProfile.assetCacheBytes/1024/1024).toFixed(0)+' MB. Keep unused models in the 8–12 GB library and load them in smaller scene groups.');
-    this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
-    url=URL.createObjectURL(record.blob);this.assetUrls.set(data.id,url);
+    blob=record.blob;
    }else{
-    const encoded=data.modelData.split(',')[1],binary=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-    allocatedBytes=binary.byteLength*3;
-    if(this.loadedModelBytes+allocatedBytes>this.deviceProfile.assetCacheBytes)throw new Error('Phone memory limit reached while loading this model. Reduce the active scene asset group.');
-    this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
-    url=URL.createObjectURL(new Blob([binary],{type:'model/gltf-binary'}));
+    const encoded=data.modelData?.split(',')[1];
+    if(!encoded)throw new Error('Imported GLB data is empty or invalid.');
+    const binary=Uint8Array.from(atob(encoded),value=>value.charCodeAt(0));
+    blob=new Blob([binary],{type:'model/gltf-binary'});
    }
-   if(this.app!==ownerApp||this.nodes.get(data.id)!==node){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);this.releaseModelBudget(data.id);return;}
+   const allocatedBytes=blob.size*3;
+   if(this.loadedModelBytes+allocatedBytes>this.deviceProfile.assetCacheBytes)throw new Error('Phone memory limit reached while loading this model. Reduce the active scene asset group.');
+   this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
+   url=URL.createObjectURL(blob);this.assetUrls.set(data.id,url);
+   if(this.app!==ownerApp||this.nodes.get(data.id)!==node||this.modelLoadTokens.get(data.id)!==token){
+    URL.revokeObjectURL(url);this.assetUrls.delete(data.id);this.releaseModelBudget(data.id,token);finish();return;
+   }
    ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{
-    if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}if(error||!asset?.resource){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);console.error('GLB import failed',error);return;}
+    if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);url=null;}
+    if(this.modelLoadTokens.get(data.id)!==token){try{asset?.unload?.();ownerApp.assets.remove(asset);}catch(error){console.warn('[Creator] Stale model asset cleanup failed.',error);}return;}
+    if(error||!asset?.resource){this.releaseModelBudget(data.id,token);finish();console.error('GLB import failed',error||'Container resource missing');return;}
     this.limitImportedTextures(asset.resource);
-    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){try{asset.unload?.();ownerApp.assets.remove(asset);}catch(error){console.warn('[Creator] Stale model asset cleanup failed.',error);}this.releaseModelBudget(data.id);return;}
-    const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.modelAssets.set(data.id,asset);this.performanceOptimizer?.sync(true);
+    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){
+     try{asset.unload?.();ownerApp.assets.remove(asset);}catch(error){console.warn('[Creator] Stale model asset cleanup failed.',error);}
+     this.releaseModelBudget(data.id,token);finish();return;
+    }
+    try{
+     const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;
+     imported._creatorImportedModel=true;node.addChild(imported);node.modelEntity=imported;node.modelAsset=asset;
+     this.modelAssets.set(data.id,asset);finish();this.performanceOptimizer?.sync(true);
+    }catch(error){
+     try{asset.unload?.();ownerApp.assets.remove(asset);}catch{}
+     this.releaseModelBudget(data.id,token);finish();console.error('[Creator] Imported model instantiation failed.',error);
+    }
    });
-  }catch(error){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}console.error('GLB import failed',error);}
+  }catch(error){
+   if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}
+   this.releaseModelBudget(data.id,token);finish();console.error('GLB import failed',error);
+  }
  }
  sync(){
   if(!this.app)return Promise.resolve();
@@ -188,9 +213,9 @@ export class EngineViewport {
    let changed=false;
    for(const[id,node]of this.nodes){
     if(live.has(id))continue;
-    this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);this.releaseModelAsset(id);node.destroy();
+    this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);node.destroy();this.releaseModelAsset(id);
     const assetUrl=this.assetUrls.get(id);if(assetUrl){URL.revokeObjectURL(assetUrl);this.assetUrls.delete(id);}
-    this.modelLoads.delete(id);this.releaseModelBudget(id);this.nodes.delete(id);this.entitySignatures.delete(id);changed=true;
+    this.modelLoadTokens.delete(id);this.modelLoads.delete(id);this.releaseModelBudget(id);this.modelSources.delete(id);this.nodes.delete(id);this.entitySignatures.delete(id);changed=true;
    }
    for(let index=0;index<entities.length;index++){
     if(!this.app||revision!==this.syncRevision)break;
@@ -204,7 +229,17 @@ export class EngineViewport {
     if(!this.app||revision!==this.syncRevision)break;
     const data=entities[index],node=this.nodes.get(data.id);
     if(!node)continue;
-    const signature=JSON.stringify(data);
+    const signature=this.entitySignature(data);
+    const previousSource=this.modelSources.get(data.id);
+    const nextSource={assetId:data.modelAssetId||null,modelData:data.modelData||null,fileName:data.modelFileName||''};
+    const modelSourceChanged=data.kind==='model'&&previousSource&&(
+     previousSource.assetId!==nextSource.assetId||previousSource.modelData!==nextSource.modelData||previousSource.fileName!==nextSource.fileName
+    );
+    if(modelSourceChanged){
+     this.modelLoadTokens.delete(data.id);this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);
+     if(node.modelEntity){node.modelEntity.destroy();node.modelEntity=null;}
+     this.releaseModelAsset(data.id);this.modelSources.delete(data.id);this.loadModel(data,node);
+    }
     if(this.entitySignatures.get(data.id)!==signature){
      const parent=data.parentId?this.nodes.get(data.parentId):null;
      node.name=data.name;node.enabled=data.visible;
