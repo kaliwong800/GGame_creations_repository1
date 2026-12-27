@@ -2,7 +2,7 @@ const WAYPOINT_KEY='apotheosis_waypoints_v1';
 const ZONES_KEY='apotheosis_map_zones_v1';
 const BIOMES_KEY='apotheosis_map_biomes_v1';
 const LAST_KEY='apotheosis_last_waypoint_v1';
-const COLORS={ruins:'#332832',lava:'#7d2b13',obsidian:'#17151d',ashlands:'#55464a',custom:'#30252d};
+const COLORS={ruins:'#332832',lava:'#7d2b13',obsidian:'#17151d',ashlands:'#55464a',custom:'#30252d'};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const read=(key,fallback)=>{try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback;}catch{return fallback;}};
 const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
