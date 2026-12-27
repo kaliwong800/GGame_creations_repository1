@@ -95,7 +95,16 @@ try {
   try {
     await page.waitForFunction(() => {
       const state = document.querySelector('#saveState')?.textContent || '';
-      return /PHLEGETHON PROLOGUE SCENE LOADED|PHLEGETHON PROLOGUE SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT|CREATOR BOOT FAILED/.test(state);
+      const scene = document.querySelector('#sceneStatus')?.textContent || '';
+      const capture = window.__apotheosisCapture;
+      const viewport = capture?.viewport;
+      const model = capture?.model;
+      const synced = viewport && viewport.nodes?.size > 0
+        && viewport.syncRevision === viewport.syncedRevision
+        && !viewport.syncPromise && !viewport.syncError;
+      return state.includes('CREATOR BOOT FAILED')
+        || (!!viewport?.app && Array.isArray(model?.entities) && model.entities.length > 0
+          && synced && /LIVE SCENE|PHLEGETHON/i.test(scene));
     }, null, { timeout: 60000 });
   } catch (error) {
     const creatorBootDiagnostic = await page.evaluate(() => ({
