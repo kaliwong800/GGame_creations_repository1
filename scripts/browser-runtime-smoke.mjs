@@ -92,10 +92,22 @@ try {
   await page.locator('[data-view="creator"]').click();
   await page.locator('#viewport').waitFor({ state: 'visible' });
   if (!(await page.locator('#addTerrain').isVisible())) throw new Error('Creator building tools are not visible');
-  await page.waitForFunction(() => {
-    const state = document.querySelector('#saveState')?.textContent || '';
-    return /PHLEGETHON PROLOGUE SCENE LOADED|PHLEGETHON PROLOGUE SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT|CREATOR BOOT FAILED/.test(state);
-  }, null, { timeout: 60000 });
+  try {
+    await page.waitForFunction(() => {
+      const state = document.querySelector('#saveState')?.textContent || '';
+      return /PHLEGETHON PROLOGUE SCENE LOADED|PHLEGETHON PROLOGUE SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT|CREATOR BOOT FAILED/.test(state);
+    }, null, { timeout: 60000 });
+  } catch (error) {
+    const creatorBootDiagnostic = await page.evaluate(() => ({
+      saveState: document.querySelector('#saveState')?.textContent || null,
+      sceneStatus: document.querySelector('#sceneStatus')?.textContent || null,
+      captureHook: !!window.__apotheosisCapture,
+      viewportApp: !!window.__apotheosisCapture?.viewport?.app,
+      entityCount: window.__apotheosisCapture?.model?.entities?.length ?? null,
+      database: indexedDB.databases ? null : 'enumeration unavailable'
+    }));
+    throw new Error('Creator boot status timed out: ' + JSON.stringify(creatorBootDiagnostic) + ' · ' + error.message);
+  }
   const bootState = await page.locator('#saveState').textContent();
   if (bootState?.includes('CREATOR BOOT FAILED')) throw new Error('Creator startup failed before First-Person test: ' + bootState + ' · ' + await page.locator('#sceneStatus').textContent().catch(() => ''));
 
