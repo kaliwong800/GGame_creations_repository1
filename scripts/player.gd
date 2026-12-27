@@ -201,4 +201,4 @@ func _physics_process(delta: float) -> void:
 		minimap_publish_elapsed = 0.0
 		var storage := JavaScriptBridge.get_interface("localStorage")
 		if storage != null:
-			storage.setItem("gore_island_player_position_v1", JSON.stringify({"x": global_position.x, "y": global_position.y, "z": global_position.z}))
+			storage.setItem("apotheosis_player_position_v1", JSON.stringify({"x": global_position.x, "y": global_position.y, "z": global_position.z}))
