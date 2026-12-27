@@ -127,8 +127,8 @@ test('temporary Godot render probe is removed after the first completed frame', 
   assert.match(callback, /_render_probe = null/);
 });
 
-test('Phlegethon is the only active Godot world and hostile spawns are disabled',()=>{
- assert.match(worldSource,/PhlegethonPrologueWorld/);assert.match(worldSource,/func _build_phlegethon_prologue/);assert.match(worldSource,/hostile_npcs=0/);assert.match(worldSource,/PhlegethonStarterGeometry/);assert.match(worldSource,/starter_geometry\.free\(\)/);
+test('Kingdom is floor one and Hell is a separately selected floor two with no simultaneous load',()=>{
+ assert.match(worldSource,/active_floor_id/);assert.match(worldSource,/other_floor_loaded=false/);assert.match(worldSource,/func _build_kingdom_fallback/);assert.match(worldSource,/func _build_phlegethon_prologue/);assert.match(worldSource,/floorId/);assert.match(worldSource,/hostile_npcs=0/);
  assert.doesNotMatch(worldSource,/func archipelago\(|func farm_town\(|func crash_marsh\(|MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
 });
 test('World Map and minimap show Phlegethon instead of the retired archipelago',()=>{
@@ -136,7 +136,7 @@ test('World Map and minimap show Phlegethon instead of the retired archipelago',
  assert.doesNotMatch(map,/drawArchipelago|drawIsland|CENTRAL CITY|CRASH MARSH|FARM \/ SUBURBAN/);
 });
 test('Creator scene and runtime storage are isolated from retired prototype data',()=>{
- assert.match(main,/buildPhlegethonOpeningScene/);assert.match(main,/phlegethon-prologue-v1/);assert.match(worldSource,/ApotheosisCreatorScene/);
+ assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v1/);assert.match(worldSource,/ApotheosisCreatorScene/);
  assert.match(worldSource,/__apotheosisCreatorSceneFetchCallback/);assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/apotheosis-creator-local/);
  assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/__apotheosis_scene/);
 });
