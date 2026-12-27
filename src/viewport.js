@@ -169,10 +169,10 @@ export class EngineViewport {
    this.loadedModelBytes+=allocatedBytes;this.modelAssetBytes.set(data.id,allocatedBytes);
    url=URL.createObjectURL(blob);this.assetUrls.set(data.id,url);
    if(this.app!==ownerApp||this.nodes.get(data.id)!==node||this.modelLoadTokens.get(data.id)!==token){
-    URL.revokeObjectURL(url);this.assetUrls.delete(data.id);this.releaseModelBudget(data.id,token);finish();return;
+    URL.revokeObjectURL(url);if(this.assetUrls.get(data.id)===url)this.assetUrls.delete(data.id);this.releaseModelBudget(data.id,token);finish();return;
    }
    ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{
-    if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);url=null;}
+    if(url){URL.revokeObjectURL(url);if(this.assetUrls.get(data.id)===url)this.assetUrls.delete(data.id);url=null;}
     if(this.modelLoadTokens.get(data.id)!==token){try{asset?.unload?.();ownerApp.assets.remove(asset);}catch(error){console.warn('[Creator] Stale model asset cleanup failed.',error);}return;}
     if(error||!asset?.resource){this.releaseModelBudget(data.id,token);finish();console.error('GLB import failed',error||'Container resource missing');return;}
     this.limitImportedTextures(asset.resource);
@@ -190,7 +190,7 @@ export class EngineViewport {
     }
    });
   }catch(error){
-   if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}
+   if(url){URL.revokeObjectURL(url);if(this.assetUrls.get(data.id)===url)this.assetUrls.delete(data.id);}
    this.releaseModelBudget(data.id,token);finish();console.error('GLB import failed',error);
   }
  }
