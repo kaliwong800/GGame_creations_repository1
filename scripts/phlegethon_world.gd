@@ -63,7 +63,7 @@ func _ready() -> void:
 		player.camera.make_current()
 		player.camera.cull_mask = 0xFFFFFFFF
 		player.camera.force_update_transform()
-		player.camera_pivot.rotation.x = deg_to_rad(-8.0)
+		player.camera_pivot.rotation.x = deg_to_rad(-14.0)
 		_render_probe = MeshInstance3D.new()
 		_render_probe.name = "GodotBrowserRenderProbe"
 		var probe_mesh := BoxMesh.new()
@@ -91,7 +91,7 @@ func _ready() -> void:
 	if startup_ground != null:
 		startup_ground.queue_free()
 	if player.camera_pivot:
-		player.camera_pivot.rotation.x = 0.0
+		player.camera_pivot.rotation.x = deg_to_rad(-14.0)
 	await get_tree().process_frame
 	player.set_physics_process(true)
 	call_deferred("_finish_runtime_hydration", player)
@@ -115,17 +115,17 @@ func _build_phlegethon_prologue() -> void:
 	var lava_mesh := PlaneMesh.new()
 	lava_mesh.size = Vector2(900.0, 900.0)
 	lava.mesh = lava_mesh
-	lava.position = Vector3(0.0, -18.0, 0.0)
+	lava.position = Vector3(0.0, -12.0, 0.0)
 	var lava_material := StandardMaterial3D.new()
-	lava_material.albedo_color = Color(0.34, 0.035, 0.008)
+	lava_material.albedo_color = Color(0.42, 0.045, 0.009)
 	lava_material.emission_enabled = true
-	lava_material.emission = Color(0.95, 0.075, 0.008)
-	lava_material.emission_energy_multiplier = 1.35
+	lava_material.emission = Color(1.0, 0.11, 0.012)
+	lava_material.emission_energy_multiplier = 1.7
 	lava_material.roughness = 0.34
 	lava.material_override = lava_material
 	world_root.add_child(lava)
 	box(Vector3(0.0, -4.0, 0.0), Vector3(112.0, 8.0, 112.0), Color(0.045, 0.043, 0.052))
-	box(Vector3(0.0, 0.18, 0.0), Vector3(74.0, 0.42, 72.0), Color(0.075, 0.068, 0.073))
+	box(Vector3(0.0, 0.18, 0.0), Vector3(74.0, 0.42, 72.0), Color(0.13, 0.11, 0.14))
 	# Black-tourmaline-like volcanic spire behind the starting ruins.
 	var spire := MeshInstance3D.new()
 	var spire_mesh := CylinderMesh.new()
@@ -136,7 +136,7 @@ func _build_phlegethon_prologue() -> void:
 	spire.position = Vector3(0.0, 44.0, -43.0)
 	spire.rotation.z = deg_to_rad(3.5)
 	var spire_material := StandardMaterial3D.new()
-	spire_material.albedo_color = Color(0.025, 0.022, 0.031)
+	spire_material.albedo_color = Color(0.075, 0.064, 0.082)
 	spire_material.roughness = 0.94
 	spire_material.metallic = 0.12
 	spire.material_override = spire_material
@@ -154,8 +154,8 @@ func _build_phlegethon_prologue() -> void:
 		pillar.material_override = spire_material
 		world_root.add_child(pillar)
 		if i % 2 == 0:
-			box(Vector3(cos(angle) * 30.0, 6.0, sin(angle) * 27.0), Vector3(8.0, 1.1, 1.4), Color(0.055, 0.048, 0.057))
-	box(Vector3(-20.0, 3.0, -15.0), Vector3(2.2, 6.0, 18.0), Color(0.045, 0.038, 0.048))
+			box(Vector3(cos(angle) * 30.0, 6.0, sin(angle) * 27.0), Vector3(8.0, 1.1, 1.4), Color(0.12, 0.095, 0.12))
+	box(Vector3(-20.0, 3.0, -15.0), Vector3(2.2, 6.0, 18.0), Color(0.10, 0.075, 0.10))
 	box(Vector3(-11.0, 5.8, -15.0), Vector3(18.0, 1.8, 2.2), Color(0.045, 0.038, 0.048))
 	box(Vector3(19.0, 2.0, -10.0), Vector3(2.0, 4.0, 15.0), Color(0.045, 0.038, 0.048))
 	for i in range(12):
@@ -291,8 +291,8 @@ func environment_setup() -> void:
 	sky_material.ground_horizon_color = Color(0.12, 0.025, 0.018)
 	e.sky.sky_material = sky_material
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.32, 0.12, 0.075)
-	e.ambient_light_energy = 0.42
+	e.ambient_light_color = Color(0.42, 0.17, 0.095)
+	e.ambient_light_energy = 0.62
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
@@ -306,7 +306,7 @@ func environment_setup() -> void:
 	var ember_light := DirectionalLight3D.new()
 	ember_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
 	ember_light.light_color = Color(1.0, 0.31, 0.12)
-	ember_light.light_energy = 0.72
+	ember_light.light_energy = 1.05
 	ember_light.shadow_enabled = not OS.has_feature("web")
 	ember_light.directional_shadow_max_distance = 75.0
 	world_root.add_child(ember_light)
@@ -314,7 +314,7 @@ func environment_setup() -> void:
 	lava_fill.name = "LavaBounceLight"
 	lava_fill.position = Vector3(0.0, -8.0, 0.0)
 	lava_fill.light_color = Color(1.0, 0.11, 0.018)
-	lava_fill.light_energy = 2.2
+	lava_fill.light_energy = 3.0
 	lava_fill.omni_range = 95.0
 	lava_fill.shadow_enabled = false
 	world_root.add_child(lava_fill)
@@ -704,9 +704,6 @@ func apply_creator_scene() -> void:
 		return
 	# The synchronized Creator scene is authoritative. Remove the generated fallback
 	# before attaching it so the same ruin meshes are never drawn twice or stacked.
-	var starter_geometry := world_root.get_node_or_null("PhlegethonStarterGeometry")
-	if starter_geometry != null:
-		starter_geometry.free()
 	var old_diagnostics := get_node_or_null("CreatorSceneSyncDiagnostics")
 	if old_diagnostics:
 		old_diagnostics.queue_free()
@@ -808,6 +805,16 @@ func apply_creator_scene() -> void:
 		creation_batch += 1
 		if creation_batch % 48 == 0:
 			await get_tree().process_frame
+	if valid.is_empty():
+		synced_root.queue_free()
+		_creator_show_scene_sync_error("Creator scene contains no supported objects; retaining the generated Phlegethon starter world.")
+		return
+	# Only replace fallback geometry after at least one supported authored object
+	# has been created. An empty or incompatible save must never blank the level.
+	var starter_geometry := world_root.get_node_or_null("PhlegethonStarterGeometry")
+	if starter_geometry != null:
+		starter_geometry.free()
+	print("[GodotRuntime] CREATOR_SCENE_HYDRATED entities=", valid.size())
 	var parenting_batch := 0
 	for item in valid:
 		var node: Node3D = created[str(item.get("id", ""))]
