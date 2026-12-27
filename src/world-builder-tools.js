@@ -58,7 +58,7 @@ function rayTriangle(origin,direction,a,b,c) {
 export class WorldBuilderTools {
   constructor(viewport) {
     this.viewport=viewport;this.model=viewport.model;this.app=viewport.app;this.camera=viewport.camera;
-    this.terrainRecords=new Map();this.foliageRecords=new Map();
+    this.terrainRecords=new Map();this.foliageRecords=new Map();this.foliageMaterialCache=new Map();this.foliageGeometryCache=new Map();
     this.tool='select';this.brush={mode:'raise',radius:6,strength:1.5,falloff:'smooth'};
     this.scatter={type:'grass',density:.18,slopeLimit:48,scaleMin:.75,scaleMax:1.25};
     this.gridSize=1;this.gridSnap=false;this.strokeActive=false;this.strokeChanged=false;
@@ -202,9 +202,18 @@ export class WorldBuilderTools {
     return null;
   }
   foliageMaterials(type) {
-    if(type==='grass')return [this.createMaterial('#58763a')];
-    if(type==='rock')return [this.createMaterial('#6e7168')];
-    return [this.createMaterial('#65472c'),this.createMaterial('#34552d'),this.createMaterial('#456b36')];
+    let materials=this.foliageMaterialCache.get(type);
+    if(materials)return materials;
+    if(type==='grass')materials=[this.createMaterial('#58763a')];
+    else if(type==='rock')materials=[this.createMaterial('#6e7168')];
+    else materials=[this.createMaterial('#65472c'),this.createMaterial('#34552d'),this.createMaterial('#456b36')];
+    this.foliageMaterialCache.set(type,materials);return materials;
+  }
+  getFoliageGeometry(type,lod) {
+    const key=type+':'+lod;
+    if(this.foliageGeometryCache.has(key))return this.foliageGeometryCache.get(key);
+    const geometry=type==='tree'&&lod!=='low'?this.makeTreeGeometry(lod):this.foliageGeometry(type,lod);
+    this.foliageGeometryCache.set(key,geometry);return geometry;
   }
   makeTreeGeometry(lod) {
     const seg=lod==='high'?10:lod==='medium'?6:4;
@@ -230,12 +239,12 @@ export class WorldBuilderTools {
     const vb=new pc.VertexBuffer(device,format,points.length,{data:matrices,usage:pc.BUFFER_DYNAMIC});
     const materials=this.foliageMaterials(type),meshes=[];
     if(type==='tree'&&lod!=='low'){
-      const geo=this.makeTreeGeometry(lod);
+      const geo=this.getFoliageGeometry(type,lod);
       const trunk=new pc.MeshInstance(geo.trunk,materials[0],node),canopy=new pc.MeshInstance(geo.canopy,materials[1],node);
       for(const mi of [trunk,canopy]){mi.setInstancing(vb,true);mi.castShadows=lod==='high';mi.receiveShadows=true;}
       meshes.push(trunk,canopy);
     }else{
-      const geometry=this.foliageGeometry(type,lod),material=type==='tree'?materials[2]:materials[0],mi=new pc.MeshInstance(geometry,material,node);
+      const geometry=this.getFoliageGeometry(type,lod),material=type==='tree'?materials[2]:materials[0],mi=new pc.MeshInstance(geometry,material,node);
       mi.setInstancing(vb,true);mi.castShadows=type==='rock';mi.receiveShadows=true;meshes.push(mi);
     }
     const xs=points.map(p=>p.position[0]-origin[0]),ys=points.map(p=>p.position[1]-origin[1]),zs=points.map(p=>p.position[2]-origin[2]);
@@ -255,7 +264,7 @@ export class WorldBuilderTools {
     record.chunks.set(key,{key,node,origin,points,sets,center:new pc.Vec3(origin[0]+size/2,0,origin[2]+size/2)});
   }
   rebuildFoliage(record) {
-    for(const chunk of record.chunks.values()){chunk.node.destroy();for(const set of Object.values(chunk.sets)){set.vb.destroy();for(const mi of set.meshes){mi.mesh?.destroy();mi.material?.destroy();}}}
+    for(const chunk of record.chunks.values()){chunk.node.destroy();for(const set of Object.values(chunk.sets))set.vb.destroy();}
     record.chunks.clear();
     const groups=new Map(),size=32;
     for(const point of record.data.instances||[]){const key=Math.floor(point.position[0]/size)+','+Math.floor(point.position[2]/size);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(point);}
@@ -481,21 +490,23 @@ export class WorldBuilderTools {
     const foliage=this.foliageRecords.get(id);
     if(foliage){
       if(releaseGpuResources)for(const chunk of foliage.chunks.values()){
-        const buffers=new Set(),meshes=new Set(),materials=new Set();
-        for(const set of Object.values(chunk.sets)){
-          if(set.vb)buffers.add(set.vb);
-          for(const mi of set.meshes){if(mi.mesh)meshes.add(mi.mesh);if(mi.material)materials.add(mi.material);}
-        }
+        const buffers=new Set();
+        for(const set of Object.values(chunk.sets))if(set.vb)buffers.add(set.vb);
         chunk.node.destroy();
         for(const buffer of buffers)buffer.destroy?.();
-        for(const mesh of meshes)mesh.destroy?.();
-        for(const material of materials)material.destroy?.();
       }
       this.foliageRecords.delete(id);
     }
   }
   dispose({releaseGpuResources=true}={}) {
-    if(!releaseGpuResources){this.terrainRecords.clear();this.foliageRecords.clear();return;}
+    if(!releaseGpuResources){this.terrainRecords.clear();this.foliageRecords.clear();this.foliageMaterialCache.clear();this.foliageGeometryCache.clear();return;}
     for(const id of [...this.terrainRecords.keys(),...this.foliageRecords.keys()])this.destroyNode(id,{releaseGpuResources:true});
+    for(const materials of this.foliageMaterialCache.values())for(const material of materials)material.destroy?.();
+    for(const geometry of this.foliageGeometryCache.values()){
+      if(Array.isArray(geometry)){for(const mesh of geometry)mesh?.destroy?.();}
+      else if(geometry&&typeof geometry==='object'&&geometry.trunk){geometry.trunk.destroy?.();geometry.canopy.destroy?.();}
+      else geometry?.destroy?.();
+    }
+    this.foliageMaterialCache.clear();this.foliageGeometryCache.clear();
   }
 }
