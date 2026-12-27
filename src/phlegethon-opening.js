@@ -1,7 +1,7 @@
 const C={obsidian:'#29232f',dark:'#17131f',rock:'#403641',lava:'#e64a08',ember:'#ff6a12',metal:'#51404a',ash:'#6b5960'};
 let serial=0;
 const entity=(name,kind,position,scale,color,rotation=[0,0,0],surfaceType='stone')=>({
- id:'phlegethon-'+(++serial),name,kind,position,scale,color,rotation,visible:true,static:true,
+ id:'phlegethon-'+(++serial),name,kind,position,scale,color,rotation,visible:true,static:true,floorId:'hell',
  materialData:{roughness:surfaceType==='lava'?.38:.94,metallic:surfaceType==='metal'?.24:.04,emission:surfaceType==='lava'?.85:0,surfaceType}
 });
 export function buildPhlegethonOpeningScene(){
