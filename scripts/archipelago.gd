@@ -125,25 +125,32 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await crash_marsh()
 	_set_runtime_stage("marsh_ready")
-	await get_tree().process_frame
-	# Creator scene hydration must not delay first frame; camera is already active.
+	# Publish playable-world readiness before optional browser storage/hydration work.
+	# The authored biomes and active camera are already present; Creator scene fetches,
+	# imported assets and user Blueprints must never hold the game behind a loading gate.
+	player.set_physics_process(true)
+	call_deferred("_finish_runtime_hydration", player)
+	_set_runtime_stage("core_world_ready")
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
+	print("[GodotRenderProbe] CORE_WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
+	print("[GodotRuntime] WORLD_READY")
+
+
+func _finish_runtime_hydration(player: CharacterBody3D) -> void:
+	# Hydrate Creator data after gameplay is available. Failures are reported in-world
+	# and do not prevent the authored starter world from remaining playable.
 	await apply_creator_scene()
 	_set_runtime_stage("creator_scene_ready")
+	if not is_instance_valid(player):
+		return
 	var selected_spawn = _creator_read_player_spawn()
 	if selected_spawn is Vector3:
 		player.position = selected_spawn + Vector3(0, 1.7, 0)
-	player.set_physics_process(true)
 	call_deferred("_settle_player_spawn", player)
 	call_deferred("_creator_start_asset_streaming", player)
 	await apply_creator_blueprints()
 	_set_runtime_stage("blueprints_ready")
-	# This is the authoritative readiness marker: the authored world, player spawn,
-	# Creator scene hydration and Blueprint startup have all completed.
-	await get_tree().process_frame
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
-	print("[GodotRenderProbe] WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
-	print("[GodotRuntime] WORLD_READY")
 
 
 func _on_first_frame_post_draw() -> void:
