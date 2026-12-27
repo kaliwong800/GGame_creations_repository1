@@ -263,8 +263,12 @@ export class WorldBuilderTools {
     const all=[...sets.high.meshes,...sets.medium.meshes,...sets.low.meshes];node.addComponent('render',{meshInstances:all});
     record.chunks.set(key,{key,node,origin,points,sets,center:new pc.Vec3(origin[0]+size/2,0,origin[2]+size/2)});
   }
+  destroyFoliageChunk(chunk) {
+    chunk.node.destroy();
+    for(const set of Object.values(chunk.sets))set.vb.destroy();
+  }
   rebuildFoliage(record) {
-    for(const chunk of record.chunks.values()){chunk.node.destroy();for(const set of Object.values(chunk.sets))set.vb.destroy();}
+    for(const chunk of record.chunks.values())this.destroyFoliageChunk(chunk);
     record.chunks.clear();
     const groups=new Map(),size=32;
     for(const point of record.data.instances||[]){const key=Math.floor(point.position[0]/size)+','+Math.floor(point.position[2]/size);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(point);}
@@ -277,9 +281,18 @@ export class WorldBuilderTools {
     const previousType=record.data.type;record.data=fd;
     const grouped=new Map(),size=32;
     for(const point of fd.instances||[]){const key=Math.floor(point.position[0]/size)+','+Math.floor(point.position[2]/size);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(point);}
-    if(fd.type!==previousType||grouped.size!==record.chunks.size||[...grouped.entries()].some(([key,points])=>!record.chunks.has(key)||record.chunks.get(key).points.length!==points.length)){this.rebuildFoliage(record);return;}
+    if(fd.type!==previousType){this.rebuildFoliage(record);return;}
+    for(const [key,chunk] of record.chunks){
+      if(!grouped.has(key)){this.destroyFoliageChunk(chunk);record.chunks.delete(key);}
+    }
     for(const [key,points] of grouped){
-      const chunk=record.chunks.get(key);chunk.points=points;
+      let chunk=record.chunks.get(key);
+      if(!chunk||chunk.points.length!==points.length){
+        if(chunk){this.destroyFoliageChunk(chunk);record.chunks.delete(key);}
+        this.buildFoliageChunk(record,key,points);
+        continue;
+      }
+      chunk.points=points;
       for(const lod of ['high','medium','low']){
         const set=chunk.sets[lod],matrices=this.makeMatrices(points,chunk.origin,fd.type,lod);
         set.vb.setData(matrices);
