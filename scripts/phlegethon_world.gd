@@ -35,6 +35,10 @@ func _apply_phone_performance_profile() -> void:
 	if typeof(profile) != TYPE_DICTIONARY:
 		return
 	var ram_gb := float(profile.get("ramGB", 4.0))
+	var working_set_bytes := int(profile.get("memoryWorkingSetBytes", 768 * 1024 * 1024))
+	# Keep streamed GLB decode, imported meshes and textures inside a fraction of
+	# the phone's active working set; the full offline asset library stays on disk.
+	_creator_asset_memory_budget_bytes = clampi(int(working_set_bytes * 0.35), 128 * 1024 * 1024, 768 * 1024 * 1024)
 	# Keep the display output native while scaling the 3D render workload for phone RAM.
 	get_viewport().scaling_3d_scale = 0.80 if ram_gb <= 4.0 else (0.90 if ram_gb <= 6.0 else 1.0)
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
@@ -888,7 +892,8 @@ func _creator_start_asset_streaming(player: Node3D) -> void:
 		if typeof(raw) == TYPE_STRING and not raw.is_empty():
 			var profile = JSON.parse_string(raw)
 			if typeof(profile) == TYPE_DICTIONARY:
-				_creator_asset_memory_budget_bytes = max(128 * 1024 * 1024, int(profile.get("assetCacheBytes", 512 * 1024 * 1024)))
+				var working_set_bytes := int(profile.get("memoryWorkingSetBytes", 768 * 1024 * 1024))
+				_creator_asset_memory_budget_bytes = clampi(int(working_set_bytes * 0.35), 128 * 1024 * 1024, 768 * 1024 * 1024)
 	var timer := Timer.new()
 	timer.name = "CreatorAssetStreamTimer"
 	timer.wait_time = 1.0
@@ -921,6 +926,10 @@ func _creator_update_asset_streaming() -> void:
 			_creator_unload_streamed_glb(record)
 		elif str(record.get("state", "")) == "idle" and distance <= 260.0:
 			candidates.append(record)
+		elif str(record.get("state", "")) == "waiting_budget" and distance <= 260.0:
+			var estimated_bytes := max(128 * 1024 * 1024, int(record.get("size", 0)) * 3)
+			if estimated_bytes <= _creator_asset_memory_budget_bytes and _creator_asset_loaded_bytes + estimated_bytes <= _creator_asset_memory_budget_bytes:
+				candidates.append(record)
 		elif str(record.get("state", "")) == "failed" and distance <= 260.0 and int(record.get("retry_count", 0)) < 3 and Time.get_ticks_msec() >= int(record.get("retry_at", 0)):
 			candidates.append(record)
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _creator_asset_distance(a) < _creator_asset_distance(b))
@@ -944,8 +953,12 @@ func _creator_process_asset_stream_queue() -> void:
 		var estimated_bytes := int(record.get("size", 0)) * 3
 		if estimated_bytes <= 0:
 			estimated_bytes = 128 * 1024 * 1024
-		if estimated_bytes > _creator_asset_memory_budget_bytes or _creator_asset_loaded_bytes + estimated_bytes > _creator_asset_memory_budget_bytes:
-			record["state"] = "idle"
+		if estimated_bytes > _creator_asset_memory_budget_bytes:
+			record["state"] = "oversized"
+			push_warning("Stored game asset %s exceeds this device's active memory budget and remains safely on disk." % str(record.get("asset_id", "")))
+			continue
+		if _creator_asset_loaded_bytes + estimated_bytes > _creator_asset_memory_budget_bytes:
+			record["state"] = "waiting_budget"
 			continue
 		record["state"] = "loading"
 		var raw_bytes := await _creator_load_stored_glb(str(record.get("asset_id", "")), node)
@@ -998,7 +1011,7 @@ func _creator_load_stored_glb(asset_id: String, anchored: StaticBody3D) -> int:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
 	var local_path := folder + "/" + asset_id + ".glb"
 	var request := HTTPRequest.new()
-	request.timeout = 600.0
+	request.timeout = 90.0
 	request.download_file = local_path
 	add_child(request)
 	var request_error := request.request(asset_url)
