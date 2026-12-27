@@ -7,10 +7,10 @@ self.addEventListener('fetch',event=>{
  const url=new URL(request.url);
  if(url.origin!==self.location.origin)return;
  // The complete Creator scene is stored in IndexedDB, not localStorage's ~5 MB quota.
- if(url.pathname.endsWith('/__gore_scene')){
+ if(url.pathname.endsWith('/__apotheosis_scene')){
   event.respondWith((async()=>{
    try{
-    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('islandfall-creator-local',3);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('apotheosis-creator-local',3);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
     const scene=await new Promise((resolve,reject)=>{const req=db.transaction('projects').objectStore('projects').get('gameScene');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});
     db.close();
     if(typeof scene!=='string'||!scene.length)return new Response('Scene not found',{status:404});
@@ -20,11 +20,11 @@ self.addEventListener('fetch',event=>{
   return;
  }
  // Binary Creator assets are served from IndexedDB without expanding them into localStorage.
- const assetMatch=url.pathname.match(/\/__gore_asset\/([a-zA-Z0-9_-]+)$/);
+ const assetMatch=url.pathname.match(/\/__apotheosis_asset\/([a-zA-Z0-9_-]+)$/);
  if(assetMatch){
   event.respondWith((async()=>{
    try{
-    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('islandfall-creator-local',3);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('apotheosis-creator-local',3);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
     const tx=db.transaction(['assets','assetBlobs']);
     const metaRequest=tx.objectStore('assets').get(assetMatch[1]);
     const blobRequest=tx.objectStore('assetBlobs').get(assetMatch[1]);
