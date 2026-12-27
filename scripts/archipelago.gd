@@ -206,7 +206,7 @@ func _create_startup_ground(spawn: Vector3) -> void:
 	plane.size = Vector2(160.0, 160.0)
 	mesh.mesh = plane
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.19, 0.28, 0.15)
+	material.albedo_color = Color(0.045, 0.043, 0.052)
 	material.roughness = 1.0
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material_override = material
@@ -230,7 +230,7 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		# A stale Creator waypoint must never strand the player over water or outside
-		# the generated starter island. Return to the authored NW farm spawn and test again.
+		# the generated starter island. Return to the authored Phlegethon starting platform and test again.
 		player.global_position = PHLEGETHON_SPAWN * WORLD_SCALE + Vector3.UP * 2.0
 		query_start = player.global_position + Vector3.UP * 180.0
 		query_end = player.global_position + Vector3.DOWN * 500.0
@@ -251,7 +251,7 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 		floor_box.size = Vector3(80.0, 0.5, 80.0)
 		floor_mesh.mesh = floor_box
 		var floor_material := StandardMaterial3D.new()
-		floor_material.albedo_color = Color(0.22, 0.30, 0.17)
+		floor_material.albedo_color = Color(0.045, 0.043, 0.052)
 		floor_material.roughness = 1.0
 		floor_mesh.material_override = floor_material
 		fallback.add_child(floor_mesh)
@@ -271,64 +271,49 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 func environment_setup() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	# Keep the browser path on Godot's built-in Compatibility materials. This
-	# avoids a shader-compile failure leaving every authored mesh transparent/black
-	# on WebGL implementations with incomplete derivative support.
-	if OS.has_feature("web"):
-		e.background_mode = Environment.BG_COLOR
-		e.background_color = Color(0.10, 0.18, 0.16)
-	else:
-		e.background_mode = Environment.BG_SKY
-		e.sky = Sky.new()
-		var sky_material := ProceduralSkyMaterial.new()
-		sky_material.sky_top_color = Color(0.10, 0.23, 0.30)
-		sky_material.sky_horizon_color = Color(0.55, 0.64, 0.58)
-		sky_material.ground_bottom_color = Color(0.035, 0.075, 0.065)
-		sky_material.ground_horizon_color = Color(0.25, 0.34, 0.22)
-		e.sky.sky_material = sky_material
+	e.background_mode = Environment.BG_SKY
+	e.sky = Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.012, 0.008, 0.018)
+	sky_material.sky_horizon_color = Color(0.25, 0.045, 0.018)
+	sky_material.ground_bottom_color = Color(0.008, 0.006, 0.012)
+	sky_material.ground_horizon_color = Color(0.12, 0.025, 0.018)
+	e.sky.sky_material = sky_material
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.48, 0.59, 0.66)
-	e.ambient_light_energy = 0.78
+	e.ambient_light_color = Color(0.32, 0.12, 0.075)
+	e.ambient_light_energy = 0.42
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var lighting := _creator_read_world_lighting()
-	var time_of_day := clampf(float(lighting.get("timeOfDay", 14.0)), 6.0, 20.0)
-	var weather := str(lighting.get("weather", "mist"))
-	var quality := str(lighting.get("quality", "balanced"))
-	e.fog_enabled = weather != "clear"
-	e.fog_light_color = Color(0.58, 0.59, 0.43) if weather != "storm" else Color(0.31, 0.39, 0.42)
-	e.fog_density = 0.0015 if weather == "clear" else (0.0042 if weather == "storm" else 0.0024)
-	e.fog_depth_begin = 52.0
-	e.fog_depth_end = 145.0 if quality != "low" else 105.0
-	# Keep the Compatibility renderer lean; rely on authored geometry and material detail.
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.24, 0.055, 0.022)
+	e.fog_density = 0.0035
+	e.fog_depth_begin = 48.0
+	e.fog_depth_end = 165.0
 	e.ssao_enabled = false
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	if weather == "storm":
-		e.ambient_light_color = Color(0.31, 0.40, 0.43)
-		e.ambient_light_energy = 0.58
 	env.environment = e
 	world_root.add_child(env)
-	var daylight := clampf(sin((time_of_day - 6.0) / 14.0 * PI), 0.08, 1.0)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-12.0 - daylight * 48.0, (time_of_day - 12.0) * 12.0, 0)
-	sun.light_energy = (0.35 + daylight * 0.9) * (0.62 if weather == "storm" else 1.0)
-	sun.shadow_enabled = quality == "high" and not OS.has_feature("web")
-	if sun.shadow_enabled:
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 55.0 if quality == "low" else (125.0 if quality == "high" else 90.0)
-	sun.shadow_bias = 0.035
-	sun.shadow_blur = 1.1
-	world_root.add_child(sun)
-
-
-func _creator_read_world_lighting() -> Dictionary:
+	var ember_light := DirectionalLight3D.new()
+	ember_light.rotation_degrees = Vector3(-28.0, -32.0, 0.0)
+	ember_light.light_color = Color(1.0, 0.31, 0.12)
+	ember_light.light_energy = 0.72
+	ember_light.shadow_enabled = not OS.has_feature("web")
+	ember_light.directional_shadow_max_distance = 75.0
+	world_root.add_child(ember_light)
+	var lava_fill := OmniLight3D.new()
+	lava_fill.name = "LavaBounceLight"
+	lava_fill.position = Vector3(0.0, -8.0, 0.0)
+	lava_fill.light_color = Color(1.0, 0.11, 0.018)
+	lava_fill.light_energy = 2.2
+	lava_fill.omni_range = 95.0
+	lava_fill.shadow_enabled = false
+	world_root.add_child(lava_fill)func _creator_read_world_lighting() -> Dictionary:
 	var defaults := {"timeOfDay": 14.0, "weather": "mist", "quality": "balanced"}
 	if not OS.has_feature("web"):
 		return defaults
 	var storage := JavaScriptBridge.get_interface("localStorage")
 	if storage == null:
 		return defaults
-	var raw = storage.getItem("gore_island_world_lighting_v1")
+	var raw = storage.getItem("apotheosis_world_lighting_v1")
 	if typeof(raw) != TYPE_STRING or raw.is_empty():
 		return defaults
 	var parsed = JSON.parse_string(raw)
@@ -346,7 +331,7 @@ func _creator_read_player_spawn() -> Variant:
 	var storage := JavaScriptBridge.get_interface("localStorage")
 	if storage == null:
 		return null
-	var raw = storage.getItem("gore_island_last_waypoint_v1")
+	var raw = storage.getItem("apotheosis_last_waypoint_v1")
 	if typeof(raw) != TYPE_STRING or raw.is_empty():
 		return null
 	var parsed = JSON.parse_string(raw)
@@ -696,7 +681,7 @@ func apply_creator_scene() -> void:
 		_creator_show_scene_sync_error("The saved Creator scene is empty.")
 		return
 	var payload = JSON.parse_string(raw)
-	if typeof(payload) != TYPE_DICTIONARY or payload.get("format") != "GoreIslandCreatorScene" or int(payload.get("version", 0)) != 1:
+	if typeof(payload) != TYPE_DICTIONARY or payload.get("format") != "ApotheosisCreatorScene" or int(payload.get("version", 0)) != 1:
 		_creator_show_scene_sync_error("The saved Creator scene has an unsupported or invalid format.")
 		return
 	var entities = payload.get("entities", [])
@@ -832,7 +817,7 @@ func _creator_start_asset_streaming(player: Node3D) -> void:
 	_creator_asset_stream_player = player
 	var storage := JavaScriptBridge.get_interface("localStorage")
 	if storage != null:
-		var raw = storage.getItem("gore_island_device_profile_v1")
+		var raw = storage.getItem("apotheosis_device_profile_v1")
 		if typeof(raw) == TYPE_STRING and not raw.is_empty():
 			var profile = JSON.parse_string(raw)
 			if typeof(profile) == TYPE_DICTIONARY:
