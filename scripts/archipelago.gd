@@ -103,6 +103,13 @@ func _ready() -> void:
 
 
 func _build_phlegethon_prologue() -> void:
+	# Keep fallback geometry in one replaceable subtree. Once the synchronized Creator
+	# prologue arrives, that authored scene replaces this fallback instead of overlapping it.
+	var scene_root := world_root
+	var geometry_root := Node3D.new()
+	geometry_root.name = "PhlegethonStarterGeometry"
+	scene_root.add_child(geometry_root)
+	world_root = geometry_root
 	# Obsidian causeway and broken demon masonry above an endless lava basin.
 	var lava := MeshInstance3D.new()
 	var lava_mesh := PlaneMesh.new()
@@ -164,6 +171,7 @@ func _build_phlegethon_prologue() -> void:
 		world_root.add_child(tooth)
 	for i in range(5):
 		box(Vector3(-27.0 + float(i) * 13.0, 0.42, 29.0), Vector3(5.5, 0.08, 0.22), Color(0.65, 0.035, 0.004))
+	world_root = scene_root
 	print("[PhlegethonWorld] starter=ObsidianDemonRuins legacy_island_map=false hostile_npcs=0")
 
 
@@ -691,6 +699,11 @@ func apply_creator_scene() -> void:
 	if typeof(entities) != TYPE_ARRAY:
 		_creator_show_scene_sync_error("The saved Creator scene does not contain an entity array.")
 		return
+	# The synchronized Creator scene is authoritative. Remove the generated fallback
+	# before attaching it so the same ruin meshes are never drawn twice or stacked.
+	var starter_geometry := world_root.get_node_or_null("PhlegethonStarterGeometry")
+	if starter_geometry != null:
+		starter_geometry.queue_free()
 	var old_diagnostics := get_node_or_null("CreatorSceneSyncDiagnostics")
 	if old_diagnostics:
 		old_diagnostics.queue_free()
