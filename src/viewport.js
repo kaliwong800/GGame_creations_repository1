@@ -4,7 +4,7 @@ import { PerformanceOptimizer } from './performance-optimizer.js';
 import { getDeviceProfile } from './device-profile.js';
 import { getTextureTargetSize } from './texture-budget.js';
 export class EngineViewport {
- constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
+ constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.modelAssets=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
   const profile=getDeviceProfile({coarsePointer:mobile,mobile});
@@ -105,6 +105,13 @@ export class EngineViewport {
   if(data.kind==='model'&&(data.modelData||data.modelAssetId))this.loadModel(data,node);
   return node;
 }
+ releaseModelAsset(id,ownerApp=this.app){
+  const asset=this.modelAssets.get(id);
+  if(!asset)return;
+  this.modelAssets.delete(id);
+  try{asset.unload?.();}catch(error){console.warn('[Creator] Model asset unload failed.',error);}
+  try{ownerApp?.assets?.remove?.(asset);}catch(error){console.warn('[Creator] Model asset registry cleanup failed.',error);}
+ }
  releaseModelBudget(id){const bytes=this.modelAssetBytes.get(id)||0;if(bytes){this.loadedModelBytes=Math.max(0,this.loadedModelBytes-bytes);this.modelAssetBytes.delete(id);}}
  limitImportedTextures(containerResource){
   const textures=containerResource?.textures;
@@ -157,8 +164,8 @@ export class EngineViewport {
    ownerApp.assets.loadFromUrl(url,'container',(error,asset)=>{
     if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}if(error||!asset?.resource){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);console.error('GLB import failed',error);return;}
     this.limitImportedTextures(asset.resource);
-    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){this.releaseModelBudget(data.id);return;}
-    const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.performanceOptimizer?.sync(true);
+    if(this.app!==ownerApp||this.nodes.get(data.id)!==node){try{asset.unload?.();ownerApp.assets.remove(asset);}catch(error){console.warn('[Creator] Stale model asset cleanup failed.',error);}this.releaseModelBudget(data.id);return;}
+    const imported=asset.resource.instantiateRenderEntity();imported.name=data.modelFileName||data.name;node.addChild(imported);node.modelAsset=asset;this.modelAssets.set(data.id,asset);this.performanceOptimizer?.sync(true);
    });
   }catch(error){this.modelLoads.delete(data.id);this.releaseModelBudget(data.id);if(url){URL.revokeObjectURL(url);this.assetUrls.delete(data.id);}console.error('GLB import failed',error);}
  }
@@ -181,7 +188,7 @@ export class EngineViewport {
    let changed=false;
    for(const[id,node]of this.nodes){
     if(live.has(id))continue;
-    this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);node.destroy();
+    this.worldBuilderTools?.destroyNode(id);this.performanceOptimizer?.removeEntity(id);this.releaseModelAsset(id);node.destroy();
     const assetUrl=this.assetUrls.get(id);if(assetUrl){URL.revokeObjectURL(assetUrl);this.assetUrls.delete(id);}
     this.modelLoads.delete(id);this.releaseModelBudget(id);this.nodes.delete(id);this.entitySignatures.delete(id);changed=true;
    }
@@ -248,7 +255,7 @@ export class EngineViewport {
  setFirstPersonSpawn(x,y,z){const ground=Number.isFinite(y)?y:0;localStorage.setItem('apotheosis_last_waypoint_v1',JSON.stringify({x,y:ground,z}));this.fpPosition.set(x,ground+1.7,z);}
  jump(){if(this.firstPerson&&this.fpGrounded!==false){this.fpVelocityY=7.2;this.setMoveInput('jump',true);}}
  setActive(active){if(!this.app||this.active===active)return;this.active=active;this.performanceOptimizer?.setActive(active);this.app.timeScale=active?1:0;this.app.autoRender=active;if(active){this.app.renderNextFrame=true;this.app.resizeCanvas();this.drawGizmo();}else{this.worldBuilderTools?.pointerUp();this.moveInputs.clear();cancelAnimationFrame(this.moveFrame);this.moveFrame=0;}}
- resize(){if(this.app){this.app.graphicsDevice.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,1.5);this.app.resizeCanvas();this.drawGizmo();}}
+ resize(){if(this.app){this.app.graphicsDevice.maxPixelRatio=Math.min(globalThis.devicePixelRatio||1,this.deviceProfile?.maxPixelRatio||1);this.app.resizeCanvas();this.drawGizmo();}}
  setMoveInput(direction,active){if(active)this.moveInputs.add(direction);else this.moveInputs.delete(direction);if(this.moveInputs.size&&!this.moveFrame){let previous=performance.now();const tick=now=>{const dt=Math.min(.05,(now-previous)/1000);previous=now;if(!this.firstPerson||!this.moveInputs.size){this.moveFrame=0;return;}const yaw=this.yaw*Math.PI/180,f=new pc.Vec3(Math.sin(yaw),0,Math.cos(yaw)),r=new pc.Vec3(Math.cos(yaw),0,-Math.sin(yaw)),w=new pc.Vec3();if(this.moveInputs.has('forward'))w.add(f);if(this.moveInputs.has('back'))w.sub(f);if(this.moveInputs.has('right'))w.add(r);if(this.moveInputs.has('left'))w.sub(r);const sprint=this.moveInputs.has('sprint'),speed=sprint?10:5.5;if(w.lengthSq())w.normalize().mulScalar(speed);this.fpVelocity=this.fpVelocity||new pc.Vec3();this.fpVelocity.x+=(w.x-this.fpVelocity.x)*Math.min(1,dt*9);this.fpVelocity.z+=(w.z-this.fpVelocity.z)*Math.min(1,dt*9);this.fpPosition.x+=this.fpVelocity.x*dt;this.fpPosition.z+=this.fpVelocity.z*dt;this.fpVelocityY=(this.fpVelocityY||0)-19*dt;this.fpPosition.y+=this.fpVelocityY*dt;if(this.fpPosition.y<1.7){this.fpPosition.y=1.7;this.fpVelocityY=0;this.fpGrounded=true;this.moveInputs.delete('jump');}else this.fpGrounded=false;const moving=Math.hypot(this.fpVelocity.x,this.fpVelocity.z);this.fpBob=Math.sin(now*.012)*Math.min(.045,moving*.007);this.camera.camera.fov+=((sprint?84:75)-this.camera.camera.fov)*Math.min(1,dt*4);this.updateCamera();this.camera.setPosition(this.fpPosition.x,this.fpPosition.y+this.fpBob,this.fpPosition.z);const c=document.querySelector('#inspectCoords');if(c)c.textContent=`X ${this.fpPosition.x.toFixed(1)} · Y ${this.fpPosition.y.toFixed(1)} · Z ${this.fpPosition.z.toFixed(1)}`;this.moveFrame=requestAnimationFrame(tick);};this.moveFrame=requestAnimationFrame(tick);}}
  resetCamera(){this.yaw=35;this.pitch=-28;this.distance=17;this.target.set(0,0,0);this.updateCamera();}
  releaseGraphicsContext(){
@@ -288,7 +295,7 @@ export class EngineViewport {
   // their graphics-device lifetime ends with AppBase.destroy(), and a lost context
   // cannot safely accept deleteBuffer calls.
   this.materialCache.clear();this.masonryTexture=null;this.masonryNormalTexture=null;this.masonryCanvas=null;
-  this.modelLoads.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;
+  this.modelLoads.clear();this.modelAssets.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;
   this._graphicsReleased=true;this._graphicsReleaseInProgress=false;
  }
  destroy(){if(this.destroyed)return;this.destroyed=true;this.releaseGraphicsContext();}
