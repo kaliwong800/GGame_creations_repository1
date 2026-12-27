@@ -231,6 +231,8 @@ func _on_first_frame_post_draw() -> void:
 	print("[GodotRenderProbe] FIRST_FRAME_POST_DRAW objects_in_frame=", frame_objects, " probe_valid=", is_instance_valid(_render_probe), " camera=", get_viewport().get_camera_3d())
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true'; document.documentElement.dataset.godotFrameObjects = '" + str(frame_objects) + "';", true)
+		var pixel_probe_script := "requestAnimationFrame(() => { const c=document.querySelector('canvas'); const g=c?.getContext('webgl2')||c?.getContext('webgl'); if(!c||!g)return; const p=new Uint8Array(4); g.readPixels(Math.floor(c.width/2),Math.floor(c.height/2),1,1,g.RGBA,g.UNSIGNED_BYTE,p); document.documentElement.dataset.godotPixelCenter=Array.from(p).join(','); document.documentElement.dataset.godotPixelGlError=String(g.getError()); });"
+		JavaScriptBridge.eval(pixel_probe_script, true)
 	print("[GodotRuntime] FIRST_FRAME_DRAWN")
 	# Keep the high-contrast probe alive for several rendered frames; one-frame
 	# visibility can be missed by asynchronous browser compositing/screenshot capture.
