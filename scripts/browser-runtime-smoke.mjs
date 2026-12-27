@@ -170,7 +170,7 @@ try {
     if (!navigator.serviceWorker.controller) throw new Error('Asset service worker does not control the builder page');
     const id = 'runtime-probe-asset';
     const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('islandfall-creator-local', 3);
+      const request = indexedDB.open('apotheosis-creator-local', 3);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
@@ -181,7 +181,7 @@ try {
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
-    const response = await fetch('./__gore_asset/' + id, { cache: 'no-store' });
+    const response = await fetch('./__apotheosis_asset/' + id, { cache: 'no-store' });
     const bytes = [...new Uint8Array(await response.arrayBuffer())];
     await new Promise((resolve, reject) => {
       const tx = db.transaction(['assets', 'assetBlobs'], 'readwrite');
@@ -198,18 +198,18 @@ try {
 
   const largeSceneProbe = await page.evaluate(async () => {
     const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('islandfall-creator-local', 3);
+      const request = indexedDB.open('apotheosis-creator-local', 3);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const scene = JSON.stringify({ format: 'GoreIslandCreatorScene', version: 1, padding: 'x'.repeat(4 * 1024 * 1024 + 128) });
+    const scene = JSON.stringify({ format: 'ApotheosisCreatorScene', version: 1, padding: 'x'.repeat(4 * 1024 * 1024 + 128) });
     await new Promise((resolve, reject) => {
       const tx = db.transaction('projects', 'readwrite');
       tx.objectStore('projects').put(scene, 'gameScene');
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
-    const response = await fetch('./__gore_scene', { cache: 'no-store' });
+    const response = await fetch('./__apotheosis_scene', { cache: 'no-store' });
     const body = await response.text();
     await new Promise((resolve, reject) => {
       const tx = db.transaction('projects', 'readwrite');
