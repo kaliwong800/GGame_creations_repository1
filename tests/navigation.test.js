@@ -148,8 +148,8 @@ test('player spawn remains in the same 1:1 coordinates as synchronized Creator g
 });
 
 test('Phlegethon reactivates its gameplay camera after world construction and keeps the viewport drawing',()=>{
-  assert.match(worldSource,/var active_viewport: Viewport = player\\.camera\\.get_viewport\\(\\)/);
-  assert.match(worldSource,/_activate_runtime_camera\\(player\\)/);
-  assert.match(worldSource,/player\\.camera\\.make_current\\(\\)/);
-  assert.match(worldSource,/active_viewport\\.get_camera_3d\\(\\) == player\\.camera/);
+  assert.match(worldSource,/var active_viewport: Viewport = player\.camera\.get_viewport\(\)/);
+  assert.match(worldSource,/_activate_runtime_camera\(player\)/);
+  assert.match(worldSource,/player\.camera\.make_current\(\)/);
+  assert.match(worldSource,/active_viewport\.get_camera_3d\(\) == player\.camera/);
 });
