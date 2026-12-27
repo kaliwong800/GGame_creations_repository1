@@ -222,15 +222,24 @@ func _on_first_frame_pre_draw() -> void:
 
 
 func _on_first_frame_post_draw() -> void:
-	print("[GodotRenderProbe] FIRST_FRAME_POST_DRAW")
+	var frame_objects := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+	var mesh_nodes := get_tree().get_nodes_in_group("phlegethon_render_probe")
+	print("[GodotRenderProbe] FIRST_FRAME_POST_DRAW objects_in_frame=", frame_objects, " probe_valid=", is_instance_valid(_render_probe), " camera=", get_viewport().get_camera_3d())
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true';", true)
-	# The probe is diagnostic only. Remove it after the first completed draw so it
-	# cannot obstruct the player's view once the authored world is ready.
+		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true'; document.documentElement.dataset.godotFrameObjects = '" + str(frame_objects) + "';", true)
+	# Keep the high-contrast probe alive for several rendered frames; one-frame
+	# visibility can be missed by asynchronous browser compositing/screenshot capture.
+	if is_instance_valid(_render_probe):
+		_render_probe.add_to_group("phlegethon_render_probe")
+		_render_probe.visible = true
+		call_deferred("_remove_render_probe_after_diagnostic")
+
+
+func _remove_render_probe_after_diagnostic() -> void:
+	await get_tree().create_timer(3.0).timeout
 	if is_instance_valid(_render_probe):
 		_render_probe.queue_free()
 		_render_probe = null
-	print("[GodotRuntime] FIRST_FRAME_DRAWN")
 
 
 func _set_runtime_stage(stage: String) -> void:
