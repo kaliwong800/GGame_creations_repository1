@@ -62,7 +62,7 @@ test('Godot Creator scene handoff uses browser Fetch with a bounded asynchronous
   assert.match(worldSource,/await get_tree\(\)\.process_frame/);
   assert.match(worldSource,/JavaScriptBridge\.create_callback\(_on_creator_scene_fetch_completed\)/);
   assert.match(worldSource,/fetch\(/);
-  assert.match(worldSource,/__goreCreatorSceneFetchCallback/);
+  assert.match(worldSource,/__apotheosisCreatorSceneFetchCallback/);
   assert.match(worldSource,/func _on_creator_scene_fetch_completed\(args: Array\)/);
   assert.match(worldSource,/continuing with the generated starter world/);
   const sceneHandoff = worldSource.match(/func apply_creator_scene\(\) -> void:[\s\S]*?(?=\nfunc )/)?.[0] || '';
@@ -118,25 +118,6 @@ test('Godot Web readiness is published only after an actual completed render fra
 });
 
 
-test('Godot WebGL uses built-in materials instead of custom shader paths for the world',()=>{
-  assert.match(worldSource,/func _world_material\([^\n]+\) -> Material:[\s\S]*?if OS\.has_feature\("web"\):[\s\S]*?StandardMaterial3D\.new\(\)/);
-  assert.match(worldSource,/func _foliage_material\([^\n]+\) -> Material:[\s\S]*?if OS\.has_feature\("web"\):[\s\S]*?StandardMaterial3D\.new\(\)/);
-  assert.match(worldSource,/func _water_material\([^\n]+\) -> Material:[\s\S]*?if OS\.has_feature\("web"\):[\s\S]*?StandardMaterial3D\.new\(\)/);
-  assert.match(worldSource,/if OS\.has_feature\("web"\):\s*e\.background_mode = Environment\.BG_COLOR/);
-  assert.match(worldSource,/water\.material_override = _water_material/);
-  assert.match(worldSource,/var pond_mat := _water_material/);
-});
-
-test('marsh horde startup is frame-budgeted for WebGL',()=>{
-  assert.match(worldSource,/await crash_marsh\(\)/);
-  const marsh=worldSource.match(/func crash_marsh\(\) -> void:[\s\S]*?(?=\nfunc )/)?.[0]||'';
-  assert.ok(marsh,'marsh generator must exist');
-  assert.match(marsh,/var zombie_count := 12 if OS\.has_feature\("web"\) else 42/);
-  assert.match(marsh,/\(i \+ 1\) % 4 == 0/);
-  assert.match(marsh,/await get_tree\(\)\.process_frame/);
-  assert.match(marsh,/MARSH_HORDE_READY count=/);
-});
-
 test('temporary Godot render probe is removed after the first completed frame', () => {
   assert.match(worldSource, /var _render_probe: MeshInstance3D/);
   assert.match(worldSource, /_render_probe = MeshInstance3D\.new\(\)/);
@@ -144,4 +125,18 @@ test('temporary Godot render probe is removed after the first completed frame', 
   const callback = worldSource.slice(worldSource.indexOf('func _on_first_frame_post_draw'), worldSource.indexOf('func _set_runtime_stage'));
   assert.match(callback, /_render_probe\.queue_free\(\)/);
   assert.match(callback, /_render_probe = null/);
+});
+
+test('Phlegethon is the only active Godot world and hostile spawns are disabled',()=>{
+ assert.match(worldSource,/PhlegethonPrologueWorld/);assert.match(worldSource,/func _build_phlegethon_prologue/);assert.match(worldSource,/hostile_npcs=0/);
+ assert.doesNotMatch(worldSource,/func archipelago\(|func farm_town\(|func crash_marsh\(|MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
+});
+test('World Map and minimap show Phlegethon instead of the retired archipelago',()=>{
+ assert.match(map,/drawPhlegethon/);assert.match(map,/PHLEGETHON · OBSIDIAN RUINS/);
+ assert.doesNotMatch(map,/drawArchipelago|drawIsland|CENTRAL CITY|CRASH MARSH|FARM \/ SUBURBAN/);
+});
+test('Creator scene and runtime storage are isolated from retired prototype data',()=>{
+ assert.match(main,/buildPhlegethonOpeningScene/);assert.match(main,/phlegethon-prologue-v1/);assert.match(worldSource,/ApotheosisCreatorScene/);
+ assert.match(worldSource,/__apotheosisCreatorSceneFetchCallback/);assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/apotheosis-creator-local/);
+ assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/__apotheosis_scene/);
 });
