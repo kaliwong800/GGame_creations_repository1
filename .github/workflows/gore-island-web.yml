@@ -135,8 +135,8 @@ jobs:
           grep -q 'PHLEGETHON PROLOGUE SCENE BUILT' dist/assets/*.js
           grep -q 'drawPhlegethon' dist/assets/*.js
           grep -q 'ApotheosisCreatorScene' dist/assets/*.js
-          grep -q 'PhlegethonWorld' scripts/archipelago.gd
-          ! grep -Eq 'MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland' scripts/archipelago.gd
+          grep -q 'PhlegethonWorld' scripts/phlegethon_world.gd
+          ! grep -Eq 'MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland' scripts/phlegethon_world.gd
           ! grep -Eq 'drawArchipelago|CRASH MARSH|CENTRAL CITY' src/MapRenderer.js
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
           grep -q 'setActive' dist/assets/*.js
