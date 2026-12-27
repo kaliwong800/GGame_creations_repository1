@@ -258,3 +258,14 @@ test('Renderer shutdown clears imported model budgets and stale async-load token
  assert.match(viewport,/this\.modelAssetBytes\.clear\(\)/);
  assert.match(viewport,/this\.loadedModelBytes=0/);
 });
+
+test('Godot terrain and foliage generators cap oversized geometry for the web runtime',()=>{
+ assert.match(worldSource,/var max_segments := 128 if OS\.has_feature\("web"\) else 192/);
+ assert.match(worldSource,/requested_segments \+ 1\) \* \(requested_segments \+ 1\)/);
+ assert.match(worldSource,/reduced_heights\.append\(source_heights\[source_z \* \(requested_segments \+ 1\) \+ source_x\]\)/);
+ assert.match(worldSource,/var mobile_cap := 3600 if OS\.has_feature\("web"\) else 9000/);
+ assert.match(worldSource,/instances\[index \* instance_stride\]/);
+});
+test('Imported static GLB models are eligible for distance LOD proxies',()=>{
+ assert.match(main,/static:true,lodEligible:true,modelAssetId:asset\.id/);
+});
