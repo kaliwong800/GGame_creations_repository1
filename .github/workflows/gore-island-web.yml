@@ -132,7 +132,10 @@ jobs:
           grep -q 'id="inspectMiniMap"' dist/index.html
           grep -q 'drawMiniMap' dist/assets/*.js
           grep -q 'LIVE PHLEGETHON RUNTIME' dist/index.html
-          grep -q 'PHLEGETHON PROLOGUE SCENE BUILT' dist/assets/*.js
+          grep -q 'KINGDOM THRONE ROOM BUILT' dist/assets/*.js
+          grep -q 'kingdom-throne-room-floor-one-v1' dist/assets/*.js
+          grep -q 'other_floor_loaded=false' scripts/phlegethon_world.gd
+          grep -q 'floorId' src/game-sync.js
           grep -q 'drawPhlegethon' dist/assets/*.js
           grep -q 'ApotheosisCreatorScene' dist/assets/*.js
           grep -q 'PhlegethonWorld' scripts/phlegethon_world.gd
