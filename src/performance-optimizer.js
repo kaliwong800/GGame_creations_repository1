@@ -5,7 +5,7 @@ export class PerformanceOptimizer {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
     this.chunkSize=chunkSize;this.batchSize=batchSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
     this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
-    this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.visibleChunkCount=0;
+    this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.lastTriangleAudit=0;this.cachedTriangles=0;this.visibleChunkCount=0;
     this.configureDevice();this.createStaticBatchGroup();
   }
   configureDevice() {
@@ -86,13 +86,22 @@ export class PerformanceOptimizer {
     for(const [id,entry] of this.propLods){
       const bounds=entry.bounds;if(!bounds)continue;
       const center=bounds.center,size=bounds.halfExtents.clone().mulScalar(2);
-      entry.medium.setPosition(center);entry.medium.setLocalScale(Math.max(.1,size.x),Math.max(.1,size.y),Math.max(.1,size.z));
-      entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);const dx=cameraPosition.x-center.x,dz=cameraPosition.z-center.z;entry.low.setEulerAngles(90,Math.atan2(dx,dz)*180/Math.PI,0);
+      const proxySignature=[center.x,center.y,center.z,size.x,size.y,size.z].join('|');
+      if(entry.proxySignature!==proxySignature){
+        entry.medium.setPosition(center);entry.medium.setLocalScale(Math.max(.1,size.x),Math.max(.1,size.y),Math.max(.1,size.z));
+        entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);
+        entry.proxySignature=proxySignature;
+      }
+      const dx=cameraPosition.x-center.x,dz=cameraPosition.z-center.z;
       const distance=center.distance(cameraPosition),selected=this.model.selectedId===id;
       const level=selected||distance<this.lodDistances[0]?0:distance<this.lodDistances[1]?1:2;
       const visible=this.isNodeEnabledInHierarchy(entry.node);
-      for(const component of entry.renderComponents)component.enabled=visible&&level===0;
-      entry.medium.enabled=visible&&level===1;entry.low.enabled=visible&&level===2;entry.level=level;
+      if(entry.level!==level||entry.visible!==visible){
+        entry.low.setEulerAngles(90,Math.atan2(dx,dz)*180/Math.PI,0);
+        for(const component of entry.renderComponents)component.enabled=visible&&level===0;
+        entry.medium.enabled=visible&&level===1;entry.low.enabled=visible&&level===2;
+        entry.level=level;entry.visible=visible;
+      }
     }
   }
   buildRootChunks() {
@@ -134,7 +143,7 @@ export class PerformanceOptimizer {
         for(const name of ['high','medium','low'])for(const mi of chunk.sets[name].meshes)mi.visible=name===level;
       }
     }
-    const last=this.lastBillboardPosition;if(!last||last.distance(cameraPosition)>.35){this.worldTools.updateBillboards(cameraPosition);this.lastBillboardPosition=cameraPosition.clone();}
+    const last=this.lastBillboardPosition;if(!last||last.distance(cameraPosition)>2){this.worldTools.updateBillboards(cameraPosition);this.lastBillboardPosition=cameraPosition.clone();}
   }
   estimateTriangles() {
     let total=0;
@@ -156,7 +165,8 @@ export class PerformanceOptimizer {
     const now=performance.now();
     if(this.overlay&&now-this.lastStats>400){
       this.lastStats=now;const stats=this.app.stats;
-      const triangles=this.estimateTriangles();
+      if(now-this.lastTriangleAudit>2000){this.cachedTriangles=this.estimateTriangles();this.lastTriangleAudit=now;}
+      const triangles=this.cachedTriangles;
       this.overlay.textContent=[
         'FPS '+Math.round(stats.fps||0),
         'DRAW CALLS '+Math.round(stats.drawCallCount||0),
