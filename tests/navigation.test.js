@@ -203,3 +203,41 @@ test('Godot visual smoke test reads and saves the live WebGL framebuffer without
   assert.match(browserSmoke,/imageCanvas\.toDataURL\('image\/png'\)/);
   assert.match(browserSmoke,/preserveDrawingBuffer=false/);
 });
+
+test('Imported model load tokens release on success and stale callbacks cannot clear replacement assets',()=>{
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ assert.match(viewport,/modelLoadTokens=new Map\(\)/);
+ assert.match(viewport,/const finish=\(\)=>\{if\(this\.modelLoadTokens\.get\(data\.id\)===token\)/);
+ assert.match(viewport,/this\.modelLoads\.delete\(data\.id\)/);
+ assert.match(viewport,/this\.assetUrls\.get\(data\.id\)===url/);
+});
+test('Imported model replacement unloads old nodes and reloads changed sources',()=>{
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ assert.match(viewport,/modelSourceChanged/);
+ assert.match(viewport,/node\.modelEntity\.destroy\(\)/);
+ assert.match(viewport,/this\.releaseModelAsset\(data\.id\)/);
+ assert.match(viewport,/if\(data\.modelAssetId\|\|data\.modelData\)this\.loadModel\(data,node\)/);
+});
+test('Scene sync does not stringify base64 models or terrain and foliage instance arrays',()=>{
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ assert.match(viewport,/const \{modelData,terrainData,foliageData,\.\.\.compact\}=data/);
+ assert.match(viewport,/terrainRevision:terrainData\?\.revision/);
+ assert.match(viewport,/foliageRevision:foliageData\?\.revision/);
+ assert.match(viewport,/const signature=this\.entitySignature\(data\)/);
+});
+test('Foliage instance budgets are bounded for each phone memory tier',()=>{
+ const profile=readFileSync(new URL('../src/device-profile.js',import.meta.url),'utf8');
+ const builder=readFileSync(new URL('../src/world-builder-tools.js',import.meta.url),'utf8');
+ assert.match(profile,/maxFoliageInstances=1200/);
+ assert.match(profile,/maxFoliageInstances=2400/);
+ assert.match(profile,/maxFoliageInstances=3600/);
+ assert.match(builder,/deviceCap-this\.paintBuffer\.length/);
+ assert.match(builder,/this\.paintBuffer\.length>=deviceCap/);
+});
+test('Foliage billboard work skips offscreen chunks and triangle diagnostics are throttled',()=>{
+ const builder=readFileSync(new URL('../src/world-builder-tools.js',import.meta.url),'utf8');
+ const optimizer=readFileSync(new URL('../src/performance-optimizer.js',import.meta.url),'utf8');
+ assert.match(builder,/!chunk\.node\.enabled \|\| !chunk\.sets\.low\.meshes\.some\(mesh => mesh\.visible\)/);
+ assert.match(optimizer,/last\.distance\(cameraPosition\)>2/);
+ assert.match(optimizer,/now-this\.lastTriangleAudit>2000/);
+});
