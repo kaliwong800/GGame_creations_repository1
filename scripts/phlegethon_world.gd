@@ -202,7 +202,6 @@ func _activate_runtime_camera(player: CharacterBody3D) -> void:
 	if active_viewport == null:
 		push_error("[GodotRuntime] Gameplay camera has no active viewport.")
 		return
-	player.camera.enabled = true
 	player.camera.cull_mask = 0xFFFFFFFF
 	player.camera.near = 0.05
 	player.camera.far = 1200.0
