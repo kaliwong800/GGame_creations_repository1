@@ -40,7 +40,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout Apotheosis of the Phlegethon
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download Godot 4.4.1
         run: |
@@ -50,7 +50,7 @@ jobs:
 
       - name: Cache Godot export templates
         id: template-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.local/share/godot/export_templates/4.4.1.stable
           key: godot-4.4.1-web-export-templates
@@ -102,9 +102,9 @@ jobs:
           test -s build/web/index.wasm
 
       - name: Set up Node.js for creator studio
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Test and build creator studio
         shell: bash
@@ -166,7 +166,7 @@ jobs:
 
       - name: Upload Godot browser diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: godot-browser-diagnostics
           path: browser-runtime-debug/
