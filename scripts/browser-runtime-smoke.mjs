@@ -111,10 +111,9 @@ try {
       syncedRevision: window.__apotheosisCapture?.viewport?.syncedRevision ?? null,
       syncError: window.__apotheosisCapture?.viewport?.syncError?.message || null,
       syncPending: !!window.__apotheosisCapture?.viewport?.syncPromise,
-      pageErrors: errors.slice(-12),
       database: indexedDB.databases ? null : 'enumeration unavailable'
     }));
-    throw new Error('Creator boot status timed out: ' + JSON.stringify(creatorBootDiagnostic) + ' · ' + error.message);
+    throw new Error('Creator boot status timed out: ' + JSON.stringify({ ...creatorBootDiagnostic, pageErrors: errors.slice(-12) }) + ' · ' + error.message);
   }
   const bootState = await page.locator('#saveState').textContent();
   if (bootState?.includes('CREATOR BOOT FAILED')) throw new Error('Creator startup failed before First-Person test: ' + bootState + ' · ' + await page.locator('#sceneStatus').textContent().catch(() => ''));
