@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const world=read('scripts/archipelago.gd'),main=read('src/main.js'),opening=read('src/phlegethon-opening.js'),map=read('src/MapRenderer.js'),sync=read('src/game-sync.js'),store=read('src/store.js'),worker=read('public/sw.js'),html=read('index.html');
+const world=read('scripts/phlegethon_world.gd'),main=read('src/main.js'),opening=read('src/phlegethon-opening.js'),map=read('src/MapRenderer.js'),sync=read('src/game-sync.js'),store=read('src/store.js'),worker=read('public/sw.js'),html=read('index.html');
 const checks=[
  ['Godot runtime creates only the Phlegethon prologue',()=>{assert.match(world,/PhlegethonPrologueWorld/);assert.match(world,/func _build_phlegethon_prologue/);assert.match(world,/ObsidianDemonRuins/);assert.match(world,/hostile_npcs=0/);assert.match(world,/PhlegethonStarterGeometry/);assert.match(world,/starter_geometry\.free\(\)/);}],
  ['legacy island and zombie generation is absent',()=>{for(const token of ['func archipelago(','func farm_town(','func future_city(','func crash_marsh(','MarshHorde','ZOMBIE_SCRIPT','CrashMarshIsland','FarmTownIsland','FutureCityIsland','DragonIsland'])assert.ok(!world.includes(token),token+' must not return');}],
