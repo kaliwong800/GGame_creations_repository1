@@ -703,7 +703,7 @@ func apply_creator_scene() -> void:
 	# before attaching it so the same ruin meshes are never drawn twice or stacked.
 	var starter_geometry := world_root.get_node_or_null("PhlegethonStarterGeometry")
 	if starter_geometry != null:
-		starter_geometry.queue_free()
+		starter_geometry.free()
 	var old_diagnostics := get_node_or_null("CreatorSceneSyncDiagnostics")
 	if old_diagnostics:
 		old_diagnostics.queue_free()
