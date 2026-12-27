@@ -135,8 +135,8 @@ try {
     viewport.updateCamera();
   });
   await delay(1800);
-  await page.screenshot({ path: path.join(debugDir, 'castle-overhead.png'), fullPage: true, timeout: 60000 });
-  console.log('CASTLE OVERHEAD SCREENSHOT CAPTURED');
+  await page.screenshot({ path: path.join(debugDir, 'phlegethon-overhead.png'), fullPage: true, timeout: 60000 });
+  console.log('PHLEGETHON OVERHEAD SCREENSHOT CAPTURED');
 
   const creatorBudget = await page.locator('#worldPerformanceOverlay').textContent();
   const drawCalls = Number(creatorBudget?.match(/DRAW CALLS\s+([\d,]+)/)?.[1]?.replaceAll(',', '') || 0);
