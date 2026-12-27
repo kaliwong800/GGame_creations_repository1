@@ -104,7 +104,7 @@ try {
         && !viewport.syncPromise && !viewport.syncError;
       return state.includes('CREATOR BOOT FAILED')
         || (!!viewport?.app && Array.isArray(model?.entities) && model.entities.length > 0
-          && synced && /LIVE SCENE|PHLEGETHON/i.test(scene));
+          && synced && /LIVE SCENE|KINGDOM|PHLEGETHON/i.test(scene));
     }, null, { timeout: 60000 });
   } catch (error) {
     const creatorBootDiagnostic = await page.evaluate(() => ({
