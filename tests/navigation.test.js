@@ -6,7 +6,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const map=readFileSync(new URL('../src/MapRenderer.js',import.meta.url),'utf8');
 const pSource=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
-const worldSource=readFileSync(new URL('../scripts/archipelago.gd',import.meta.url),'utf8');
+const worldSource=readFileSync(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
 const browserSmoke=readFileSync(new URL('../scripts/browser-runtime-smoke.mjs',import.meta.url),'utf8');
 
 test('the three primary tabs have matching view panels',()=>{
