@@ -269,3 +269,11 @@ test('Godot terrain and foliage generators cap oversized geometry for the web ru
 test('Imported static GLB models preserve source geometry instead of using crude box and plane LOD proxies',()=>{
  assert.match(main,/static:true,lodEligible:false,modelAssetId:asset\.id/);
 });
+
+test('Painting foliage rebuilds only affected chunks and releases their instance buffers',()=>{
+ const builder=readFileSync(new URL('../src/world-builder-tools.js',import.meta.url),'utf8');
+ assert.match(builder,/destroyFoliageChunk\(chunk\)/);
+ assert.match(builder,/if\(!chunk\|\|chunk\.points\.length!==points\.length\)/);
+ assert.match(builder,/this\.buildFoliageChunk\(record,key,points\)/);
+ assert.doesNotMatch(builder,/grouped\.size!==record\.chunks\.size/);
+});
