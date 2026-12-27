@@ -499,10 +499,10 @@ export class WorldBuilderTools {
     }
   }
   dispose({releaseGpuResources=true}={}) {
-    if(!releaseGpuResources){this.terrainRecords.clear();this.foliageRecords.clear();this.foliageMaterialCache.clear();this.foliageGeometryCache.clear();return;}
-    for(const id of [...this.terrainRecords.keys(),...this.foliageRecords.keys()])this.destroyNode(id,{releaseGpuResources:true});
-    for(const materials of this.foliageMaterialCache.values())for(const material of materials)material.destroy?.();
-    for(const geometry of this.foliageGeometryCache.values()){
+    if(!releaseGpuResources){this.terrainRecords?.clear();this.foliageRecords?.clear();this.foliageMaterialCache?.clear();this.foliageGeometryCache?.clear();return;}
+    for(const id of [...(this.terrainRecords?.keys?.()||[]),...(this.foliageRecords?.keys?.()||[])])this.destroyNode(id,{releaseGpuResources:true});
+    for(const materials of this.foliageMaterialCache?.values?.()||[])for(const material of materials)material.destroy?.();
+    for(const geometry of this.foliageGeometryCache?.values?.()||[]){
       if(Array.isArray(geometry)){for(const mesh of geometry)mesh?.destroy?.();}
       else if(geometry&&typeof geometry==='object'&&geometry.trunk){geometry.trunk.destroy?.();geometry.canopy.destroy?.();}
       else geometry?.destroy?.();
