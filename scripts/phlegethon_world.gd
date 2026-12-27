@@ -8,6 +8,7 @@ const FOLIAGE_SHADER = preload("res://shaders/foliage_detail.gdshader")
 const WATER_SHADER = preload("res://shaders/water_surface.gdshader")
 const WORLD_SCALE := 3.0
 const PHLEGETHON_SPAWN := Vector3(0.0, 0.0, 20.0)
+var active_floor_id := "kingdom"
 var world_root: Node3D
 var _creator_asset_stream_records: Array[Dictionary] = []
 var _creator_asset_stream_queue: Array[Dictionary] = []
@@ -55,6 +56,10 @@ func _ready() -> void:
 	root_viewport.transparent_bg = false
 	root_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_apply_phone_performance_profile()
+	if OS.has_feature("web"):
+		var requested_floor = JavaScriptBridge.eval("new URLSearchParams(location.search).get('floor') || 'kingdom'", true)
+		active_floor_id = "hell" if str(requested_floor) == "hell" else "kingdom"
+	print("[WorldStreaming] active_floor=", active_floor_id, " other_floor_loaded=false")
 	# Clean Souls-type prologue: no legacy archipelago, city, farm, marsh, wreck or mobs.
 	world_root = Node3D.new()
 	world_root.name = "PhlegethonPrologueWorld"
@@ -93,9 +98,15 @@ func _ready() -> void:
 		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
 	await get_tree().process_frame
 	_set_runtime_stage("environment_ready")
-	environment_setup()
+	if active_floor_id == "hell":
+		environment_setup()
+	else:
+		_kingdom_environment_setup()
 	await get_tree().process_frame
-	_build_phlegethon_prologue()
+	if active_floor_id == "hell":
+		_build_phlegethon_prologue()
+	else:
+		_build_kingdom_fallback()
 	_activate_runtime_camera(player)
 	_set_runtime_stage("phlegethon_prologue_ready")
 	var startup_ground := get_node_or_null("FirstPersonStartupGround")
@@ -112,6 +123,61 @@ func _ready() -> void:
 	print("[GodotRenderProbe] CORE_WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
 	print("[GodotRenderProbe] WORLD_CAMERA position=", player.camera.global_position, " forward=", -player.camera.global_transform.basis.z, " player=", player.global_position, " world_scale=", world_root.scale)
 	print("[GodotRuntime] WORLD_READY")
+
+
+func _kingdom_environment_setup() -> void:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.035, 0.043, 0.06)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.62, 0.55, 0.43)
+	e.ambient_light_energy = 0.72
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.glow_enabled = true
+	e.glow_intensity = 0.28
+	e.glow_bloom = 0.08
+	e.ssao_enabled = false
+	env.environment = e
+	world_root.add_child(env)
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	key_light.light_color = Color(1.0, 0.82, 0.62)
+	key_light.light_energy = 1.05
+	key_light.shadow_enabled = not OS.has_feature("web")
+	key_light.directional_shadow_max_distance = 52.0
+	world_root.add_child(key_light)
+	var window_fill := OmniLight3D.new()
+	window_fill.position = Vector3(0.0, 18.0, -4.0)
+	window_fill.light_color = Color(0.68, 0.78, 1.0)
+	window_fill.light_energy = 2.1
+	window_fill.omni_range = 58.0
+	window_fill.shadow_enabled = false
+	world_root.add_child(window_fill)
+
+
+func _build_kingdom_fallback() -> void:
+	# A sealed, neutral fallback floor prevents a hell-world flash while the
+	# separately stored Kingdom floor streams in from Creator Studio.
+	var floor := StaticBody3D.new()
+	floor.name = "KingdomFloorFallback"
+	var mesh := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(42.0, 0.5, 56.0)
+	mesh.mesh = slab
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.25, 0.24, 0.23)
+	material.roughness = 0.92
+	mesh.material_override = material
+	floor.add_child(mesh)
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = slab.size
+	collider.shape = shape
+	floor.add_child(collider)
+	floor.position = Vector3(0.0, -0.35, 0.0)
+	world_root.add_child(floor)
+	print("[KingdomWorld] fallback=sealed_throne_room_floor hell_floor_loaded=false")
 
 
 func _build_phlegethon_prologue() -> void:
@@ -399,6 +465,8 @@ func _creator_read_player_spawn() -> Variant:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return null
 	if not parsed.has("x") or not parsed.has("z"):
+		return null
+	if str(parsed.get("floorId", "")) != active_floor_id:
 		return null
 	return Vector3(float(parsed.get("x", 0.0)), float(parsed.get("y", 0.0)), float(parsed.get("z", 0.0)))
 
@@ -764,6 +832,8 @@ func apply_creator_scene() -> void:
 	var creation_batch := 0
 	for item in entities:
 		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		if str(item.get("floorId", "kingdom")) != active_floor_id:
 			continue
 		var kind := str(item.get("kind", ""))
 		var node: Node3D
