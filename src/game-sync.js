@@ -49,7 +49,7 @@ export function buildCreatorScenePayload(entities) {
     unsupported.add(kind === 'model' ? 'model (missing or exceeds sync size limit)' : kind);
   }
   return {
-    payload: {format: 'GoreIslandCreatorScene', version: 1, entities: synced},
+    payload: {format: 'ApotheosisCreatorScene', version: 1, entities: synced},
     syncedCount: synced.length,
     unsupportedCount,
     unsupportedKinds: [...unsupported].sort()
