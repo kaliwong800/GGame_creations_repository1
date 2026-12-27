@@ -94,7 +94,7 @@ try {
   if (!(await page.locator('#addTerrain').isVisible())) throw new Error('Creator building tools are not visible');
   await page.waitForFunction(() => {
     const state = document.querySelector('#saveState')?.textContent || '';
-    return /ROYAL CASTLE SCENE LOADED|ROYAL CASTLE OPENING SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT|CREATOR BOOT FAILED/.test(state);
+    return /PHLEGETHON PROLOGUE SCENE LOADED|PHLEGETHON PROLOGUE SCENE BUILT|LOCAL PROJECT LOADED|NEW LOCAL PROJECT|CREATOR BOOT FAILED/.test(state);
   }, null, { timeout: 60000 });
   const bootState = await page.locator('#saveState').textContent();
   if (bootState?.includes('CREATOR BOOT FAILED')) throw new Error('Creator startup failed before First-Person test: ' + bootState + ' · ' + await page.locator('#sceneStatus').textContent().catch(() => ''));
