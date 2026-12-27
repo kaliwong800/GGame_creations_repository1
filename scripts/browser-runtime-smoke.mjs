@@ -302,23 +302,62 @@ try {
     throw new Error('Godot world startup timed out; last runtime stage: ' + JSON.stringify(runtimeState) + ' · ' + error.message);
   }
 
-  // A WebGL context only proves that the browser allocated graphics resources.
-  // Keep sampling the composited canvas until the game scene itself is visibly rendered.
+  // WebGL defaults to preserveDrawingBuffer=false. Page screenshots can therefore
+  // capture a cleared compositor surface even while the live GPU framebuffer is valid.
+  // Read the actual framebuffer and build a diagnostic PNG from those pixels instead.
   const deadline = Date.now() + 45000;
   let pixels = null;
   while (Date.now() < deadline) {
-    // Capture through the page compositor, not the WebGL canvas element itself.
-    // Godot's WebGL context may not preserve its drawing buffer for element-level screenshots.
-    const iframeElement = page.locator('#playableIslandFrame');
-    const bounds = await iframeElement.boundingBox();
-    if (!bounds || bounds.width < 2 || bounds.height < 2) throw new Error('Godot iframe has no composited bounds');
-    // Capture the iframe element itself. A canvas bounding box from a nested FrameLocator
-    // can be translated incorrectly into the parent viewport and accidentally include the
-    // Creator HUD/minimap, producing a false positive while the game canvas is black.
-    const screenshot = await page.screenshot({ clip: bounds, timeout: 60000 });
-    fs.writeFileSync(path.join(debugDir, 'embedded-latest.png'), screenshot);
-    pixels = await inspectCanvas(page, screenshot.toString('base64'));
-    if (pixels.distinctScenePixels >= 8 && pixels.lumaRange >= 12 && pixels.coloredSamples >= 3) break;
+    const capture = await page.evaluate(() => {
+      const iframe = document.querySelector('#playableIslandFrame');
+      const canvas = iframe?.contentDocument?.querySelector('canvas');
+      const gl = canvas?.getContext('webgl2') || canvas?.getContext('webgl');
+      if (!canvas || !gl || gl.isContextLost()) return null;
+      const width = canvas.width, height = canvas.height;
+      const rgba = new Uint8Array(width * height * 4);
+      gl.finish();
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+      const colors = new Set();
+      let minLuma = 255, maxLuma = 0, coloredSamples = 0;
+      for (let y = 0.1; y <= 0.9; y += 0.1) {
+        for (let x = 0.1; x <= 0.9; x += 0.1) {
+          const offset = (Math.floor((1-y) * (height-1)) * width + Math.floor(x * (width-1))) * 4;
+          const r=rgba[offset],g=rgba[offset+1],b=rgba[offset+2],a=rgba[offset+3];
+          if (a > 0) {
+            colors.add(r+','+g+','+b);
+            const luma=Math.round(r*0.2126+g*0.7152+b*0.0722);
+            minLuma=Math.min(minLuma,luma);maxLuma=Math.max(maxLuma,luma);
+            if(Math.max(r,g,b)-Math.min(r,g,b)>18)coloredSamples++;
+          }
+        }
+      }
+      const imageCanvas=document.createElement('canvas');
+      imageCanvas.width=width;imageCanvas.height=height;
+      const context=imageCanvas.getContext('2d');
+      const imageData=context.createImageData(width,height);
+      for(let y=0;y<height;y++){
+        const source=(height-1-y)*width*4;
+        imageData.data.set(rgba.subarray(source,source+width*4),y*width*4);
+      }
+      context.putImageData(imageData,0,0);
+      return {
+        distinctScenePixels:colors.size,
+        lumaRange:maxLuma-minLuma,
+        coloredSamples,
+        screenshot:[width,height],
+        framebufferCenter:Array.from(rgba.subarray((Math.floor(height/2)*width+Math.floor(width/2))*4,(Math.floor(height/2)*width+Math.floor(width/2))*4+4)).join(','),
+        glError:gl.getError(),
+        png:imageCanvas.toDataURL('image/png')
+      };
+    });
+    if(capture){
+      const {png,...stats}=capture;
+      pixels=stats;
+      if(png?.startsWith('data:image/png;base64,')){
+        fs.writeFileSync(path.join(debugDir,'embedded-latest.png'),Buffer.from(png.slice('data:image/png;base64,'.length),'base64'));
+      }
+      if(pixels.distinctScenePixels>=8&&pixels.lumaRange>=12&&pixels.coloredSamples>=3)break;
+    }
     await delay(500);
   }
   if (!pixels || pixels.distinctScenePixels < 8 || pixels.lumaRange < 12 || pixels.coloredSamples < 3) {
