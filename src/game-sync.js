@@ -11,6 +11,7 @@ export function buildCreatorScenePayload(entities) {
     const kind = String(entity.kind || 'unknown');
     const common = {
       id: entity.id,
+      floorId: entity.floorId || 'kingdom',
       name: entity.name,
       kind,
       parentId: entity.parentId || null,
