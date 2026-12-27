@@ -10,12 +10,12 @@ const write=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
 export class MapRenderer{
  constructor(canvas,viewport,model,callbacks={}){
   this.canvas=canvas;this.viewport=viewport;this.model=model;this.callbacks=callbacks;
-  this.active=false;this.lastDraw=0;this.zoom=2000;this.zoomTarget=2000;this.hasInitialFit=false;this.worldLimit=1080;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
+  this.active=false;this.lastDraw=0;this.zoom=280;this.zoomTarget=280;this.hasInitialFit=false;this.worldLimit=540;this.panVelocity={x:0,z:0};this.tool='waypoint';this.layerState={grid:false,contours:true,heatmap:true,structures:true,foliage:true,water:true,navmesh:false,waypoints:true,zones:true,biomes:true};
   this.pins=read(WAYPOINT_KEY,[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)).slice(-100);
   this.zones=read(ZONES_KEY,[]).map(s=>({...s,color:COLORS[s.type]||COLORS.custom}));this.biomes=read(BIOMES_KEY,[]).map(s=>({...s,color:({volcanic:'#572b20',obsidian:'#211b27',ruins:'#3a303d',lava:'#8b2e10',ash:'#51464a'}[s.type]||'#342833')}));this.draft=[];this.hovered=null;this.selected=null;
   this.regionName='New region';this.regionType='ruins';this.biomeType='volcanic';
   this.ctx=canvas.getContext('2d');this.viewport.setMapZoom(this.zoom);
-  this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));const aspect=r.width/Math.max(1,r.height),fit=clamp(1900/Math.max(.42,aspect),1800,4200);if(!this.hasInitialFit){this.zoom=this.zoomTarget=fit;this.hasInitialFit=true;}this.viewport.setMapZoom(this.zoom);this.clampMapCenter();this.draw();};
+  this.resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));const aspect=r.width/Math.max(1,r.height),fit=clamp(260/Math.max(.42,aspect),220,620);if(!this.hasInitialFit){this.zoom=this.zoomTarget=fit;this.hasInitialFit=true;}this.viewport.setMapZoom(this.zoom);this.clampMapCenter();this.draw();};
   this.observer=new ResizeObserver(this.resize);this.observer.observe(canvas);this.resize();
   this.minimapTimer=setInterval(()=>this.drawMiniMap(),250);
   this.activePointers=new Map();this.pinch=null;this.suppressTap=false;
@@ -28,7 +28,7 @@ export class MapRenderer{
   document.querySelector('#mapZoomIn')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget/1.25));
   document.querySelector('#mapZoomOut')?.addEventListener('click',()=>this.setZoomTarget(this.zoomTarget*1.25));
  }
- setZoomTarget(value){this.zoomTarget=clamp(value,650,4200);}
+ setZoomTarget(value){this.zoomTarget=clamp(value,80,1200);}
  clampCenter(x,z){const aspect=this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight),halfZ=Math.max(0,this.worldLimit-this.zoom/2),halfX=Math.max(0,this.worldLimit-this.zoom*aspect/2);return{x:clamp(x,-halfX,halfX),z:clamp(z,-halfZ,halfZ)};}
  clampMapCenter(){const p=this.viewport.mapCamera?.getPosition();if(!p)return;const bounded=this.clampCenter(p.x,p.z);this.viewport.setMapCenter(bounded.x,bounded.z);}
  setMapCenter(x,z){const bounded=this.clampCenter(x,z);this.viewport.setMapCenter(bounded.x,bounded.z);return bounded;}
