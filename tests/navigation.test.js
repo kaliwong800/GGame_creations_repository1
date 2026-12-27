@@ -266,6 +266,6 @@ test('Godot terrain and foliage generators cap oversized geometry for the web ru
  assert.match(worldSource,/var mobile_cap := 3600 if OS\.has_feature\("web"\) else 9000/);
  assert.match(worldSource,/instances\[index \* instance_stride\]/);
 });
-test('Imported static GLB models are eligible for distance LOD proxies',()=>{
- assert.match(main,/static:true,lodEligible:true,modelAssetId:asset\.id/);
+test('Imported static GLB models preserve source geometry instead of using crude box and plane LOD proxies',()=>{
+ assert.match(main,/static:true,lodEligible:false,modelAssetId:asset\.id/);
 });
