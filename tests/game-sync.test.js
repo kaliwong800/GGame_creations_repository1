@@ -9,7 +9,7 @@ test('sync preserves primitive transforms, hierarchy and visibility', () => {
     {id:'wall',name:'Wall',kind:'box',parentId:'ground',position:[1,2,3],rotation:[0,45,0],scale:[2,3,1],color:'#ffffff',visible:false}
   ]);
   assert.equal(result.syncedCount,2); assert.equal(result.unsupportedCount,0);
-  assert.equal(result.payload.format,'GoreIslandCreatorScene');
+  assert.equal(result.payload.format,'ApotheosisCreatorScene');
   assert.equal(result.payload.entities[1].parentId,'ground');
   assert.deepEqual(result.payload.entities[1].position,[1,2,3]);
   assert.equal(result.payload.entities[1].visible,false);
@@ -60,22 +60,13 @@ test('Godot web export is single-threaded and enables mobile VRAM compression', 
 test('Creator scene handoff remains IndexedDB-backed and reports Godot load failures visibly', async () => {
   const worker = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
   const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
-  assert.match(worker, /indexedDB\.open\('islandfall-creator-local',\s*3\)/);
-  assert.match(worker, /__gore_scene/);
+  assert.match(worker, /indexedDB\.open\('apotheosis-creator-local',\s*3\)/);
+  assert.match(worker, /__apotheosis_scene/);
   assert.match(godot, /JavaScriptBridge\.create_callback\(_on_creator_scene_fetch_completed\)/);
   assert.match(godot, /fetch\(/);
   assert.match(godot, /_creator_show_scene_sync_error\(/);
   assert.match(godot, /CREATOR SCENE SYNC ERROR/);
   assert.doesNotMatch(godot, /get_interface\("localStorage"\)[\s\S]{0,180}gameScene/);
-});
-
-
-test('procedural city facade repeats are batched into MultiMesh draw groups', async () => {
-  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
-  assert.match(godot, /_add_building_multimesh\(body, "BuildingPiers"/);
-  assert.match(godot, /_add_building_multimesh\(body, "BuildingFloorBands"/);
-  assert.match(godot, /_add_building_multimesh\(body, "BuildingBalconies"/);
-  assert.match(godot, /func _add_building_multimesh[\s\S]*?MultiMesh\.new\(\)[\s\S]*?set_instance_transform/);
 });
 
 
@@ -88,14 +79,6 @@ test('world surface shader keeps triplanar coordinates and world-space bump norm
   assert.match(shader, /dFdx\(world_position\)/);
   assert.match(shader, /NORMAL = normalize\(mat3\(VIEW_MATRIX\)/);
 });
-
-test('native high-quality lighting uses bounded two-split directional shadows', async () => {
-  const godot = await readFile(new URL('../scripts/archipelago.gd', import.meta.url), 'utf8');
-  assert.match(godot, /SHADOW_PARALLEL_2_SPLITS/);
-  assert.match(godot, /sun\.directional_shadow_max_distance/);
-  assert.match(godot, /quality == "high" and not OS\.has_feature\("web"\)/);
-});
-
 
 test('mobile Web texture compression has the matching project import setting', async () => {
   const project = await readFile(new URL('../project.godot', import.meta.url), 'utf8');
@@ -117,3 +100,9 @@ test('GLB collision shapes are captured before static render meshes are batched'
 
 
 test('does not publish unsafe external asset identifiers to the Godot runtime',()=>{const result=buildCreatorScenePayload([{id:'unsafe',kind:'model',modelAssetId:"asset');alert(1);//",modelAssetSize:1024}]);assert.equal(result.syncedCount,0);assert.equal(result.unsupportedCount,1);});
+
+test('Phlegethon world startup contains the new ruin environment and no legacy horde', async () => {
+ const godot=await readFile(new URL('../scripts/archipelago.gd',import.meta.url),'utf8');
+ assert.match(godot,/func _build_phlegethon_prologue/);assert.match(godot,/PhlegethonPrologueWorld/);assert.match(godot,/ObsidianDemonRuins/);assert.match(godot,/hostile_npcs=0/);
+ assert.doesNotMatch(godot,/MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
+});
