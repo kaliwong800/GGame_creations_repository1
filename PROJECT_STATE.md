@@ -14,7 +14,7 @@ The active project is a mobile-first Souls-type dark fantasy action RPG. The pre
 
 - Godot 4.4.1.
 - Main scene: scenes/world.tscn.
-- Runtime generator: scripts/archipelago.gd (legacy filename retained temporarily; active content is now the Phlegethon prologue generator).
+- Runtime generator: scripts/phlegethon_world.gd.
 - Creator Studio: PlayCanvas 2.25.0 / Vite.
 - New game start: obsidian platform, lava basin, black volcanic spire, broken demon pillars and masonry, basalt teeth and ember fissures.
 - Player/camera spawn on the new platform.
