@@ -35,7 +35,7 @@ func _apply_phone_performance_profile() -> void:
 	if typeof(profile) != TYPE_DICTIONARY:
 		return
 	var ram_gb := float(profile.get("ramGB", 4.0))
-	var working_set_bytes := int(profile.get("memoryWorkingSetBytes", 768 * 1024 * 1024))
+	var working_set_bytes: int = int(profile.get("memoryWorkingSetBytes", 768 * 1024 * 1024))
 	# Keep streamed GLB decode, imported meshes and textures inside a fraction of
 	# the phone's active working set; the full offline asset library stays on disk.
 	_creator_asset_memory_budget_bytes = clampi(int(working_set_bytes * 0.35), 128 * 1024 * 1024, 768 * 1024 * 1024)
@@ -892,7 +892,7 @@ func _creator_start_asset_streaming(player: Node3D) -> void:
 		if typeof(raw) == TYPE_STRING and not raw.is_empty():
 			var profile = JSON.parse_string(raw)
 			if typeof(profile) == TYPE_DICTIONARY:
-				var working_set_bytes := int(profile.get("memoryWorkingSetBytes", 768 * 1024 * 1024))
+				var working_set_bytes: int = int(profile.get("memoryWorkingSetBytes", 768 * 1024 * 1024))
 				_creator_asset_memory_budget_bytes = clampi(int(working_set_bytes * 0.35), 128 * 1024 * 1024, 768 * 1024 * 1024)
 	var timer := Timer.new()
 	timer.name = "CreatorAssetStreamTimer"
