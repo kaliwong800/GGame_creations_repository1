@@ -326,7 +326,31 @@ try {
       const iframe = document.querySelector('#playableIslandFrame');
       const gameCanvas = iframe?.contentDocument?.querySelector('canvas');
       const gl = gameCanvas?.getContext('webgl2') || gameCanvas?.getContext('webgl');
+      const frameStyle = iframe ? getComputedStyle(iframe) : null;
+      const host = document.querySelector('#inspectGameHost');
+      const stage = document.querySelector('.inspect-stage');
+      const ancestorStyles = [];
+      for (let node = iframe; node && ancestorStyles.length < 7; node = node.parentElement) {
+        const style = getComputedStyle(node), rect = node.getBoundingClientRect();
+        ancestorStyles.push({tag:node.tagName,id:node.id,className:typeof node.className==='string'?node.className:'',
+          display:style.display,visibility:style.visibility,opacity:style.opacity,zIndex:style.zIndex,
+          position:style.position,transform:style.transform,filter:style.filter,contain:style.contain,
+          isolation:style.isolation,rect:[rect.x,rect.y,rect.width,rect.height]});
+      }
+      let framebufferCenterNow = 'unavailable';
+      if (gl && gameCanvas) {
+        const pixel = new Uint8Array(4);
+        gl.readPixels(Math.floor(gameCanvas.width/2),Math.floor(gameCanvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+        framebufferCenterNow = Array.from(pixel).join(',');
+      }
       return {
+        frameStyle: frameStyle ? {display:frameStyle.display,visibility:frameStyle.visibility,opacity:frameStyle.opacity,
+          zIndex:frameStyle.zIndex,position:frameStyle.position,transform:frameStyle.transform,filter:frameStyle.filter} : null,
+        hostStyle: host ? (()=>{const s=getComputedStyle(host),r=host.getBoundingClientRect();return {display:s.display,visibility:s.visibility,opacity:s.opacity,zIndex:s.zIndex,position:s.position,rect:[r.x,r.y,r.width,r.height]};})() : null,
+        stageStyle: stage ? (()=>{const s=getComputedStyle(stage),r=stage.getBoundingClientRect();return {display:s.display,visibility:s.visibility,opacity:s.opacity,zIndex:s.zIndex,position:s.position,rect:[r.x,r.y,r.width,r.height]};})() : null,
+        ancestorStyles,
+        framebufferCenterNow,
+        contextAttributes: gl?.getContextAttributes?.() || null,
         secureContext: iframe?.contentWindow?.isSecureContext ?? null,
         crossOriginIsolated: iframe?.contentWindow?.crossOriginIsolated ?? null,
         parentSecureContext: window.isSecureContext,
