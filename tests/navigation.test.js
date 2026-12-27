@@ -197,3 +197,9 @@ test('Black-screen diagnostics compare the current WebGL framebuffer with iframe
   assert.match(browserSmoke,/ancestorStyles/);
   assert.match(browserSmoke,/contextAttributes/);
 });
+
+test('Godot visual smoke test reads and saves the live WebGL framebuffer without relying on preserveDrawingBuffer',()=>{
+  assert.match(browserSmoke,/gl\.readPixels\(0, 0, width, height, gl\.RGBA, gl\.UNSIGNED_BYTE, rgba\)/);
+  assert.match(browserSmoke,/imageCanvas\.toDataURL\('image\/png'\)/);
+  assert.match(browserSmoke,/preserveDrawingBuffer=false/);
+});
