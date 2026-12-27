@@ -636,7 +636,7 @@ func _on_creator_scene_fetch_completed(args: Array) -> void:
 	_creator_scene_request_done = true
 	var window := JavaScriptBridge.get_interface("window")
 	if window != null:
-		window.__goreCreatorSceneFetchCallback = null
+		window.__apotheosisCreatorSceneFetchCallback = null
 	_creator_scene_fetch_callback = null
 
 
@@ -660,14 +660,14 @@ func apply_creator_scene() -> void:
 		_creator_scene_fetch_callback = null
 		_creator_show_scene_sync_error("The browser window interface is unavailable.")
 		return
-	window.__goreCreatorSceneFetchCallback = _creator_scene_fetch_callback
-	var fetch_script := "fetch(" + JSON.stringify(str(scene_url)) + ", {cache: 'no-store'}).then(async response => window.__goreCreatorSceneFetchCallback(response.status, await response.text())).catch(error => window.__goreCreatorSceneFetchCallback(0, String(error)));"
+	window.__apotheosisCreatorSceneFetchCallback = _creator_scene_fetch_callback
+	var fetch_script := "fetch(" + JSON.stringify(str(scene_url)) + ", {cache: 'no-store'}).then(async response => window.__apotheosisCreatorSceneFetchCallback(response.status, await response.text())).catch(error => window.__apotheosisCreatorSceneFetchCallback(0, String(error)));"
 	JavaScriptBridge.eval(fetch_script, true)
 	var deadline := Time.get_ticks_msec() + 15000
 	while not _creator_scene_request_done and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
 	if not _creator_scene_request_done:
-		window.__goreCreatorSceneFetchCallback = null
+		window.__apotheosisCreatorSceneFetchCallback = null
 		_creator_scene_fetch_callback = null
 		_creator_show_scene_sync_error("Creator scene fetch timed out after 15 seconds; continuing with the generated starter world.")
 		return
