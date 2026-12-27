@@ -146,3 +146,10 @@ test('player spawn remains in the same 1:1 coordinates as synchronized Creator g
  assert.doesNotMatch(worldSource,/PHLEGETHON_SPAWN \* WORLD_SCALE/);
  assert.match(worldSource,/synced_root\.scale = Vector3\.ONE \/ WORLD_SCALE/);
 });
+
+test('Phlegethon reactivates its gameplay camera after world construction and keeps the viewport drawing',()=>{
+  assert.match(worldSource,/render_target_update_mode = Viewport\\.UPDATE_ALWAYS/);
+  assert.match(worldSource,/_activate_runtime_camera\\(player\\)/);
+  assert.match(worldSource,/player\\.camera\\.make_current\\(\\)/);
+  assert.match(worldSource,/viewport\\.get_camera_3d\\(\\) == player\\.camera/);
+});
