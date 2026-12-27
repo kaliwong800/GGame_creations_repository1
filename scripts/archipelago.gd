@@ -317,7 +317,10 @@ func environment_setup() -> void:
 	lava_fill.light_energy = 2.2
 	lava_fill.omni_range = 95.0
 	lava_fill.shadow_enabled = false
-	world_root.add_child(lava_fill)func _creator_read_world_lighting() -> Dictionary:
+	world_root.add_child(lava_fill)
+
+
+func _creator_read_world_lighting() -> Dictionary:
 	var defaults := {"timeOfDay": 14.0, "weather": "mist", "quality": "balanced"}
 	if not OS.has_feature("web"):
 		return defaults
