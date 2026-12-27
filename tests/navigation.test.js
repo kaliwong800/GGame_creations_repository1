@@ -159,3 +159,17 @@ test('Phlegethon explicitly enables Godot rendering before first frame',()=>{
   assert.match(worldSource,/FIRST_FRAME_PRE_DRAW/);
   assert.match(worldSource,/FIRST_FRAME_POST_DRAW/);
 });
+
+test('Creator enforces the detected phone pixel-ratio cap after resize',()=>{
+  const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+  assert.match(viewport,/Math\.min\(globalThis\.devicePixelRatio\|\|1,this\.deviceProfile\?\.maxPixelRatio\|\|1\)/);
+  assert.doesNotMatch(viewport,/Math\.min\(globalThis\.devicePixelRatio\|\|1,1\.5\)/);
+});
+
+test('Deleted imported models release their PlayCanvas asset resources and registry entries',()=>{
+  const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+  assert.match(viewport,/this\.modelAssets=new Map\(\)/);
+  assert.match(viewport,/this\.releaseModelAsset\(id\)/);
+  assert.match(viewport,/asset\.unload\?\.\(\)/);
+  assert.match(viewport,/ownerApp\?\.assets\?\.remove\?\.\(asset\)/);
+});
