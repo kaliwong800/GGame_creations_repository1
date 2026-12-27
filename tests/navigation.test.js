@@ -173,3 +173,10 @@ test('Deleted imported models release their PlayCanvas asset resources and regis
   assert.match(viewport,/asset\.unload\?\.\(\)/);
   assert.match(viewport,/ownerApp\?\.assets\?\.remove\?\.\(asset\)/);
 });
+
+test('Godot streamed assets obey the phone working-set budget and do not retry oversized files every second',()=>{
+  assert.match(worldSource,/_creator_asset_memory_budget_bytes = clampi\(int\(working_set_bytes \* 0\.35\), 128 \* 1024 \* 1024, 768 \* 1024 \* 1024\)/);
+  assert.match(worldSource,/record\["state"\] = "oversized"/);
+  assert.match(worldSource,/record\["state"\] = "waiting_budget"/);
+  assert.match(worldSource,/request\.timeout = 90\.0/);
+});
