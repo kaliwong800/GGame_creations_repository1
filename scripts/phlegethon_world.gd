@@ -45,6 +45,7 @@ func _ready() -> void:
 	_set_runtime_stage("starting")
 	var root_viewport := get_viewport()
 	root_viewport.transparent_bg = false
+	root_viewport.render_target_update_mode = Viewport.UPDATE_ALWAYS
 	root_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_apply_phone_performance_profile()
 	# Clean Souls-type prologue: no legacy archipelago, city, farm, marsh, wreck or mobs.
@@ -86,6 +87,7 @@ func _ready() -> void:
 	environment_setup()
 	await get_tree().process_frame
 	_build_phlegethon_prologue()
+	_activate_runtime_camera(player)
 	_set_runtime_stage("phlegethon_prologue_ready")
 	var startup_ground := get_node_or_null("FirstPersonStartupGround")
 	if startup_ground != null:
@@ -186,10 +188,30 @@ func _finish_runtime_hydration(player: CharacterBody3D) -> void:
 	var selected_spawn = _creator_read_player_spawn()
 	if selected_spawn is Vector3:
 		player.position = selected_spawn + Vector3(0, 1.7, 0)
+	_activate_runtime_camera(player)
 	call_deferred("_settle_player_spawn", player)
 	call_deferred("_creator_start_asset_streaming", player)
 	await apply_creator_blueprints()
 	_set_runtime_stage("blueprints_ready")
+
+
+func _activate_runtime_camera(player: CharacterBody3D) -> void:
+	if not is_instance_valid(player) or player.camera == null or not player.camera.is_inside_tree():
+		push_error("[GodotRuntime] Cannot activate the Phlegethon gameplay camera.")
+		return
+	var viewport := player.camera.get_viewport()
+	if viewport == null:
+		push_error("[GodotRuntime] Gameplay camera has no active viewport.")
+		return
+	viewport.render_target_update_mode = Viewport.UPDATE_ALWAYS
+	player.camera.enabled = true
+	player.camera.cull_mask = 0xFFFFFFFF
+	player.camera.near = 0.05
+	player.camera.far = 1200.0
+	player.camera.current = true
+	player.camera.make_current()
+	player.camera.force_update_transform()
+	print("[GodotRuntime] CAMERA_ACTIVE current=", player.camera.current, " viewport_camera=", viewport.get_camera_3d() == player.camera, " viewport=", viewport.get_visible_rect().size)
 
 
 func _on_first_frame_post_draw() -> void:
