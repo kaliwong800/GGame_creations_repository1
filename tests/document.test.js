@@ -30,3 +30,5 @@ test('imported model asset size survives document normalization',()=>{const d=ne
 
 
 test('rejects unsafe external asset identifiers during project import',()=>{const d=new SceneDocument();d.replace([{id:'unsafe',kind:'model',modelAssetId:"asset');alert(1);//",modelAssetSize:1024}]);assert.equal(d.entities[0].modelAssetId,null);assert.equal(d.entities[0].modelAssetSize,1024);});
+
+test('serializes projects with the Apotheosis format identifier',()=>{const d=new SceneDocument();assert.equal(d.serialize().format,'ApotheosisProject');});
