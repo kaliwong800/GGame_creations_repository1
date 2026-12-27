@@ -113,5 +113,5 @@ export class SceneDocument {
   for(const item of clean){if(!ids.has(item.parentId)||item.parentId===item.id)item.parentId=null;let cursor=item.parentId,seen=new Set([item.id]);while(cursor){if(seen.has(cursor)){item.parentId=null;break;}seen.add(cursor);cursor=clean.find(x=>x.id===cursor)?.parentId||null;}}
   this.entities=clean;this.selectedId=null;this.history=[];this.historyIndex=-1;this.record();this.emit();
  }
- serialize(){return{format:'GoreIslandProject',version:1,savedAt:new Date().toISOString(),entities:clone(this.entities)};}
+ serialize(){return{format:'ApotheosisProject',version:1,savedAt:new Date().toISOString(),entities:clone(this.entities)};}
 }
