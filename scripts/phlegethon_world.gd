@@ -209,7 +209,7 @@ func _activate_runtime_camera(player: CharacterBody3D) -> void:
 	player.camera.current = true
 	player.camera.make_current()
 	player.camera.force_update_transform()
-	print("[GodotRuntime] CAMERA_ACTIVE current=", player.camera.current, " viewport_camera=", viewport.get_camera_3d() == player.camera, " viewport=", active_viewport.get_visible_rect().size)
+	print("[GodotRuntime] CAMERA_ACTIVE current=", player.camera.current, " viewport_camera=", active_viewport.get_camera_3d() == player.camera, " viewport=", active_viewport.get_visible_rect().size)
 
 
 func _on_first_frame_post_draw() -> void:
