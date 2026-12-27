@@ -153,3 +153,9 @@ test('Phlegethon reactivates its gameplay camera after world construction and ke
   assert.match(worldSource,/player\.camera\.make_current\(\)/);
   assert.match(worldSource,/active_viewport\.get_camera_3d\(\) == player\.camera/);
 });
+
+test('Phlegethon explicitly enables Godot rendering before first frame',()=>{
+  assert.match(worldSource,/RenderingServer\.render_loop_enabled = true/);
+  assert.match(worldSource,/FIRST_FRAME_PRE_DRAW/);
+  assert.match(worldSource,/FIRST_FRAME_POST_DRAW/);
+});
