@@ -1,9 +1,9 @@
 extends SceneTree
 
 func _initialize() -> void:
-	var generator_script = load("res://scripts/archipelago.gd")
+	var generator_script = load("res://scripts/phlegethon_world.gd")
 	if generator_script == null:
-		push_error("MESH WINDING AUDIT FAIL: archipelago script could not load")
+		push_error("MESH WINDING AUDIT FAIL: Phlegethon world script could not load")
 		quit(1)
 		return
 	var generator = generator_script.new()
