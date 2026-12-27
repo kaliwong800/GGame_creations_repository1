@@ -180,3 +180,8 @@ test('Godot streamed assets obey the phone working-set budget and do not retry o
   assert.match(worldSource,/record\["state"\] = "waiting_budget"/);
   assert.match(worldSource,/request\.timeout = 90\.0/);
 });
+
+test('World Map canvas respects the phone GPU pixel-ratio cap and skips hidden minimap work',()=>{
+  assert.match(map,/dpr\(\)\{return Math\.min\(devicePixelRatio\|\|1,this\.viewport\.deviceProfile\?\.maxPixelRatio\|\|1\);\}/);
+  assert.match(map,/if\(!mini\|\|document\.hidden\|\|mini\.getClientRects\(\)\.length===0\)return/);
+});
