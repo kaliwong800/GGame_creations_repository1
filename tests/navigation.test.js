@@ -118,13 +118,8 @@ test('Godot Web readiness is published only after an actual completed render fra
 });
 
 
-test('temporary Godot render probe is removed after the first completed frame', () => {
-  assert.match(worldSource, /var _render_probe: MeshInstance3D/);
-  assert.match(worldSource, /_render_probe = MeshInstance3D\.new\(\)/);
-  assert.doesNotMatch(worldSource, /var _render_probe := MeshInstance3D\.new\(\)/);
-  const callback = worldSource.slice(worldSource.indexOf('func _on_first_frame_post_draw'), worldSource.indexOf('func _set_runtime_stage'));
-  assert.match(callback, /_render_probe\.queue_free\(\)/);
-  assert.match(callback, /_render_probe = null/);
+test('temporary Godot camera render probe is fully removed', () => {
+  assert.doesNotMatch(worldSource, /_render_probe|phlegethon_render_probe|_remove_render_probe_after_diagnostic/);
 });
 
 test('Kingdom is floor one and Hell is a separately selected floor two with no simultaneous load',()=>{
