@@ -20,7 +20,11 @@ export function buildKingdomOpeningScene(){
   }
  }
  // Deep perimeter plinth and block-built walls; each masonry course is articulated.
- for(let x=-18;x<=18;x+=6){box('North wall ashlar block',x,4,-25,5.9,8,1.2,C.stone);box('South wall ashlar block',x,4,25,5.9,8,1.2,C.stone);}
+ for(let x=-18;x<=18;x+=6){
+  box('North wall ashlar block',x,4,-25,5.9,8,1.2,C.stone);
+  // Leave the full central bay open for the actual arched entrance and doors.
+  if(Math.abs(x)>=6)box('South wall ashlar block',x,4,25,5.9,8,1.2,C.stone);
+ }
  for(let z=-22;z<=22;z+=6){box('West wall ashlar block',-18,4,z,1.2,8,5.9,C.stone);box('East wall ashlar block',18,4,z,1.2,8,5.9,C.stone);}
  // Lower plinth, string courses, upper clerestory and deep ceiling ribs.
  for(let y of [0.7,8.2,11.8]){box('North carved string course',0,y,-24.15,37,.34,.7,C.light);box('South carved string course',0,y,24.15,37,.34,.7,C.light);box('West carved string course',-17.15,y,0,.7,.34,49,C.light);box('East carved string course',17.15,y,0,.7,.34,49,C.light);}
@@ -42,7 +46,11 @@ export function buildKingdomOpeningScene(){
  for(let x of [-3.35,3.35])box('Carpet gold woven border',x,.18,2,.12,.06,38,C.gold,[0,0,0],'gold');
  for(let z=-15;z<=19;z+=3){box('Carpet repeating gold lozenge',0,.2,z,.62,.035,.62,C.gold,[0,45,0],'gold');}
  // Raised throne dais with layered steps, red stair runner, gold nosings.
- for(let i=0;i<5;i++){const w=20-i*2.2,z=-17-i*1.15,y=.35+i*.42;box('Throne dais stone step '+i,0,y,z,w,.75,11,C.light);box('Step polished gold nosing '+i,0,y+.39,z+5.35,w,.08,.18,C.gold,[0,0,0],'gold');}
+ for(let i=0;i<5;i++){
+  const w=20-i*2.2,z=-8-i*2,y=.4+i*.52;
+  box('Throne dais stone step '+i,0,y,z,w,.75,2.2,C.light);
+  box('Step polished gold nosing '+i,0,y+.39,z+1.02,w,.08,.16,C.gold,[0,0,0],'gold');
+ }
  box('Upper throne platform',0,2.65,-20,16,.8,9,C.dark);
  box('Throne platform crimson carpet',0,3.1,-20,13,.08,7,C.red,[0,0,0],'fabric');
  // Throne carcass, tall back, red velvet upholstery, carved arms and gilded structure.

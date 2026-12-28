@@ -200,8 +200,10 @@ func _build_kingdom_fallback() -> void:
 			add_box.call(room, "Cut limestone floor tile", Vector3(float(x), -0.08, float(z)), Vector3(3.9, 0.18, 3.9), floor_stone)
 	# Individual ashlar wall blocks, heavy plinths and upper carved courses.
 	for x in range(-18, 19, 6):
-		for z_side in [-25.0, 25.0]:
-			add_box.call(room, "Ashlar wall block", Vector3(float(x), 4.0, z_side), Vector3(5.8, 8.0, 1.25), stone, true)
+		add_box.call(room, "North ashlar wall block", Vector3(float(x), 4.0, -25.0), Vector3(5.8, 8.0, 1.25), stone, true)
+		# Keep the central south bay clear so the entrance is a real opening.
+		if abs(x) >= 6:
+			add_box.call(room, "South ashlar wall block", Vector3(float(x), 4.0, 25.0), Vector3(5.8, 8.0, 1.25), stone, true)
 	for z in range(-24, 25, 6):
 		for x_side in [-18.0, 18.0]:
 			add_box.call(room, "Ashlar side wall block", Vector3(x_side, 4.0, float(z)), Vector3(1.25, 8.0, 5.8), stone, true)
@@ -228,10 +230,11 @@ func _build_kingdom_fallback() -> void:
 	for x in [-3.35, 3.35]:
 		add_box.call(room, "Carpet gold border", Vector3(x, 0.19, 2.0), Vector3(0.12, 0.06, 38.0), gold)
 	for i in range(5):
-		var step_z := -17.0 - float(i) * 1.15
-		var step_y := 0.35 + float(i) * 0.42
-		add_box.call(room, "Throne dais step", Vector3(0.0, step_y, step_z), Vector3(20.0 - float(i) * 2.2, 0.75, 11.0), pale_stone, true)
-		add_box.call(room, "Dais gold nosing", Vector3(0.0, step_y + 0.39, step_z + 5.35), Vector3(20.0 - float(i) * 2.2, 0.08, 0.18), gold)
+		var step_z := -8.0 - float(i) * 2.0
+		var step_y := 0.4 + float(i) * 0.52
+		var step_width := 20.0 - float(i) * 2.2
+		add_box.call(room, "Throne dais step", Vector3(0.0, step_y, step_z), Vector3(step_width, 0.75, 2.2), pale_stone, true)
+		add_box.call(room, "Dais gold nosing", Vector3(0.0, step_y + 0.39, step_z + 1.02), Vector3(step_width, 0.08, 0.16), gold)
 	add_box.call(room, "Throne platform", Vector3(0.0, 2.65, -20.0), Vector3(16.0, 0.8, 9.0), stone, true)
 	add_box.call(room, "Throne platform carpet", Vector3(0.0, 3.1, -20.0), Vector3(13.0, 0.08, 7.0), crimson)
 	# Carved, gilded throne with velvet seat and tall upholstered back.
