@@ -57,8 +57,11 @@ func _ready() -> void:
 	root_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_apply_phone_performance_profile()
 	if OS.has_feature("web"):
-		var requested_floor = JavaScriptBridge.eval("new URLSearchParams(location.search).get('floor') || 'kingdom'", true)
-		active_floor_id = "hell" if str(requested_floor) == "hell" else "kingdom"
+		# Only an explicit Hell route selects Floor Two. Missing or invalid values
+		# always boot Floor One (Kingdom).
+		var requested_floor = JavaScriptBridge.eval("(new URLSearchParams(window.location.search).get('floor') === 'hell') ? 'hell' : 'kingdom'", true)
+		active_floor_id = "hell" if requested_floor == "hell" else "kingdom"
+		JavaScriptBridge.eval("document.documentElement.dataset.godotActiveFloor = " + JSON.stringify(active_floor_id) + "; document.documentElement.dataset.godotOtherFloorLoaded = 'false';", true)
 	print("[WorldStreaming] active_floor=", active_floor_id, " other_floor_loaded=false")
 	# Clean Souls-type prologue: no legacy archipelago, city, farm, marsh, wreck or mobs.
 	world_root = Node3D.new()
@@ -107,6 +110,9 @@ func _ready() -> void:
 		_build_phlegethon_prologue()
 	else:
 		_build_kingdom_fallback()
+	if OS.has_feature("web"):
+		var floor_geometry := "PhlegethonStarterGeometry" if active_floor_id == "hell" else "KingdomStarterGeometry"
+		JavaScriptBridge.eval("document.documentElement.dataset.godotFloorGeometry = " + JSON.stringify(floor_geometry) + ";", true)
 	_activate_runtime_camera(player)
 	_set_runtime_stage("phlegethon_prologue_ready")
 	var startup_ground := get_node_or_null("FirstPersonStartupGround")

@@ -302,6 +302,39 @@ try {
     throw new Error('Godot world startup timed out; last runtime stage: ' + JSON.stringify(runtimeState) + ' · ' + error.message);
   }
 
+  const kingdomRoute = await page.evaluate(() => {
+    const frame = document.querySelector('#playableIslandFrame');
+    const doc = frame?.contentDocument;
+    return { requested: new URL(frame.src).searchParams.get('floor'),
+      active: doc?.documentElement?.dataset?.godotActiveFloor || null,
+      geometry: doc?.documentElement?.dataset?.godotFloorGeometry || null,
+      otherFloorLoaded: doc?.documentElement?.dataset?.godotOtherFloorLoaded || null };
+  });
+  if (kingdomRoute.requested !== 'kingdom' || kingdomRoute.active !== 'kingdom' ||
+      kingdomRoute.geometry !== 'KingdomStarterGeometry' || kingdomRoute.otherFloorLoaded !== 'false') {
+    throw new Error('Playable Kingdom route did not boot the isolated Kingdom room: ' + JSON.stringify(kingdomRoute));
+  }
+  console.log('PLAYABLE KINGDOM FLOOR ROUTE PASS', JSON.stringify(kingdomRoute));
+
+  const hellProbe = await browser.newPage({ viewport: { width: 960, height: 640 } });
+  try {
+    await hellProbe.goto('http://localhost:4173/game/?floor=hell', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await hellProbe.waitForFunction(() => document.documentElement.dataset.godotWorldReady === 'true', null, { timeout: 120000, polling: 250 });
+    const hellRoute = await hellProbe.evaluate(() => ({
+      requested: new URL(location.href).searchParams.get('floor'),
+      active: document.documentElement.dataset.godotActiveFloor || null,
+      geometry: document.documentElement.dataset.godotFloorGeometry || null,
+      otherFloorLoaded: document.documentElement.dataset.godotOtherFloorLoaded || null
+    }));
+    if (hellRoute.requested !== 'hell' || hellRoute.active !== 'hell' ||
+        hellRoute.geometry !== 'PhlegethonStarterGeometry' || hellRoute.otherFloorLoaded !== 'false') {
+      throw new Error('Playable Hell route did not boot as its own isolated room: ' + JSON.stringify(hellRoute));
+    }
+    console.log('PLAYABLE HELL FLOOR ROUTE PASS', JSON.stringify(hellRoute));
+  } finally {
+    await hellProbe.close();
+  }
+
   // WebGL defaults to preserveDrawingBuffer=false. Page screenshots can therefore
   // capture a cleared compositor surface even while the live GPU framebuffer is valid.
   // Read the actual framebuffer and build a diagnostic PNG from those pixels instead.

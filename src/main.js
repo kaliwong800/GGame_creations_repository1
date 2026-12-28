@@ -77,6 +77,8 @@ async function startGodotRuntime(frame){
   let attempt=0,settled=false;
   const runtimeLabel=$('.inspect-runtime-label');
   const runtimePath=publishedBuildCommit?'./game/builds/'+publishedBuildCommit+'/index.html':frame.dataset.src;
+  // Only an explicit Hell request selects Floor Two; all other launches use Kingdom.
+  const requestedFloor=new URLSearchParams(location.search).get('floor')==='hell'?'hell':'kingdom';
   const cleanup=()=>{clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);};
   const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
   const fail=reason=>{
@@ -93,6 +95,7 @@ async function startGodotRuntime(frame){
     if(runtimeLabel)runtimeLabel.textContent='RETRYING GODOT WEB RUNTIME · '+attempt+'/2';
     const url=new URL(runtimePath,document.baseURI);
     url.searchParams.set('build',publishedBuildCommit||'latest');
+    url.searchParams.set('floor',requestedFloor);
     url.searchParams.set('attempt',String(attempt));
     runtimeWatchdog=setTimeout(()=>retry('startup timeout'),45000);
     frame.src=url.href;
@@ -129,6 +132,7 @@ async function startGodotRuntime(frame){
   if(runtimeLabel)runtimeLabel.textContent='GODOT WEB RUNTIME · STARTING';
   const url=new URL(runtimePath,document.baseURI);
   url.searchParams.set('build',publishedBuildCommit||'latest');
+  url.searchParams.set('floor',requestedFloor);
   runtimeWatchdog=setTimeout(()=>retry('startup timeout after 30 seconds'),30000);
   frame.src=url.href;
  });
