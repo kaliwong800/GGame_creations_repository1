@@ -16,8 +16,10 @@ The active project is a mobile-first Souls-type dark fantasy action RPG. The pre
 - Main scene: scenes/world.tscn.
 - Runtime generator: scripts/phlegethon_world.gd.
 - Creator Studio: PlayCanvas 2.25.0 / Vite.
-- New game start: obsidian platform, lava basin, black volcanic spire, broken demon pillars and masonry, basalt teeth and ember fissures.
-- Player/camera spawn on the new platform.
+- Current start: Floor One — Kingdom castle room.
+- Floor Two — Hell is story-locked until the Witch's curse cutscene explicitly unlocks it.
+- Kingdom and Hell are separate rooms; only one floor may load at a time.
+- The player must remain in Kingdom through initial load and Creator hydration.
 - Enemy spawning is disabled; no zombies or other mobs are generated.
 
 ## Data isolation
@@ -36,10 +38,13 @@ The active project is a mobile-first Souls-type dark fantasy action RPG. The pre
 - Farm town, city districts, crash marsh, plane wreck and land bridges.
 - Automatic zombie horde generation and scripts/zombie.gd.
 - Standalone Islandfall preview application.
-- Royal castle opening scene generator.
+- Any automatic transition to Hell before the Witch's curse cutscene.
 - Old zombie-survival design is historical only.
 
 ## Current work still required
+
+- Audit the Kingdom room's castle geometry, materials and textures in the deployed browser build; successful export is not visual proof.
+- Build the Witch's curse cutscene and an explicit one-time unlock for Floor Two — Hell.
 
 - Run Godot headless import/startup and web export after the world transition.
 - Run JavaScript syntax checks, unit tests and Vite build.
