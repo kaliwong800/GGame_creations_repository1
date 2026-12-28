@@ -424,11 +424,11 @@ try {
       if(png?.startsWith('data:image/png;base64,')){
         fs.writeFileSync(path.join(debugDir,'embedded-latest.png'),Buffer.from(png.slice('data:image/png;base64,'.length),'base64'));
       }
-      if(pixels.distinctScenePixels>=8&&pixels.lumaRange>=12&&pixels.coloredSamples>=3&&pixels.upperSceneCoverage>=0.06)break;
+      if(pixels.distinctScenePixels>=8&&pixels.lumaRange>=12&&pixels.coloredSamples>=3&&pixels.upperSceneCoverage>=0.22)break;
     }
     await delay(500);
   }
-  if (!pixels || pixels.distinctScenePixels < 8 || pixels.lumaRange < 12 || pixels.coloredSamples < 3 || pixels.upperSceneCoverage < 0.06) {
+  if (!pixels || pixels.distinctScenePixels < 8 || pixels.lumaRange < 12 || pixels.coloredSamples < 3 || pixels.upperSceneCoverage < 0.22) {
     const diagnostic = await page.evaluate(() => {
       const iframe = document.querySelector('#playableIslandFrame');
       const gameCanvas = iframe?.contentDocument?.querySelector('canvas');
