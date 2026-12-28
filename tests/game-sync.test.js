@@ -107,7 +107,11 @@ test('Kingdom world startup preserves the separate Hell generator and no legacy 
  const godot=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
  assert.match(godot,/func _build_phlegethon_prologue/);assert.match(godot,/KingdomWorldRoot/);assert.match(godot,/ObsidianDemonRuins/);assert.match(godot,/hostile_npcs=0/);
  assert.doesNotMatch(godot,/MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
- assert.match(godot,/active_floor_id == "hell"[\\s\\S]{0,120}starter_geometry\.free\(\)/);
+ assert.match(godot,/const ACTIVE_FLOOR_ID := "kingdom"/);
+ assert.match(godot,/active_floor_id = ACTIVE_FLOOR_ID/);
+ assert.match(godot,/func _process\\(_delta: float\\)[\\s\\S]{0,500}Rejected runtime floor mutation/);
+ assert.match(godot,/_kingdom_environment_setup\\(\\)[\\s\\S]{0,120}_build_kingdom_fallback\\(\\)/);
+ assert.doesNotMatch(godot,/if active_floor_id == "hell"[\\s\\S]{0,120}_build_phlegethon_prologue/);
  assert.match(godot,/kingdom_castle_preserved=/);
  assert.doesNotMatch(godot,/GodotBrowserRenderProbe/);
 });
@@ -132,4 +136,13 @@ test('Creator-to-Godot payload retains floor ownership for independent room load
     {id:'lava-floor',kind:'plane',floorId:'hell'}
   ]);
   assert.deepEqual(result.payload.entities.map(item=>item.floorId),['kingdom','hell']);
+});
+
+
+test('Godot export assets cannot fall back to stale cached Hell builds', async () => {
+ const worker=await readFile(new URL('../public/sw.js',import.meta.url),'utf8');
+ const launcher=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
+ assert.match(worker,/apotheosis-studio-v2/);
+ assert.match(worker,/url\\.pathname\\.includes\\('\\/game\\/'\\)[\\s\\S]{0,160}fetch\\(request,\\{cache:'no-store'\\}\\)/);
+ assert.match(launcher,/register\\('\\.\\/sw\\.js',\\{updateViaCache:'none'\\}\\)/);
 });
