@@ -372,6 +372,9 @@ try {
       gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
       const colors = new Set();
       let minLuma = 255, maxLuma = 0, coloredSamples = 0;
+      let upperSceneSamples = 0, upperSceneHits = 0;
+      const backgroundOffset = (Math.floor(height * 0.12) * width + Math.floor(width * 0.5)) * 4;
+      const background = [rgba[backgroundOffset], rgba[backgroundOffset + 1], rgba[backgroundOffset + 2]];
       for (let y = 0.1; y <= 0.9; y += 0.1) {
         for (let x = 0.1; x <= 0.9; x += 0.1) {
           const offset = (Math.floor((1-y) * (height-1)) * width + Math.floor(x * (width-1))) * 4;
@@ -384,6 +387,17 @@ try {
           }
         }
       }
+      // A clear sky plus a textured floor is not a valid castle render. Require
+      // substantial non-background geometry in the upper half of the camera view.
+      for (let y = 0.12; y <= 0.52; y += 0.04) {
+        for (let x = 0.08; x <= 0.92; x += 0.04) {
+          const offset = (Math.floor((1-y) * (height-1)) * width + Math.floor(x * (width-1))) * 4;
+          const delta = Math.abs(rgba[offset]-background[0]) + Math.abs(rgba[offset+1]-background[1]) + Math.abs(rgba[offset+2]-background[2]);
+          upperSceneSamples++;
+          if (rgba[offset+3] > 0 && delta > 42) upperSceneHits++;
+        }
+      }
+      const upperSceneCoverage = upperSceneSamples ? upperSceneHits / upperSceneSamples : 0;
       const imageCanvas=document.createElement('canvas');
       imageCanvas.width=width;imageCanvas.height=height;
       const context=imageCanvas.getContext('2d');
@@ -409,11 +423,11 @@ try {
       if(png?.startsWith('data:image/png;base64,')){
         fs.writeFileSync(path.join(debugDir,'embedded-latest.png'),Buffer.from(png.slice('data:image/png;base64,'.length),'base64'));
       }
-      if(pixels.distinctScenePixels>=8&&pixels.lumaRange>=12&&pixels.coloredSamples>=3)break;
+      if(pixels.distinctScenePixels>=8&&pixels.lumaRange>=12&&pixels.coloredSamples>=3&&pixels.upperSceneCoverage>=0.06)break;
     }
     await delay(500);
   }
-  if (!pixels || pixels.distinctScenePixels < 8 || pixels.lumaRange < 12 || pixels.coloredSamples < 3) {
+  if (!pixels || pixels.distinctScenePixels < 8 || pixels.lumaRange < 12 || pixels.coloredSamples < 3 || pixels.upperSceneCoverage < 0.06) {
     const diagnostic = await page.evaluate(() => {
       const iframe = document.querySelector('#playableIslandFrame');
       const gameCanvas = iframe?.contentDocument?.querySelector('canvas');
