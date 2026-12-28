@@ -587,7 +587,14 @@ func _creator_read_player_spawn() -> Variant:
 		return null
 	if str(parsed.get("floorId", "")) != active_floor_id:
 		return null
-	return Vector3(float(parsed.get("x", 0.0)), float(parsed.get("y", 0.0)), float(parsed.get("z", 0.0)))
+	var waypoint := Vector3(float(parsed.get("x", 0.0)), float(parsed.get("y", 0.0)), float(parsed.get("z", 0.0)))
+	# Old Creator waypoints can be valid physics hits on an editor test floor while
+	# still being outside the actual Kingdom room. Never let those saves move the
+	# player outside the authored opening or point the camera into empty terrain.
+	if absf(waypoint.x) > 10.0 or waypoint.z < -6.0 or waypoint.z > 18.0:
+		push_warning("[FirstPersonDiagnostic] Ignored out-of-room saved waypoint: %s" % waypoint)
+		return null
+	return waypoint
 
 func _world_material(color: Color, roughness: float, detail_scale: float, metallic: float) -> Material:
 	if OS.has_feature("web"):
