@@ -465,33 +465,27 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 	await get_tree().physics_frame
 	if not is_instance_valid(player):
 		return
-	var spawn_was_valid := false
-	var query_start := player.global_position + Vector3.UP * 180.0
-	var query_end := player.global_position + Vector3.DOWN * 500.0
-	var query := PhysicsRayQueryParameters3D.create(query_start, query_end)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := _raycast_kingdom_walkable_floor(player)
+	var used_saved_spawn := false
 	if hit.is_empty():
-		# A stale Creator waypoint must never strand the player over water or outside
-		# the generated starter island. Return to the authored Kingdom starting room and test again.
+		# A saved waypoint may be stale, on a roof, or over an editor-only test
+		# surface. Retry at the canonical Kingdom entry point before creating ground.
 		player.global_position = KINGDOM_SPAWN + Vector3.UP * 2.0
-		query_start = player.global_position + Vector3.UP * 180.0
-		query_end = player.global_position + Vector3.DOWN * 500.0
-		query = PhysicsRayQueryParameters3D.create(query_start, query_end)
-		query.exclude = [player.get_rid()]
-		hit = get_world_3d().direct_space_state.intersect_ray(query)
-	else:
-		spawn_was_valid = true
+		hit = _raycast_kingdom_walkable_floor(player)
 	if not hit.is_empty():
-		player.global_position = hit.position + Vector3.UP * 1.9
+		# The player capsule is bottom-anchored: its CollisionShape starts at the
+		# CharacterBody origin. Adding capsule height here would float the player
+		# 1.9 m above the floor and can place them on top of overhead geometry.
+		player.global_position = hit.position + Vector3.UP * 0.08
+		used_saved_spawn = player.global_position.distance_to(KINGDOM_SPAWN) > 2.0
 	else:
-		# Keep the starter area playable even if its terrain collider is missing.
+		# Last-resort ground is placed exactly beneath the canonical spawn.
 		var fallback := StaticBody3D.new()
 		fallback.name = "FirstPersonStarterEmergencyGround"
-		fallback.position = Vector3(player.global_position.x, 0.0, player.global_position.z)
+		fallback.position = Vector3(KINGDOM_SPAWN.x, -0.1, KINGDOM_SPAWN.z)
 		var floor_mesh := MeshInstance3D.new()
 		var floor_box := BoxMesh.new()
-		floor_box.size = Vector3(80.0, 0.5, 80.0)
+		floor_box.size = Vector3(80.0, 0.2, 80.0)
 		floor_mesh.mesh = floor_box
 		var floor_material := StandardMaterial3D.new()
 		floor_material.albedo_color = Color(0.045, 0.043, 0.052)
@@ -504,12 +498,41 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 		floor_collider.shape = floor_shape
 		fallback.add_child(floor_collider)
 		add_child(fallback)
-		player.global_position.y = 2.0
+		player.global_position = KINGDOM_SPAWN + Vector3.UP * 0.08
 	if player.camera:
 		player.camera.current = true
 		player.camera.make_current()
 	player.reset_physics_interpolation()
-	print("[FirstPersonDiagnostic] ", JSON.stringify({"camera_current": player.camera != null and player.camera.current, "spawn": [player.global_position.x, player.global_position.y, player.global_position.z], "ground_hit": not hit.is_empty(), "creator_waypoint_valid": spawn_was_valid, "starter_fallback": not spawn_was_valid, "world_scale": WORLD_SCALE}))
+	print("[FirstPersonDiagnostic] ", JSON.stringify({"camera_current": player.camera != null and player.camera.current, "spawn": [player.global_position.x, player.global_position.y, player.global_position.z], "ground_hit": not hit.is_empty(), "saved_waypoint_used": used_saved_spawn, "floor_only_raycast": true, "capsule_bottom_offset": 0.08, "world_scale": WORLD_SCALE}))
+
+
+func _raycast_kingdom_walkable_floor(player: CharacterBody3D) -> Dictionary:
+	# Creator architecture may contain colliders for walls, balconies and roofs.
+	# Ignore elevated/vertical hits until the ray reaches a true walkable floor.
+	var excluded: Array[RID] = [player.get_rid()]
+	for attempt in range(96):
+		var query := PhysicsRayQueryParameters3D.create(
+			player.global_position + Vector3.UP * 180.0,
+			player.global_position + Vector3.DOWN * 500.0
+		)
+		query.exclude = excluded
+		query.collision_mask = 1
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			return {}
+		var hit_position: Vector3 = hit.position
+		var hit_normal: Vector3 = hit.normal
+		if hit_position.y >= -1.5 and hit_position.y <= 1.25 and hit_normal.y >= 0.65:
+			return hit
+		var collider = hit.get("collider")
+		if collider is CollisionObject3D:
+			excluded.append(collider.get_rid())
+		else:
+			return {}
+		if attempt == 95:
+			push_warning("[FirstPersonDiagnostic] Floor raycast exhausted elevated/invalid colliders.")
+	return {}
+
 
 func environment_setup() -> void:
 	var env := WorldEnvironment.new()
@@ -591,7 +614,7 @@ func _creator_read_player_spawn() -> Variant:
 	# Old Creator waypoints can be valid physics hits on an editor test floor while
 	# still being outside the actual Kingdom room. Never let those saves move the
 	# player outside the authored opening or point the camera into empty terrain.
-	if absf(waypoint.x) > 10.0 or waypoint.z < -6.0 or waypoint.z > 18.0:
+	if absf(waypoint.x) > 10.0 or waypoint.z < -6.0 or waypoint.z > 18.0 or waypoint.y < -1.5 or waypoint.y > 1.25:
 		push_warning("[FirstPersonDiagnostic] Ignored out-of-room saved waypoint: %s" % waypoint)
 		return null
 	return waypoint
