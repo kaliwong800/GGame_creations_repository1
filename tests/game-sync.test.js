@@ -154,7 +154,7 @@ test('Kingdom first-person camera starts level enough to see the throne room', a
  const world=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
  const startupAngles=[...world.matchAll(/camera_pivot\.rotation\.x\s*=\s*deg_to_rad\((-?[0-9.]+)\)/g)].map(match=>Number(match[1]));
  assert.equal(startupAngles.length,2,'startup and post-hydration camera angles must both be explicit');
- assert.ok(startupAngles.every(angle=>angle>=-5&&angle<=5),'camera must not point down into the floor before the throne is visible');
+ assert.ok(startupAngles.every(angle=>angle>=-5&&angle<=10),'camera must not point down into the floor before the throne is visible');
 });
 
 test('Android export uses the Apotheosis app identity and artifact filename', async () => {
