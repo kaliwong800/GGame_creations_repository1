@@ -80,19 +80,8 @@ func _ready() -> void:
 		player.camera.cull_mask = 0xFFFFFFFF
 		player.camera.force_update_transform()
 		player.camera_pivot.rotation.x = deg_to_rad(-14.0)
-		_render_probe = MeshInstance3D.new()
-		_render_probe.name = "GodotBrowserRenderProbe"
-		var probe_mesh := BoxMesh.new()
-		probe_mesh.size = Vector3(3.0, 3.0, 0.25)
-		_render_probe.mesh = probe_mesh
-		var probe_material := StandardMaterial3D.new()
-		probe_material.albedo_color = Color(1.0, 0.0, 0.8, 1.0)
-		probe_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		probe_material.no_depth_test = true
-		probe_material.disable_receive_shadows = true
-		_render_probe.material_override = probe_material
-		_render_probe.position = Vector3(0.0, 0.0, -6.0)
-		player.camera.add_child(_render_probe)
+		# No debug geometry is attached to the gameplay camera. The world itself
+		# must provide the visible frame; a camera-facing probe hid the castle view.
 		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera)
 	_create_startup_ground(player.global_position)
 	if not RenderingServer.frame_pre_draw.is_connected(_on_first_frame_pre_draw):
@@ -1065,9 +1054,13 @@ func apply_creator_scene() -> void:
 	var starter_geometry := world_root.get_node_or_null("PhlegethonStarterGeometry")
 	if starter_geometry == null:
 		starter_geometry = world_root.get_node_or_null("KingdomStarterGeometry")
-	if starter_geometry != null:
+	# Kingdom is a designed, authored starter environment, not an empty editor canvas.
+	# Keep its castle intact when Creator data is present; Creator objects are additive
+	# until a complete replacement scene format is introduced and validated. Hell may
+	# still replace its temporary fallback when its later story floor is unlocked.
+	if starter_geometry != null and active_floor_id == "hell":
 		starter_geometry.free()
-	print("[GodotRuntime] CREATOR_SCENE_HYDRATED entities=", valid.size())
+	print("[GodotRuntime] CREATOR_SCENE_HYDRATED entities=", valid.size(), " kingdom_castle_preserved=", active_floor_id == "kingdom")
 	var parenting_batch := 0
 	for item in valid:
 		var node: Node3D = created[str(item.get("id", ""))]
