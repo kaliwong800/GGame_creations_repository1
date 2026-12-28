@@ -51,7 +51,7 @@ test('First-Person syncs the Creator scene before starting Godot',()=>{
 
 test('Godot browser readiness distinguishes first frame from completed world',()=>{
   assert.match(worldSource,/SHADING_MODE_UNSHADED/);
-  assert.match(worldSource,/camera_pivot\\.rotation\\.x = deg_to_rad\\(6\\.0\\)/);
+  assert.match(worldSource,/camera_pivot\.rotation\.x = deg_to_rad\(6\.0\)/);
   assert.match(worldSource,/dataset\.godotWorldReady = 'true'/);
   assert.match(browserSmoke,/dataset\?\.godotWorldReady === 'true'/);
 });
