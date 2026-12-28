@@ -8,7 +8,8 @@ const FOLIAGE_SHADER = preload("res://shaders/foliage_detail.gdshader")
 const WATER_SHADER = preload("res://shaders/water_surface.gdshader")
 const WORLD_SCALE := 3.0
 const KINGDOM_SPAWN := Vector3(0.0, 0.0, 20.0)
-var active_floor_id := "kingdom"
+const ACTIVE_FLOOR_ID := "kingdom"
+var active_floor_id := ACTIVE_FLOOR_ID
 var world_root: Node3D
 var _creator_asset_stream_records: Array[Dictionary] = []
 var _creator_asset_stream_queue: Array[Dictionary] = []
@@ -46,6 +47,22 @@ func _apply_phone_performance_profile() -> void:
 	print("[DeviceProfile] RAM=", ram_gb, " GB · 3D render scale=", get_viewport().scaling_3d_scale)
 
 
+func _process(_delta: float) -> void:
+	# Floor One is an invariant for this build, not a startup preference. Reject
+	# delayed floor mutations and remove any Hell starter subtree if one appears.
+	if active_floor_id != ACTIVE_FLOOR_ID:
+		push_error("[WorldStreaming] Rejected runtime floor mutation: %s" % active_floor_id)
+		active_floor_id = ACTIVE_FLOOR_ID
+	if is_instance_valid(world_root):
+		var forbidden := world_root.get_node_or_null("PhlegethonStarterGeometry")
+		if forbidden != null:
+			push_error("[WorldStreaming] Removed forbidden Hell geometry from Floor One.")
+			forbidden.queue_free()
+		var lava_light := world_root.get_node_or_null("LavaBounceLight")
+		if lava_light != null:
+			lava_light.queue_free()
+
+
 func _ready() -> void:
 	# Godot Web can retain a valid WebGL context while its scene render loop is paused.
 	# Re-enable the RenderingServer loop before building the world or activating cameras.
@@ -59,7 +76,7 @@ func _ready() -> void:
 	# Story gate: Floor Two is not reachable in this build. The player must remain
 	# in Floor One until the Witch's curse cutscene is implemented and explicitly
 	# unlocks the Hell transition. Ignore stale URLs, saved state and legacy links.
-	active_floor_id = "kingdom"
+	active_floor_id = ACTIVE_FLOOR_ID
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotActiveFloor = 'kingdom'; document.documentElement.dataset.godotOtherFloorLoaded = 'false'; document.documentElement.dataset.godotFloorGate = 'witch-curse-locked';", true)
 	print("[WorldStreaming] active_floor=", active_floor_id, " other_floor_loaded=false")
@@ -90,15 +107,9 @@ func _ready() -> void:
 		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
 	await get_tree().process_frame
 	_set_runtime_stage("environment_ready")
-	if active_floor_id == "hell":
-		environment_setup()
-	else:
-		_kingdom_environment_setup()
+	_kingdom_environment_setup()
 	await get_tree().process_frame
-	if active_floor_id == "hell":
-		_build_phlegethon_prologue()
-	else:
-		_build_kingdom_fallback()
+	_build_kingdom_fallback()
 	if OS.has_feature("web"):
 		var floor_geometry := "PhlegethonStarterGeometry" if active_floor_id == "hell" else "KingdomStarterGeometry"
 		JavaScriptBridge.eval("document.documentElement.dataset.godotFloorGeometry = " + JSON.stringify(floor_geometry) + ";", true)
