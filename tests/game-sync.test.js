@@ -164,3 +164,21 @@ test('Android export uses the Apotheosis app identity and artifact filename', as
  assert.match(preset,/package\/name="Apotheosis of the Phlegethon"/);
  assert.doesNotMatch(preset,/gore_island|com\.goreisland/);
 });
+
+test('development container matches the pinned Apotheosis CI toolchain', async () => {
+ const config=await readFile(new URL('../.devcontainer/devcontainer.json',import.meta.url),'utf8');
+ const setup=await readFile(new URL('../.devcontainer/setup.sh',import.meta.url),'utf8');
+ assert.match(config,/"version":\s*"24"/);
+ assert.match(setup,/GODOT_VERSION="4\.4\.1-stable"/);
+ assert.match(setup,/Godot_v4\.4\.1-stable_linux\.x86_64\.zip/);
+ assert.doesNotMatch(config,/Godot 4\.8|version":\s*"22"/);
+ assert.doesNotMatch(setup,/antigravity|agy login/i);
+});
+
+test('Pages deployment retries a transient artifact metadata lookup failure', async () => {
+ const workflow=await readFile(new URL('../.github/workflows/apotheosis-preview.yml',import.meta.url),'utf8');
+ assert.match(workflow,/id: deployment\n        continue-on-error: true\n        uses: actions\/deploy-pages@v5/);
+ assert.match(workflow,/if: steps\.deployment\.outcome == 'failure'\n        run: sleep 20/);
+ assert.match(workflow,/id: deployment-retry\n        if: steps\.deployment\.outcome == 'failure'\n        uses: actions\/deploy-pages@v5/);
+ assert.match(workflow,/deployment-retry\.outputs\.page_url \|\| steps\.deployment\.outputs\.page_url/);
+});
