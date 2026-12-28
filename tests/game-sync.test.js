@@ -103,9 +103,9 @@ test('GLB collision shapes are captured before static render meshes are batched'
 
 test('does not publish unsafe external asset identifiers to the Godot runtime',()=>{const result=buildCreatorScenePayload([{id:'unsafe',kind:'model',modelAssetId:"asset');alert(1);//",modelAssetSize:1024}]);assert.equal(result.syncedCount,0);assert.equal(result.unsupportedCount,1);});
 
-test('Phlegethon world startup contains the new ruin environment and no legacy horde', async () => {
+test('Kingdom world startup preserves the separate Hell generator and no legacy horde', async () => {
  const godot=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
- assert.match(godot,/func _build_phlegethon_prologue/);assert.match(godot,/PhlegethonPrologueWorld/);assert.match(godot,/ObsidianDemonRuins/);assert.match(godot,/hostile_npcs=0/);
+ assert.match(godot,/func _build_phlegethon_prologue/);assert.match(godot,/KingdomWorldRoot/);assert.match(godot,/ObsidianDemonRuins/);assert.match(godot,/hostile_npcs=0/);
  assert.doesNotMatch(godot,/MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
 });
 
