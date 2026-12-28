@@ -56,12 +56,12 @@ func _ready() -> void:
 	root_viewport.transparent_bg = false
 	root_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	_apply_phone_performance_profile()
+	# Story gate: Floor Two is not reachable in this build. The player must remain
+	# in Floor One until the Witch's curse cutscene is implemented and explicitly
+	# unlocks the Hell transition. Ignore stale URLs, saved state and legacy links.
+	active_floor_id = "kingdom"
 	if OS.has_feature("web"):
-		# Only an explicit Hell route selects Floor Two. Missing or invalid values
-		# always boot Floor One (Kingdom).
-		var requested_floor = JavaScriptBridge.eval("(new URLSearchParams(window.location.search).get('floor') === 'hell') ? 'hell' : 'kingdom'", true)
-		active_floor_id = "hell" if requested_floor == "hell" else "kingdom"
-		JavaScriptBridge.eval("document.documentElement.dataset.godotActiveFloor = " + JSON.stringify(active_floor_id) + "; document.documentElement.dataset.godotOtherFloorLoaded = 'false';", true)
+		JavaScriptBridge.eval("document.documentElement.dataset.godotActiveFloor = 'kingdom'; document.documentElement.dataset.godotOtherFloorLoaded = 'false'; document.documentElement.dataset.godotFloorGate = 'witch-curse-locked';", true)
 	print("[WorldStreaming] active_floor=", active_floor_id, " other_floor_loaded=false")
 	# Clean Souls-type prologue: no legacy archipelago, city, farm, marsh, wreck or mobs.
 	world_root = Node3D.new()
