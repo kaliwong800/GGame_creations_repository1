@@ -95,7 +95,7 @@ func _ready() -> void:
 		player.camera.make_current()
 		player.camera.cull_mask = 0xFFFFFFFF
 		player.camera.force_update_transform()
-		player.camera_pivot.rotation.x = deg_to_rad(-2.0)
+		player.camera_pivot.rotation.x = deg_to_rad(6.0)
 		# No debug geometry is attached to the gameplay camera. The world itself
 		# must provide the visible frame; a camera-facing probe hid the castle view.
 		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera)
@@ -120,7 +120,7 @@ func _ready() -> void:
 	if startup_ground != null:
 		startup_ground.queue_free()
 	if player.camera_pivot:
-		player.camera_pivot.rotation.x = deg_to_rad(-2.0)
+		player.camera_pivot.rotation.x = deg_to_rad(6.0)
 	await get_tree().process_frame
 	player.set_physics_process(true)
 	call_deferred("_finish_runtime_hydration", player)
