@@ -383,7 +383,7 @@ func _build_phlegethon_prologue() -> void:
 	for i in range(5):
 		box(Vector3(-27.0 + float(i) * 13.0, 0.42, 29.0), Vector3(5.5, 0.08, 0.22), Color(0.65, 0.035, 0.004))
 	world_root = scene_root
-	print("[PhlegethonWorld] starter=ObsidianDemonRuins legacy_island_map=false hostile_npcs=0")
+	print("[ApotheosisFloorTwo] floor=hell starter=ObsidianDemonRuins legacy_island_map=false hostile_npcs=0")
 
 
 func _finish_runtime_hydration(player: CharacterBody3D) -> void:
