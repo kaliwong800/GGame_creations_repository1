@@ -100,10 +100,6 @@ func _ready() -> void:
 		# must provide the visible frame; a camera-facing probe hid the castle view.
 		print("[GodotRenderProbe] camera_current=", player.camera.current, " viewport_camera=", root_viewport.get_camera_3d() == player.camera)
 	_create_startup_ground(player.global_position)
-	if not RenderingServer.frame_pre_draw.is_connected(_on_first_frame_pre_draw):
-		RenderingServer.frame_pre_draw.connect(_on_first_frame_pre_draw)
-	if not RenderingServer.frame_post_draw.is_connected(_on_first_frame_post_draw):
-		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
 	await get_tree().process_frame
 	_set_runtime_stage("environment_ready")
 	_kingdom_environment_setup()
@@ -113,6 +109,12 @@ func _ready() -> void:
 		var floor_geometry := "PhlegethonStarterGeometry" if active_floor_id == "hell" else "KingdomStarterGeometry"
 		JavaScriptBridge.eval("document.documentElement.dataset.godotFloorGeometry = " + JSON.stringify(floor_geometry) + ";", true)
 	_activate_runtime_camera(player)
+	# The readiness signal must represent the completed Kingdom scene, not the
+	# earlier placeholder frame containing only the temporary startup ground.
+	if not RenderingServer.frame_pre_draw.is_connected(_on_first_frame_pre_draw):
+		RenderingServer.frame_pre_draw.connect(_on_first_frame_pre_draw)
+	if not RenderingServer.frame_post_draw.is_connected(_on_first_frame_post_draw):
+		RenderingServer.frame_post_draw.connect(_on_first_frame_post_draw, CONNECT_ONE_SHOT)
 	_set_runtime_stage("kingdom_floor_ready")
 	var startup_ground := get_node_or_null("FirstPersonStartupGround")
 	if startup_ground != null:
