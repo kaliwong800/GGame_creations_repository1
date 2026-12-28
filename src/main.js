@@ -78,7 +78,8 @@ async function startGodotRuntime(frame){
   const runtimeLabel=$('.inspect-runtime-label');
   const runtimePath=publishedBuildCommit?'./game/builds/'+publishedBuildCommit+'/index.html':frame.dataset.src;
   // Only an explicit Hell request selects Floor Two; all other launches use Kingdom.
-  const requestedFloor=new URLSearchParams(location.search).get('floor')==='hell'?'hell':'kingdom';
+  // Floor Two remains story-locked until the Witch's curse cutscene is implemented.
+  const requestedFloor='kingdom';
   const cleanup=()=>{clearTimeout(runtimeWatchdog);clearTimeout(runtimePoll);};
   const report=(label,message)=>{if(runtimeLabel)runtimeLabel.textContent=label;status(message,'error');};
   const fail=reason=>{
