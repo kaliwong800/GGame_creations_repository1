@@ -1,4 +1,4 @@
-const CACHE='apotheosis-studio-v1';
+const CACHE='apotheosis-studio-v2';
 self.addEventListener('install',event=>{event.waitUntil(self.skipWaiting());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>(key.startsWith('gore-island-studio-')||key.startsWith('apotheosis-studio-'))&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
@@ -6,6 +6,12 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET')return;
  const url=new URL(request.url);
  if(url.origin!==self.location.origin)return;
+ // Godot packs are mutable fixed-name outputs. Never serve a stale cached PCK/WASM/JS
+ // after a deploy: that can boot a placeholder and then reveal an older Hell world.
+ if(url.pathname.includes('/game/')){
+  event.respondWith(fetch(request,{cache:'no-store'}));
+  return;
+ }
  // The complete Creator scene is stored in IndexedDB, not localStorage's ~5 MB quota.
  if(url.pathname.endsWith('/__apotheosis_scene')){
   event.respondWith((async()=>{
