@@ -1,9 +1,9 @@
 {
-  "name": "Godot 4.8 Game Development",
+  "name": "Apotheosis of the Phlegethon — Godot 4.4.1",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "22"
+      "version": "24"
     }
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",
