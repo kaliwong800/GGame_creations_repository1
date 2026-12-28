@@ -162,20 +162,20 @@ export class MapRenderer{
   this.card.querySelector('[data-map-triangles]').textContent=tri.toLocaleString()+' TRIANGLES';
  }
 
- drawPhlegethon(c,w,h){
-  const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#190b0b');bg.addColorStop(.48,'#08070c');bg.addColorStop(1,'#220d08');c.fillStyle=bg;c.fillRect(0,0,w,h);
-  if(this.layerState.water)for(let i=0;i<18;i++){const y=h*(.08+i*.052),phase=i*1.7;c.beginPath();for(let x=0;x<=w;x+=12){const yy=y+Math.sin(x*.018+phase)*5+Math.sin(x*.006-phase)*7;if(x===0)c.moveTo(x,yy);else c.lineTo(x,yy);}c.strokeStyle=i%3===0?'rgba(255,93,24,.22)':'rgba(150,39,15,.13)';c.lineWidth=i%3===0?2:1;c.stroke();}
+ drawKingdom(c,w,h){
+  const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#191714');bg.addColorStop(.5,'#090a0b');bg.addColorStop(1,'#211a18');c.fillStyle=bg;c.fillRect(0,0,w,h);
   const point=(x,z)=>this.project({x,y:0,z});
   const polygon=(points,fill,stroke)=>{c.beginPath();points.forEach((p,i)=>{const q=point(p[0],p[1]);if(i===0)c.moveTo(q.x,q.y);else c.lineTo(q.x,q.y);});c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}};
-  polygon([[-66,-66],[66,-66],[66,66],[-66,66]],'rgba(0,0,0,.65)','rgba(255,91,24,.35)');
-  polygon([[-56,-56],[56,-56],[56,56],[-56,56]],'#211b25','#5a4141');
-  polygon([[-37,-36],[37,-36],[37,36],[-37,36]],'#302a31','#8a6250');
-  const spireBase=point(0,-43),spireTip=point(0,-105),spireLeft=point(-23,-49),spireRight=point(21,-50);
-  c.beginPath();c.moveTo(spireBase.x,spireBase.y);c.lineTo(spireTip.x,spireTip.y);c.lineTo(spireRight.x,spireRight.y);c.lineTo(spireLeft.x,spireLeft.y);c.closePath();c.fillStyle='#09080e';c.fill();c.strokeStyle='rgba(116,92,110,.5)';c.stroke();
-  for(let i=0;i<7;i++){const a=Math.PI*2*i/7,p=point(Math.cos(a)*30,Math.sin(a)*27);c.beginPath();c.ellipse(p.x,p.y,5,8,a,0,Math.PI*2);c.fillStyle='#0e0c14';c.fill();c.strokeStyle='rgba(157,112,91,.55)';c.stroke();}
-  for(let i=0;i<5;i++){const p=point(-27+i*13,29);c.beginPath();c.ellipse(p.x,p.y,10,2,0,0,Math.PI*2);c.fillStyle='rgba(255,82,10,.9)';c.shadowColor='#ff4b08';c.shadowBlur=9;c.fill();c.shadowBlur=0;}
-  c.font='700 11px Inter,system-ui,sans-serif';c.textAlign='center';c.fillStyle='rgba(244,211,192,.96)';c.shadowColor='#08050a';c.shadowBlur=7;const title=point(0,0);c.fillText('PHLEGETHON · OBSIDIAN RUINS',title.x,title.y+4);c.shadowBlur=0;
-  c.font='700 9px Inter,system-ui,sans-serif';c.fillStyle='rgba(255,139,76,.92)';const lavaLabel=point(0,84);c.fillText('LAVA ABYSS',lavaLabel.x,lavaLabel.y);
+  polygon([[-23,-30],[23,-30],[23,30],[-23,30]],'rgba(0,0,0,.72)','rgba(184,151,91,.55)');
+  polygon([[-19,-26],[19,-26],[19,26],[-19,26]],'#393633','#827765');
+  for(let x=-16;x<=16;x+=4)for(let z=-24;z<=24;z+=4){const shade=((x+z)/4)%2===0?'#716b62':'#625d56';polygon([[x-1.9,z-1.9],[x+1.9,z-1.9],[x+1.9,z+1.9],[x-1.9,z+1.9]],shade,'rgba(190,170,130,.14)');}
+  polygon([[-4,-25],[4,-25],[4,21],[-4,21]],'#651c2a','rgba(201,155,86,.8)');
+  polygon([[-9,-25],[9,-25],[9,-17],[-9,-17]],'#25242a','#ad8c51');
+  polygon([[-7,-24],[7,-24],[7,-18],[-7,-18]],'#6c1b2b','#d1ad69');
+  for(const x of [-12,-8,8,12]){const p=point(x,-19);c.beginPath();c.arc(p.x,p.y,4,0,Math.PI*2);c.fillStyle='#b79b68';c.fill();c.strokeStyle='#28252a';c.stroke();}
+  for(const z of [-14,-2,10])for(const x of [-17,17]){const p=point(x,z);c.beginPath();c.arc(p.x,p.y,2.8,0,Math.PI*2);c.fillStyle='#9ba9a7';c.fill();}
+  c.font='700 11px Inter,system-ui,sans-serif';c.textAlign='center';c.fillStyle='rgba(244,226,190,.96)';c.shadowColor='#08050a';c.shadowBlur=7;const title=point(0,0);c.fillText('THE KINGDOM · FLOOR ONE',title.x,title.y+4);c.shadowBlur=0;
+  c.font='700 9px Inter,system-ui,sans-serif';c.fillStyle='rgba(215,183,123,.92)';const throne=point(0,-22);c.fillText('THRONE',throne.x,throne.y-7);const gate=point(0,27);c.fillText('GREAT GATE',gate.x,gate.y+12);
  }
  drawTerrain(c,entity,cam,d,w,h){
   const td=entity.terrainData;if(!td?.heights?.length)return;
@@ -220,7 +220,7 @@ export class MapRenderer{
  draw(){
   const c=this.ctx;if(!c||!this.canvas.width)return;const d=this.dpr(),w=this.canvas.clientWidth,h=this.canvas.clientHeight;
   c.clearRect(0,0,this.canvas.width,this.canvas.height);c.save();c.scale(d,d);
-  this.drawPhlegethon(c,w,h);if(this.layerState.grid){c.fillStyle='rgba(226,244,224,.11)';for(let x=12;x<w;x+=42)for(let y=12;y<h;y+=42){c.beginPath();c.arc(x,y,.7,0,Math.PI*2);c.fill();}}
+  this.drawKingdom(c,w,h);if(this.layerState.grid){c.fillStyle='rgba(226,244,224,.11)';for(let x=12;x<w;x+=42)for(let y=12;y<h;y+=42){c.beginPath();c.arc(x,y,.7,0,Math.PI*2);c.fill();}}
   const cam=this.viewport.mapCamera?.camera;
   if(cam){
    for(const entity of this.model.entities){
