@@ -373,7 +373,7 @@ try {
       const colors = new Set();
       let minLuma = 255, maxLuma = 0, coloredSamples = 0;
       let upperSceneSamples = 0, upperSceneHits = 0;
-      const backgroundOffset = (Math.floor(height * 0.12) * width + Math.floor(width * 0.5)) * 4;
+      const backgroundOffset = (Math.floor(height * 0.88) * width + Math.floor(width * 0.5)) * 4;
       const background = [rgba[backgroundOffset], rgba[backgroundOffset + 1], rgba[backgroundOffset + 2]];
       for (let y = 0.1; y <= 0.9; y += 0.1) {
         for (let x = 0.1; x <= 0.9; x += 0.1) {
