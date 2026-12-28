@@ -277,3 +277,22 @@ test('Painting foliage rebuilds only affected chunks and releases their instance
  assert.match(builder,/this\.buildFoliageChunk\(record,key,points\)/);
  assert.doesNotMatch(builder,/grouped\.size!==record\.chunks\.size/);
 });
+
+
+test('Kingdom material surface types survive scene normalization and restore textured masonry',async()=>{
+  const {SceneDocument}=await import('../src/document.js');
+  const {buildKingdomOpeningScene}=await import('../src/kingdom-opening.js');
+  const scene=new SceneDocument();
+  scene.replace(buildKingdomOpeningScene());
+  const masonry=scene.entities.filter(entity=>entity.materialData?.surfaceType==='masonry');
+  const columns=masonry.filter(entity=>entity.name.includes('column')||entity.name.includes('Column')||entity.name.includes('pillar')||entity.name.includes('Pillar'));
+  assert.ok(masonry.length>100,'masonry surface metadata must survive normalization');
+  assert.ok(columns.length>=8,'castle pillars and columns must retain masonry surface type');
+  assert.ok(scene.entities.some(entity=>entity.materialData?.surfaceType==='wood'),'wood surface metadata must survive');
+  assert.ok(scene.entities.some(entity=>entity.materialData?.surfaceType==='fabric'),'fabric surface metadata must survive');
+});
+
+test('Kingdom opening scene revision rebuilds older saves that lost material surface types',()=>{
+  assert.match(main,/kingdom-throne-room-floor-one-v2/);
+  assert.doesNotMatch(main,/kingdom-throne-room-floor-one-v1/);
+});
