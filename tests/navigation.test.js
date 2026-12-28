@@ -142,19 +142,19 @@ test('Creator scene and runtime storage are isolated from retired prototype data
 });
 
 test('player spawn remains in the same 1:1 coordinates as synchronized Creator geometry',()=>{
- assert.match(worldSource,/player\.position = PHLEGETHON_SPAWN \+ Vector3\.UP \* 2\.0/);
- assert.doesNotMatch(worldSource,/PHLEGETHON_SPAWN \* WORLD_SCALE/);
+ assert.match(worldSource,/player\.position = KINGDOM_SPAWN \+ Vector3\.UP \* 2\.0/);
+ assert.doesNotMatch(worldSource,/KINGDOM_SPAWN \* WORLD_SCALE/);
  assert.match(worldSource,/synced_root\.scale = Vector3\.ONE \/ WORLD_SCALE/);
 });
 
-test('Phlegethon reactivates its gameplay camera after world construction and keeps the viewport drawing',()=>{
+test('Kingdom runtime reactivates its gameplay camera after world construction and keeps the viewport drawing',()=>{
   assert.match(worldSource,/var active_viewport: Viewport = player\.camera\.get_viewport\(\)/);
   assert.match(worldSource,/_activate_runtime_camera\(player\)/);
   assert.match(worldSource,/player\.camera\.make_current\(\)/);
   assert.match(worldSource,/active_viewport\.get_camera_3d\(\) == player\.camera/);
 });
 
-test('Phlegethon explicitly enables Godot rendering before first frame',()=>{
+test('Kingdom runtime explicitly enables Godot rendering before first frame',()=>{
   assert.match(worldSource,/RenderingServer\.render_loop_enabled = true/);
   assert.match(worldSource,/FIRST_FRAME_PRE_DRAW/);
   assert.match(worldSource,/FIRST_FRAME_POST_DRAW/);
