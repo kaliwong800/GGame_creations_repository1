@@ -293,7 +293,7 @@ test('Kingdom material surface types survive scene normalization and restore tex
 });
 
 test('Kingdom opening scene revision rebuilds older saves that lost material surface types',()=>{
-  assert.match(main,/kingdom-throne-room-floor-one-v2/);
+  assert.match(main,/kingdom-throne-room-floor-one-v3/);
   assert.doesNotMatch(main,/kingdom-throne-room-floor-one-v1/);
 });
 
