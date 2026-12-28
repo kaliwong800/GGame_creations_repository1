@@ -20,6 +20,9 @@ on:
       - "README.md"
       - "BUILD_LOG.md"
       - "PROJECT_STATE.md"
+      - "PROJECT_AUDIT.md"
+      - "GAME_DESIGN.md"
+      - ".github/workflows/apotheosis-android.yml"
       - ".github/workflows/apotheosis-preview.yml"
   workflow_dispatch:
 
