@@ -296,3 +296,14 @@ test('Kingdom opening scene revision rebuilds older saves that lost material sur
   assert.match(main,/kingdom-throne-room-floor-one-v2/);
   assert.doesNotMatch(main,/kingdom-throne-room-floor-one-v1/);
 });
+
+
+test('SceneDocument preserves floor identity through add, replace and scene sync',async()=>{
+  const {SceneDocument}=await import('../src/document.js');
+  const scene=new SceneDocument();
+  scene.add({id:'hell-test',name:'Hell test',kind:'box',floorId:'hell',materialData:{surfaceType:'masonry'}});
+  assert.equal(scene.entities[0].floorId,'hell');
+  assert.equal(scene.entities[0].materialData.surfaceType,'masonry');
+  scene.replace([{id:'kingdom-test',name:'Kingdom test',kind:'box',floorId:'kingdom'},{id:'hell-test-2',name:'Hell test 2',kind:'box',floorId:'hell'}]);
+  assert.deepEqual(scene.entities.map(entity=>entity.floorId),['kingdom','hell']);
+});
