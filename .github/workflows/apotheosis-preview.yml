@@ -16,6 +16,7 @@ on:
       - "tests/**"
       - "package.json"
       - "vite.config.js"
+      - ".devcontainer/**"
       - "public/**"
       - "README.md"
       - "BUILD_LOG.md"
@@ -40,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: apotheosis-of-the-phlegethon-preview
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment-retry.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout Apotheosis of the Phlegethon
         uses: actions/checkout@v7
@@ -189,4 +190,14 @@ jobs:
 
       - name: Deploy live Apotheosis of the Phlegethon preview
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait before retrying Pages artifact metadata lookup
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+
+      - name: Retry live preview deployment after transient Pages API failure
+        id: deployment-retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
