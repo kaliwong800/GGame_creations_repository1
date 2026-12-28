@@ -7,7 +7,7 @@ const WORLD_SURFACE_SHADER = preload("res://shaders/world_surface.gdshader")
 const FOLIAGE_SHADER = preload("res://shaders/foliage_detail.gdshader")
 const WATER_SHADER = preload("res://shaders/water_surface.gdshader")
 const WORLD_SCALE := 3.0
-const KINGDOM_SPAWN := Vector3(0.0, 0.0, 20.0)
+const KINGDOM_SPAWN := Vector3(0.0, 0.0, 8.0)
 const ACTIVE_FLOOR_ID := "kingdom"
 var active_floor_id := ACTIVE_FLOOR_ID
 var world_root: Node3D
