@@ -20,7 +20,6 @@ var _creator_asset_memory_budget_bytes := 512 * 1024 * 1024
 var _creator_scene_request_done := false
 var _creator_scene_request_result: Array = []
 var _creator_scene_fetch_callback
-var _render_probe: MeshInstance3D
 var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
 
@@ -427,28 +426,12 @@ func _on_first_frame_pre_draw() -> void:
 
 func _on_first_frame_post_draw() -> void:
 	var frame_objects := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
-	var mesh_nodes := get_tree().get_nodes_in_group("phlegethon_render_probe")
-	print("[GodotRenderProbe] FIRST_FRAME_POST_DRAW objects_in_frame=", frame_objects, " probe_valid=", is_instance_valid(_render_probe), " camera=", get_viewport().get_camera_3d())
+	print("[GodotFrameProbe] FIRST_FRAME_POST_DRAW objects_in_frame=", frame_objects, " camera=", get_viewport().get_camera_3d())
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true'; document.documentElement.dataset.godotFrameObjects = '" + str(frame_objects) + "';", true)
 		var pixel_probe_script := "requestAnimationFrame(() => { const c=document.querySelector('canvas'); const g=c?.getContext('webgl2')||c?.getContext('webgl'); if(!c||!g)return; const p=new Uint8Array(4); g.readPixels(Math.floor(c.width/2),Math.floor(c.height/2),1,1,g.RGBA,g.UNSIGNED_BYTE,p); document.documentElement.dataset.godotPixelCenter=Array.from(p).join(','); document.documentElement.dataset.godotPixelGlError=String(g.getError()); });"
 		JavaScriptBridge.eval(pixel_probe_script, true)
 	print("[GodotRuntime] FIRST_FRAME_DRAWN")
-	# Keep the high-contrast probe alive for several rendered frames; one-frame
-	# visibility can be missed by asynchronous browser compositing/screenshot capture.
-	if is_instance_valid(_render_probe):
-		_render_probe.add_to_group("phlegethon_render_probe")
-		_render_probe.visible = true
-		call_deferred("_remove_render_probe_after_diagnostic")
-
-
-func _remove_render_probe_after_diagnostic() -> void:
-	await get_tree().create_timer(3.0).timeout
-	if is_instance_valid(_render_probe):
-		_render_probe.queue_free()
-		_render_probe = null
-
-
 func _set_runtime_stage(stage: String) -> void:
 	print("[GodotRuntime] STAGE=", stage)
 	if OS.has_feature("web"):
