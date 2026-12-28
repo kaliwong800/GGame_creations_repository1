@@ -411,6 +411,7 @@ try {
         distinctScenePixels:colors.size,
         lumaRange:maxLuma-minLuma,
         coloredSamples,
+        upperSceneCoverage,
         screenshot:[width,height],
         framebufferCenter:Array.from(rgba.subarray((Math.floor(height/2)*width+Math.floor(width/2))*4,(Math.floor(height/2)*width+Math.floor(width/2))*4+4)).join(','),
         glError:gl.getError(),
