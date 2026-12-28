@@ -7,7 +7,7 @@ const WORLD_SURFACE_SHADER = preload("res://shaders/world_surface.gdshader")
 const FOLIAGE_SHADER = preload("res://shaders/foliage_detail.gdshader")
 const WATER_SHADER = preload("res://shaders/water_surface.gdshader")
 const WORLD_SCALE := 3.0
-const PHLEGETHON_SPAWN := Vector3(0.0, 0.0, 20.0)
+const KINGDOM_SPAWN := Vector3(0.0, 0.0, 20.0)
 var active_floor_id := "kingdom"
 var world_root: Node3D
 var _creator_asset_stream_records: Array[Dictionary] = []
@@ -65,13 +65,13 @@ func _ready() -> void:
 	print("[WorldStreaming] active_floor=", active_floor_id, " other_floor_loaded=false")
 	# Clean Souls-type prologue: no legacy archipelago, city, farm, marsh, wreck or mobs.
 	world_root = Node3D.new()
-	world_root.name = "PhlegethonPrologueWorld"
+	world_root.name = "KingdomWorldRoot"
 	world_root.scale = Vector3.ONE * WORLD_SCALE
 	add_child(world_root)
 	var player := CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(load("res://scripts/player.gd"))
-	player.position = PHLEGETHON_SPAWN + Vector3.UP * 2.0
+	player.position = KINGDOM_SPAWN + Vector3.UP * 2.0
 	add_child(player)
 	player.set_physics_process(false)
 	if player.camera:
@@ -114,7 +114,7 @@ func _ready() -> void:
 		var floor_geometry := "PhlegethonStarterGeometry" if active_floor_id == "hell" else "KingdomStarterGeometry"
 		JavaScriptBridge.eval("document.documentElement.dataset.godotFloorGeometry = " + JSON.stringify(floor_geometry) + ";", true)
 	_activate_runtime_camera(player)
-	_set_runtime_stage("phlegethon_prologue_ready")
+	_set_runtime_stage("kingdom_floor_ready")
 	var startup_ground := get_node_or_null("FirstPersonStartupGround")
 	if startup_ground != null:
 		startup_ground.queue_free()
@@ -488,8 +488,8 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		# A stale Creator waypoint must never strand the player over water or outside
-		# the generated starter island. Return to the authored Phlegethon starting platform and test again.
-		player.global_position = PHLEGETHON_SPAWN + Vector3.UP * 2.0
+		# the generated starter island. Return to the authored Kingdom starting room and test again.
+		player.global_position = KINGDOM_SPAWN + Vector3.UP * 2.0
 		query_start = player.global_position + Vector3.UP * 180.0
 		query_end = player.global_position + Vector3.DOWN * 500.0
 		query = PhysicsRayQueryParameters3D.create(query_start, query_end)
