@@ -157,6 +157,15 @@ test('Kingdom first-person camera starts level enough to see the throne room', a
  assert.ok(startupAngles.every(angle=>angle>=-5&&angle<=10),'camera must not point down into the floor before the throne is visible');
 });
 
+test('Kingdom spawn rejects roofs and settles the bottom-anchored capsule onto ground level', async () => {
+ const world=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
+ assert.match(world,/waypoint\.y < -1\.5 or waypoint\.y > 1\.25/);
+ assert.match(world,/func _raycast_kingdom_walkable_floor/);
+ assert.match(world,/hit_position\.y >= -1\.5 and hit_position\.y <= 1\.25 and hit_normal\.y >= 0\.65/);
+ assert.match(world,/player\.global_position = hit\.position \+ Vector3\.UP \* 0\.08/);
+ assert.doesNotMatch(world,/player\.global_position = hit\.position \+ Vector3\.UP \* 1\.9/);
+});
+
 test('Android export uses the Apotheosis app identity and artifact filename', async () => {
  const preset=await readFile(new URL('../export_presets.cfg',import.meta.url),'utf8');
  assert.match(preset,/export_path="build\/android\/apotheosis_of_the_phlegethon\.apk"/);
