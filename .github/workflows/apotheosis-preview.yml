@@ -142,7 +142,7 @@ jobs:
           grep -q 'floorId' src/game-sync.js
           grep -q 'drawKingdom' dist/assets/*.js
           grep -q 'ApotheosisCreatorScene' dist/assets/*.js
-          grep -q 'PhlegethonWorld' scripts/phlegethon_world.gd
+          grep -q '\[ApotheosisFloorTwo\].*floor=hell' scripts/phlegethon_world.gd
           ! grep -Eq 'MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland' scripts/phlegethon_world.gd
           ! grep -Eq 'drawArchipelago|CRASH MARSH|CENTRAL CITY' src/MapRenderer.js
           ! grep -q 'id="inspectRuntime"[^>]* src=' dist/index.html
