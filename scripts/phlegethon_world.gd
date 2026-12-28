@@ -167,6 +167,9 @@ func _build_kingdom_fallback() -> void:
 	# storage is unavailable; a valid Creator scene replaces it atomically later.
 	var room := Node3D.new()
 	room.name = "KingdomStarterGeometry"
+	# The world root is scaled for the Hell prologue. Counter-scale Kingdom to
+	# keep its fallback coordinates identical to the Creator-authored room.
+	room.scale = Vector3.ONE / WORLD_SCALE
 	world_root.add_child(room)
 	var stone := _creator_get_masonry_material(Color(0.34, 0.32, 0.31), 0.9, 0.04)
 	var pale_stone := _creator_get_masonry_material(Color(0.52, 0.48, 0.43), 0.86, 0.06)
