@@ -1,4 +1,4 @@
-name: Build gore_island Android APK
+name: Build Apotheosis of the Phlegethon Android APK
 
 on:
   workflow_dispatch:
@@ -8,14 +8,14 @@ permissions:
   actions: write
 
 concurrency:
-  group: gore-island-android-apk
+  group: apotheosis-phlegethon-android-apk
   cancel-in-progress: false
 
 jobs:
   android-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout gore_island
+      - name: Checkout Apotheosis of the Phlegethon
         uses: actions/checkout@v7
 
       - name: Set up Java 17
@@ -55,14 +55,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/android
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/gore_island.apk
-          test -s build/android/gore_island.apk
-          file build/android/gore_island.apk
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-debug "Android" build/android/apotheosis_of_the_phlegethon.apk
+          test -s build/android/apotheosis_of_the_phlegethon.apk
+          file build/android/apotheosis_of_the_phlegethon.apk
 
       - name: Upload installable development APK
         uses: actions/upload-artifact@v6
         with:
-          name: gore-island-android-debug-apk
-          path: build/android/gore_island.apk
+          name: apotheosis-phlegethon-android-debug-apk
+          path: build/android/apotheosis_of_the_phlegethon.apk
           if-no-files-found: error
           retention-days: 7
