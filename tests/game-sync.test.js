@@ -149,3 +149,18 @@ test('Godot export assets cannot fall back to stale cached Hell builds', async (
  assert.ok(worker.includes("event.respondWith(fetch(request,{cache:'no-store'}));"));
  assert.ok(launcher.includes("navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})"));
 });
+
+test('Kingdom first-person camera starts level enough to see the throne room', async () => {
+ const world=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
+ const startupAngles=[...world.matchAll(/camera_pivot\.rotation\.x\s*=\s*deg_to_rad\((-?[0-9.]+)\)/g)].map(match=>Number(match[1]));
+ assert.equal(startupAngles.length,2,'startup and post-hydration camera angles must both be explicit');
+ assert.ok(startupAngles.every(angle=>angle>=-5&&angle<=5),'camera must not point down into the floor before the throne is visible');
+});
+
+test('Android export uses the Apotheosis app identity and artifact filename', async () => {
+ const preset=await readFile(new URL('../export_presets.cfg',import.meta.url),'utf8');
+ assert.match(preset,/export_path="build\/android\/apotheosis_of_the_phlegethon\.apk"/);
+ assert.match(preset,/package\/unique_name="com\.apotheosis\.phlegethon"/);
+ assert.match(preset,/package\/name="Apotheosis of the Phlegethon"/);
+ assert.doesNotMatch(preset,/gore_island|com\.goreisland/);
+});
