@@ -157,27 +157,149 @@ func _kingdom_environment_setup() -> void:
 
 
 func _build_kingdom_fallback() -> void:
-	# A sealed, neutral fallback floor prevents a hell-world flash while the
-	# separately stored Kingdom floor streams in from Creator Studio.
-	var floor := StaticBody3D.new()
-	floor.name = "KingdomFloorFallback"
-	var mesh := MeshInstance3D.new()
-	var slab := BoxMesh.new()
-	slab.size = Vector3(42.0, 0.5, 56.0)
-	mesh.mesh = slab
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.25, 0.24, 0.23)
-	material.roughness = 0.92
-	mesh.material_override = material
-	floor.add_child(mesh)
-	var collider := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = slab.size
-	collider.shape = shape
-	floor.add_child(collider)
-	floor.position = Vector3(0.0, -0.35, 0.0)
-	world_root.add_child(floor)
-	print("[KingdomWorld] fallback=sealed_throne_room_floor hell_floor_loaded=false")
+	# Complete playable throne-room fallback. The room exists even when browser
+	# storage is unavailable; a valid Creator scene replaces it atomically later.
+	var room := Node3D.new()
+	room.name = "KingdomStarterGeometry"
+	world_root.add_child(room)
+	var stone := _creator_get_masonry_material(Color(0.34, 0.32, 0.31), 0.9, 0.04)
+	var pale_stone := _creator_get_masonry_material(Color(0.52, 0.48, 0.43), 0.86, 0.06)
+	var floor_stone := _creator_get_masonry_material(Color(0.38, 0.35, 0.32), 0.94, 0.02)
+	var gold := _creator_get_standard_material(Color(0.68, 0.46, 0.17), 0.34, 0.76, 0.0)
+	var crimson := _creator_get_standard_material(Color(0.25, 0.025, 0.045), 0.88, 0.0, 0.0)
+	var wood := _creator_get_standard_material(Color(0.19, 0.105, 0.065), 0.72, 0.05, 0.0)
+	var iron := _creator_get_standard_material(Color(0.075, 0.08, 0.09), 0.4, 0.78, 0.0)
+	var glow := _creator_get_standard_material(Color(1.0, 0.22, 0.035), 0.3, 0.0, 1.25)
+	var add_box := func(parent: Node3D, node_name: String, pos: Vector3, size: Vector3, material: Material, solid: bool = false) -> void:
+		var holder: Node3D = StaticBody3D.new() if solid else Node3D.new()
+		holder.name = node_name
+		holder.position = pos
+		parent.add_child(holder)
+		var visual := MeshInstance3D.new()
+		var shape_mesh := BoxMesh.new()
+		shape_mesh.size = size
+		visual.mesh = shape_mesh
+		visual.material_override = material
+		holder.add_child(visual)
+		if solid:
+			var collider := CollisionShape3D.new()
+			var collision := BoxShape3D.new()
+			collision.size = size
+			collider.shape = collision
+			holder.add_child(collider)
+	# Foundation, inset limestone tile grid, and a walkable collision surface.
+	add_box.call(room, "Kingdom foundation", Vector3(0.0, -0.65, 0.0), Vector3(40.0, 1.0, 54.0), stone, true)
+	for x in range(-18, 19, 4):
+		for z in range(-24, 25, 4):
+			add_box.call(room, "Cut limestone floor tile", Vector3(float(x), -0.08, float(z)), Vector3(3.9, 0.18, 3.9), floor_stone)
+	# Individual ashlar wall blocks, heavy plinths and upper carved courses.
+	for x in range(-18, 19, 6):
+		for z_side in [-25.0, 25.0]:
+			add_box.call(room, "Ashlar wall block", Vector3(float(x), 4.0, z_side), Vector3(5.8, 8.0, 1.25), stone, true)
+	for z in range(-24, 25, 6):
+		for x_side in [-18.0, 18.0]:
+			add_box.call(room, "Ashlar side wall block", Vector3(x_side, 4.0, float(z)), Vector3(1.25, 8.0, 5.8), stone, true)
+	for y in [0.7, 8.2, 11.8]:
+		for side in [-1.0, 1.0]:
+			add_box.call(room, "Carved wall string course", Vector3(0.0, y, side * 24.15), Vector3(37.0, 0.34, 0.7), pale_stone)
+			add_box.call(room, "Carved side string course", Vector3(side * 17.15, y, 0.0), Vector3(0.7, 0.34, 49.0), pale_stone)
+	# Vaulted ceiling ribs and dark inset vault.
+	for x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
+		add_box.call(room, "Vaulted ceiling rib", Vector3(x, 12.7, 0.0), Vector3(0.55, 0.55, 49.0), pale_stone)
+	add_box.call(room, "Vault ceiling", Vector3(0.0, 13.3, 0.0), Vector3(36.0, 0.65, 50.0), stone)
+	# Entrance portal, oak double doors, iron straps and brass handles.
+	for x in [-5.2, 5.2]:
+		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 24.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
+	add_box.call(room, "Portal crown", Vector3(0.0, 11.0, 24.1), Vector3(12.5, 1.2, 2.1), pale_stone)
+	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 24.75), Vector3(8.4, 9.4, 0.42), wood)
+	for x in [-3.1, -1.55, 1.55, 3.1]:
+		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 24.48), Vector3(1.2, 7.8, 0.16), wood)
+		add_box.call(room, "Forged door strap", Vector3(x, 4.8, 24.35), Vector3(0.16, 8.0, 0.12), iron)
+	for x in [-0.8, 0.8]:
+		add_box.call(room, "Gold door handle", Vector3(x, 5.2, 24.1), Vector3(0.22, 0.9, 0.18), gold)
+	# Long royal carpet, gold edge binding and a raised five-step throne dais.
+	add_box.call(room, "Royal crimson runner", Vector3(0.0, 0.13, 2.0), Vector3(7.2, 0.08, 38.0), crimson)
+	for x in [-3.35, 3.35]:
+		add_box.call(room, "Carpet gold border", Vector3(x, 0.19, 2.0), Vector3(0.12, 0.06, 38.0), gold)
+	for i in range(5):
+		var step_z := -17.0 - float(i) * 1.15
+		var step_y := 0.35 + float(i) * 0.42
+		add_box.call(room, "Throne dais step", Vector3(0.0, step_y, step_z), Vector3(20.0 - float(i) * 2.2, 0.75, 11.0), pale_stone, true)
+		add_box.call(room, "Dais gold nosing", Vector3(0.0, step_y + 0.39, step_z + 5.35), Vector3(20.0 - float(i) * 2.2, 0.08, 0.18), gold)
+	add_box.call(room, "Throne platform", Vector3(0.0, 2.65, -20.0), Vector3(16.0, 0.8, 9.0), stone, true)
+	add_box.call(room, "Throne platform carpet", Vector3(0.0, 3.1, -20.0), Vector3(13.0, 0.08, 7.0), crimson)
+	# Carved, gilded throne with velvet seat and tall upholstered back.
+	add_box.call(room, "Royal throne seat", Vector3(0.0, 4.1, -21.0), Vector3(5.8, 0.65, 4.0), gold)
+	add_box.call(room, "Throne velvet cushion", Vector3(0.0, 4.52, -21.0), Vector3(4.9, 0.38, 3.2), crimson)
+	add_box.call(room, "Throne high carved back", Vector3(0.0, 7.1, -22.5), Vector3(5.8, 6.1, 0.75), gold)
+	add_box.call(room, "Throne crimson velvet backrest", Vector3(0.0, 7.15, -22.05), Vector3(4.55, 5.05, 0.18), crimson)
+	add_box.call(room, "Throne crown crest", Vector3(0.0, 10.4, -22.5), Vector3(3.3, 0.8, 0.8), gold)
+	for x in [-2.9, 2.9]:
+		add_box.call(room, "Throne carved arm", Vector3(x, 4.95, -21.0), Vector3(0.65, 1.3, 3.8), gold)
+		add_box.call(room, "Royal heraldic banner", Vector3(x * 4.8, 8.0, -23.4), Vector3(2.2, 6.0, 0.18), crimson)
+	# Fluted columns, capitals and bases frame the throne.
+	for x in [-13.0, -8.0, 8.0, 13.0]:
+		for z in [-19.0, 0.0, 18.0]:
+			var column := StaticBody3D.new()
+			column.name = "Fluted royal pillar"
+			column.position = Vector3(x, 5.0, z)
+			room.add_child(column)
+			for part in [{"y": -4.0, "r": 1.1, "h": 0.8, "mat": pale_stone}, {"y": 0.0, "r": 0.72, "h": 7.2, "mat": stone}, {"y": 4.0, "r": 1.15, "h": 0.8, "mat": gold}]:
+				var shaft := MeshInstance3D.new()
+				var cylinder_mesh := CylinderMesh.new()
+				cylinder_mesh.top_radius = float(part.r)
+				cylinder_mesh.bottom_radius = float(part.r)
+				cylinder_mesh.height = float(part.h)
+				shaft.mesh = cylinder_mesh
+				shaft.position.y = float(part.y)
+				shaft.material_override = part.mat
+				column.add_child(shaft)
+			var pillar_collision := CollisionShape3D.new()
+			var pillar_shape := CylinderShape3D.new()
+			pillar_shape.radius = 0.72
+			pillar_shape.height = 8.0
+			pillar_collision.shape = pillar_shape
+			column.add_child(pillar_collision)
+	# Gothic side windows, mullions, sconces and suspended chandeliers.
+	for side in [-1.0, 1.0]:
+		for z in [-14.0, -2.0, 10.0]:
+			add_box.call(room, "Gothic window dark reveal", Vector3(side * 17.1, 7.0, z), Vector3(0.42, 7.0, 4.2), iron)
+			add_box.call(room, "Gothic window glass", Vector3(side * 16.82, 7.0, z), Vector3(0.12, 5.9, 3.1), _creator_get_standard_material(Color(0.17, 0.23, 0.31), 0.2, 0.28, 0.0))
+			for offset in [-1.2, 0.0, 1.2]:
+				add_box.call(room, "Window stone mullion", Vector3(side * 16.7, 7.0, z + offset), Vector3(0.18, 6.0, 0.16), pale_stone)
+	for side in [-1.0, 1.0]:
+		for z in [-20.0, -8.0, 5.0, 18.0]:
+			add_box.call(room, "Wall sconce bracket", Vector3(side * 16.0, 5.8, z), Vector3(0.55, 0.18, 0.25), gold)
+			var flame := MeshInstance3D.new()
+			var flame_mesh := SphereMesh.new()
+			flame_mesh.radius = 0.28
+			flame_mesh.height = 0.7
+			flame.mesh = flame_mesh
+			flame.position = Vector3(side * 15.7, 7.0, z)
+			flame.material_override = glow
+			room.add_child(flame)
+	for x in [-8.0, 0.0, 8.0]:
+		add_box.call(room, "Chandelier gilded stem", Vector3(x, 11.3, 2.0), Vector3(0.22, 2.2, 0.22), gold)
+		for arm in range(6):
+			var angle := TAU * float(arm) / 6.0
+			var candle := MeshInstance3D.new()
+			var candle_mesh := CylinderMesh.new()
+			candle_mesh.height = 0.9
+			candle_mesh.top_radius = 0.08
+			candle_mesh.bottom_radius = 0.08
+			candle.mesh = candle_mesh
+			candle.position = Vector3(x + cos(angle) * 1.35, 11.0, 2.0 + sin(angle) * 1.35)
+			candle.material_override = gold
+			room.add_child(candle)
+			var flame := MeshInstance3D.new()
+			var flame_mesh := SphereMesh.new()
+			flame_mesh.radius = 0.12
+			flame_mesh.height = 0.3
+			flame.mesh = flame_mesh
+			flame.position = candle.position + Vector3.UP * 0.55
+			flame.material_override = glow
+			room.add_child(flame)
+	print("[KingdomWorld] fallback=full_textured_throne_room pillars=12 hell_floor_loaded=false")
 
 
 func _build_phlegethon_prologue() -> void:
@@ -929,6 +1051,8 @@ func apply_creator_scene() -> void:
 	# Only replace fallback geometry after at least one supported authored object
 	# has been created. An empty or incompatible save must never blank the level.
 	var starter_geometry := world_root.get_node_or_null("PhlegethonStarterGeometry")
+	if starter_geometry == null:
+		starter_geometry = world_root.get_node_or_null("KingdomStarterGeometry")
 	if starter_geometry != null:
 		starter_geometry.free()
 	print("[GodotRuntime] CREATOR_SCENE_HYDRATED entities=", valid.size())
