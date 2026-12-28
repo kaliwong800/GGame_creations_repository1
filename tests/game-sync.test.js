@@ -107,6 +107,9 @@ test('Kingdom world startup preserves the separate Hell generator and no legacy 
  const godot=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
  assert.match(godot,/func _build_phlegethon_prologue/);assert.match(godot,/KingdomWorldRoot/);assert.match(godot,/ObsidianDemonRuins/);assert.match(godot,/hostile_npcs=0/);
  assert.doesNotMatch(godot,/MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
+ assert.match(godot,/active_floor_id == "hell"[\\s\\S]{0,120}starter_geometry\.free\(\)/);
+ assert.match(godot,/kingdom_castle_preserved=/);
+ assert.doesNotMatch(godot,/GodotBrowserRenderProbe/);
 });
 
 test('Kingdom floor one opens as a detailed royal throne room and never mixes Hell assets', () => {
