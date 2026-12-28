@@ -133,7 +133,7 @@ jobs:
           grep -q 'drawMiniMap' dist/assets/*.js
           grep -q 'LIVE PHLEGETHON RUNTIME' dist/index.html
           grep -q 'KINGDOM THRONE ROOM BUILT' dist/assets/*.js
-          grep -q 'kingdom-throne-room-floor-one-v3' dist/assets/*.js
+          grep -q 'kingdom-throne-room-floor-one-v4' dist/assets/*.js
           grep -q 'other_floor_loaded=false' scripts/phlegethon_world.gd
           grep -q 'floorId' src/game-sync.js
           grep -q 'drawPhlegethon' dist/assets/*.js
