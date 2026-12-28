@@ -316,23 +316,43 @@ try {
   }
   console.log('PLAYABLE KINGDOM FLOOR ROUTE PASS', JSON.stringify(kingdomRoute));
 
-  const hellProbe = await browser.newPage({ viewport: { width: 960, height: 640 } });
+  // A stale/deep-linked Hell URL must not bypass the story gate. Hold the
+  // runtime open after asynchronous Creator hydration to catch late floor swaps.
+  await page.waitForTimeout(6000);
+  const kingdomStable = await page.evaluate(() => {
+    const doc = document.querySelector('#playableIslandFrame')?.contentDocument;
+    return { active: doc?.documentElement?.dataset?.godotActiveFloor || null,
+      geometry: doc?.documentElement?.dataset?.godotFloorGeometry || null,
+      gate: doc?.documentElement?.dataset?.godotFloorGate || null,
+      otherFloorLoaded: doc?.documentElement?.dataset?.godotOtherFloorLoaded || null,
+      stage: doc?.documentElement?.dataset?.godotStage || null };
+  });
+  if (kingdomStable.active !== 'kingdom' || kingdomStable.geometry !== 'KingdomStarterGeometry' ||
+      kingdomStable.gate !== 'witch-curse-locked' || kingdomStable.otherFloorLoaded !== 'false') {
+    throw new Error('Kingdom did not remain active after runtime hydration: ' + JSON.stringify(kingdomStable));
+  }
+  console.log('KINGDOM STORY-GATE PERSISTENCE PASS', JSON.stringify(kingdomStable));
+
+  const hellBypassProbe = await browser.newPage({ viewport: { width: 960, height: 640 } });
   try {
-    await hellProbe.goto('http://localhost:4173/game/?floor=hell', { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await hellProbe.waitForFunction(() => document.documentElement.dataset.godotWorldReady === 'true', null, { timeout: 120000, polling: 250 });
-    const hellRoute = await hellProbe.evaluate(() => ({
+    await hellBypassProbe.goto('http://localhost:4173/game/?floor=hell', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await hellBypassProbe.waitForFunction(() => document.documentElement.dataset.godotWorldReady === 'true', null, { timeout: 120000, polling: 250 });
+    await hellBypassProbe.waitForTimeout(6000);
+    const blockedRoute = await hellBypassProbe.evaluate(() => ({
       requested: new URL(location.href).searchParams.get('floor'),
       active: document.documentElement.dataset.godotActiveFloor || null,
       geometry: document.documentElement.dataset.godotFloorGeometry || null,
+      gate: document.documentElement.dataset.godotFloorGate || null,
       otherFloorLoaded: document.documentElement.dataset.godotOtherFloorLoaded || null
     }));
-    if (hellRoute.requested !== 'hell' || hellRoute.active !== 'hell' ||
-        hellRoute.geometry !== 'PhlegethonStarterGeometry' || hellRoute.otherFloorLoaded !== 'false') {
-      throw new Error('Playable Hell route did not boot as its own isolated room: ' + JSON.stringify(hellRoute));
+    if (blockedRoute.requested !== 'hell' || blockedRoute.active !== 'kingdom' ||
+        blockedRoute.geometry !== 'KingdomStarterGeometry' || blockedRoute.gate !== 'witch-curse-locked' ||
+        blockedRoute.otherFloorLoaded !== 'false') {
+      throw new Error('A direct Hell URL bypassed the Witch-curse story gate: ' + JSON.stringify(blockedRoute));
     }
-    console.log('PLAYABLE HELL FLOOR ROUTE PASS', JSON.stringify(hellRoute));
+    console.log('HELL STORY-GATE BLOCK PASS', JSON.stringify(blockedRoute));
   } finally {
-    await hellProbe.close();
+    await hellBypassProbe.close();
   }
 
   // WebGL defaults to preserveDrawingBuffer=false. Page screenshots can therefore
