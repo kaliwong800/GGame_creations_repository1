@@ -131,9 +131,9 @@ test('Kingdom is floor one and Hell is a separately selected floor two with no s
  assert.match(worldSource,/active_floor_id/);assert.match(worldSource,/other_floor_loaded=false/);assert.match(worldSource,/func _build_kingdom_fallback/);assert.match(worldSource,/func _build_phlegethon_prologue/);assert.match(worldSource,/floorId/);assert.match(worldSource,/hostile_npcs=0/);
  assert.doesNotMatch(worldSource,/func archipelago\(|func farm_town\(|func crash_marsh\(|MarshHorde|ZOMBIE_SCRIPT|CrashMarshIsland|FarmTownIsland/);
 });
-test('World Map and minimap show Phlegethon instead of the retired archipelago',()=>{
- assert.match(map,/drawPhlegethon/);assert.match(map,/PHLEGETHON · OBSIDIAN RUINS/);
- assert.doesNotMatch(map,/drawArchipelago|drawIsland|CENTRAL CITY|CRASH MARSH|FARM \/ SUBURBAN/);
+test('World Map and minimap show the Kingdom castle floor plan as Floor One',()=>{
+ assert.match(map,/drawKingdom/);assert.match(map,/THE KINGDOM · FLOOR ONE/);assert.match(map,/THRONE/);assert.match(map,/GREAT GATE/);
+ assert.doesNotMatch(map,/drawPhlegethon|LAVA ABYSS|PHLEGETHON · OBSIDIAN RUINS|drawArchipelago|drawIsland|CENTRAL CITY|CRASH MARSH|FARM \/ SUBURBAN/);
 });
 test('Creator scene and runtime storage are isolated from retired prototype data',()=>{
  assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v4/);assert.match(worldSource,/ApotheosisCreatorScene/);
