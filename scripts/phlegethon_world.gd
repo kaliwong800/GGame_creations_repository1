@@ -40,8 +40,9 @@ func _apply_phone_performance_profile() -> void:
 	# Keep streamed GLB decode, imported meshes and textures inside a fraction of
 	# the phone's active working set; the full offline asset library stays on disk.
 	_creator_asset_memory_budget_bytes = clampi(int(working_set_bytes * 0.35), 128 * 1024 * 1024, 768 * 1024 * 1024)
-	# Keep the display output native while scaling the 3D render workload for phone RAM.
-	get_viewport().scaling_3d_scale = 0.80 if ram_gb <= 4.0 else (0.90 if ram_gb <= 6.0 else 1.0)
+	# Preserve native 3D render resolution on every phone tier. Performance work
+	# must come from scene/render efficiency, not a lower-resolution image.
+	get_viewport().scaling_3d_scale = 1.0
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 	print("[DeviceProfile] RAM=", ram_gb, " GB · 3D render scale=", get_viewport().scaling_3d_scale)
 
