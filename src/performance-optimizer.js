@@ -181,8 +181,16 @@ export class PerformanceOptimizer {
       this.lastStats=now;const stats=this.app.stats;
       if(now-this.lastTriangleAudit>2000){this.cachedTriangles=this.estimateTriangles();this.lastTriangleAudit=now;}
       const triangles=this.cachedTriangles;
+      const frameMs=Number(stats.frameTime)||0;
+      const cpuUpdateMs=Number(stats.cpuUpdateTime)||0;
+      const cpuRenderMs=Number(stats.cpuRenderTime)||0;
+      const gpuFrameMs=Number.isFinite(stats.gpuFrameTime)?Number(stats.gpuFrameTime):null;
       this.overlay.textContent=[
         'FPS '+Math.round(stats.fps||0),
+        'FRAME '+frameMs.toFixed(1)+' MS',
+        'CPU UPDATE '+cpuUpdateMs.toFixed(1)+' MS',
+        'CPU RENDER '+cpuRenderMs.toFixed(1)+' MS',
+        'GPU FRAME '+(gpuFrameMs===null?'N/A':gpuFrameMs.toFixed(1)+' MS'),
         'DRAW CALLS '+Math.round(stats.drawCallCount||0),
         'TRIANGLES ~'+Math.round(triangles).toLocaleString(),
         'VISIBLE CHUNKS '+this.visibleChunkCount,
