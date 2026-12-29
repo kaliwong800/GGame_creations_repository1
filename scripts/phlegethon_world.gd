@@ -264,6 +264,9 @@ func _build_kingdom_fallback() -> void:
 				cylinder_mesh.top_radius = float(part.r)
 				cylinder_mesh.bottom_radius = float(part.r)
 				cylinder_mesh.height = float(part.h)
+				# 32 radial segments retain a smooth architectural silhouette while
+				# halving the default 64-segment cylinder's side geometry.
+				cylinder_mesh.radial_segments = 32
 				shaft.mesh = cylinder_mesh
 				shaft.position.y = float(part.y)
 				shaft.material_override = part.mat
@@ -301,6 +304,7 @@ func _build_kingdom_fallback() -> void:
 			candle_mesh.height = 0.9
 			candle_mesh.top_radius = 0.08
 			candle_mesh.bottom_radius = 0.08
+			candle_mesh.radial_segments = 24
 			candle.mesh = candle_mesh
 			candle.position = Vector3(x + cos(angle) * 1.35, 11.0, 2.0 + sin(angle) * 1.35)
 			candle.material_override = gold
@@ -313,7 +317,12 @@ func _build_kingdom_fallback() -> void:
 			flame.position = candle.position + Vector3.UP * 0.55
 			flame.material_override = glow
 			room.add_child(flame)
-	print("[KingdomWorld] fallback=full_textured_throne_room pillars=12 hell_floor_loaded=false")
+	# This is one permanent building, not a field of independently moving props.
+	# Merge opaque static visuals by material while leaving every StaticBody3D and
+	# CollisionShape3D in place. This collapses repeated room pieces into a small
+	# number of GPU surfaces without removing geometry, materials, or collision.
+	_creator_optimize_static_glb(room)
+	print("[KingdomWorld] fallback=full_textured_throne_room pillars=12 static_visual_batches=enabled hell_floor_loaded=false")
 
 
 func _build_phlegethon_prologue() -> void:
