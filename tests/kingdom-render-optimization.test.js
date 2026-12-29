@@ -46,3 +46,14 @@ test('runtime optimizer avoids redundant per-frame visibility and LOD writes', (
   assert.match(optimizer, /if\(chunk\.currentLod!==level\)/,
     'foliage mesh visibility must only be rewritten when crossing an LOD band');
 });
+
+
+test('phone profile preserves native 3D render resolution instead of trading visual quality for frame rate', () => {
+  const profileStart = world.indexOf('func _apply_phone_performance_profile()');
+  const profileEnd = world.indexOf('\\nfunc ', profileStart + 5);
+  const profile = world.slice(profileStart, profileEnd);
+  assert.match(profile, /scaling_3d_scale = 1\\.0/,
+    'mobile performance settings must not reduce the room render resolution');
+  assert.doesNotMatch(profile, /scaling_3d_scale = 0\\.(?:8|9)/,
+    'phone RAM tiers must not silently lower visual resolution');
+});
