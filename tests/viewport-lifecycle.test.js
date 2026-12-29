@@ -75,14 +75,14 @@ test('performance optimizer disposal defers proxy mesh and material destruction 
 test('GLB texture loading preserves original source resolution on every device tier', async () => {
   const source = await readFile(new URL('../src/viewport.js', import.meta.url), 'utf8');
   const start = source.indexOf('limitImportedTextures(containerResource){');
-  const end = source.indexOf('\\n async loadModel', start);
+  const end = source.indexOf('\n async loadModel', start);
   assert.ok(start >= 0 && end > start, 'texture preservation guard must exist');
   const method = source.slice(start, end);
-  assert.match(method, /Preserve authored texture resolution/);
-  assert.match(method, /return 0;/);
-  assert.doesNotMatch(method, /drawImage|setSource|getTextureTargetSize/,
+  assert.ok(method.includes('Preserve authored texture resolution'));
+  assert.ok(method.includes('return 0;'));
+  assert.ok(!method.includes('drawImage') && !method.includes('setSource') && !method.includes('getTextureTargetSize'),
     'the loader must not resample or replace original texture data');
-  assert.match(source, /limitImportedTextures\\(asset\\.resource\\)/);
+  assert.ok(source.includes('limitImportedTextures(asset.resource)'));
 });
 
 
