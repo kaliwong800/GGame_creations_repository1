@@ -235,7 +235,7 @@ test('Full-detail foliage avoids billboard updates and spatial diagnostics are t
  assert.match(builder,/const high=this\.makeInstancedSet\(node,points,origin,record\.data\.type,'high'\)/);
  assert.doesNotMatch(builder,/chunk\.sets\.low\.meshes/);
  assert.match(optimizer,/distance\(cameraPosition\)>=0\.35/);
- assert.match(optimizer,/cameraForward\.dot\(cameraForward\)<0\.9994/);
+ assert.match(optimizer,/lastSpatialForward\.dot\(cameraForward\)<0\.9994/);
  assert.match(optimizer,/now-this\.lastTriangleAudit>2000/);
 });
 
