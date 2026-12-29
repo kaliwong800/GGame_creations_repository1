@@ -121,21 +121,9 @@ export class PerformanceOptimizer {
     }
     this.visibleChunkCount=visible;
   }
-  updateFoliageLod(cameraPosition) {
-    for(const record of this.worldTools.foliageRecords.values()){
-      const worldTransform=record.root.getWorldTransform();
-      for(const chunk of record.chunks.values()){
-        const center=worldTransform.transformPoint(chunk.center.clone()),distance=center.distance(cameraPosition);
-        const level=distance<this.lodDistances[0]?'high':distance<this.lodDistances[1]?'medium':'low';
-        // LOD is distance-banded; update mesh visibility only when crossing a
-        // band instead of rewriting every mesh's visible flag on every frame.
-        if(chunk.currentLod!==level){
-          for(const name of ['high','medium','low'])for(const mi of chunk.sets[name].meshes)mi.visible=name===level;
-          chunk.currentLod=level;
-        }
-      }
-    }
-    const last=this.lastBillboardPosition;if(!last||last.distance(cameraPosition)>2){this.worldTools.updateBillboards(cameraPosition);this.lastBillboardPosition=cameraPosition.clone();}
+  updateFoliageLod() {
+    // Quality lock: foliage keeps its authored high-detail meshes at every distance.
+    // Medium/low copies are no longer generated, avoiding redundant GPU buffers and swaps.
   }
   estimateTriangles() {
     let total=0;

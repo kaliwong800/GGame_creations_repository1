@@ -259,13 +259,16 @@ export class WorldBuilderTools {
   buildFoliageChunk(record,key,points) {
     const [cx,cz]=key.split(',').map(Number),size=32,origin=[cx*size,0,cz*size],node=new pc.Entity('Foliage Chunk '+key);
     node.setLocalPosition(origin[0],0,origin[2]);record.root.addChild(node);node._worldChunk={kind:'foliage',key};
-    const sets={high:this.makeInstancedSet(node,points,origin,record.data.type,'high'),medium:this.makeInstancedSet(node,points,origin,record.data.type,'medium'),low:this.makeInstancedSet(node,points,origin,record.data.type,'low')};
-    const all=[...sets.high.meshes,...sets.medium.meshes,...sets.low.meshes];node.addComponent('render',{meshInstances:all});
+    // Keep the authored high-detail mesh only. Building hidden medium/low copies
+    // consumed GPU memory and later swapped in visibly simplified geometry.
+    const high=this.makeInstancedSet(node,points,origin,record.data.type,'high');
+    const sets={high,medium:{meshes:[],vb:null},low:{meshes:[],vb:null}};
+    node.addComponent('render',{meshInstances:[...high.meshes]});
     record.chunks.set(key,{key,node,origin,points,sets,center:new pc.Vec3(origin[0]+size/2,0,origin[2]+size/2)});
   }
   destroyFoliageChunk(chunk) {
     chunk.node.destroy();
-    for(const set of Object.values(chunk.sets))set.vb.destroy();
+    for(const set of Object.values(chunk.sets))set.vb?.destroy();
   }
   rebuildFoliage(record) {
     for(const chunk of record.chunks.values())this.destroyFoliageChunk(chunk);
@@ -293,7 +296,7 @@ export class WorldBuilderTools {
         continue;
       }
       chunk.points=points;
-      for(const lod of ['high','medium','low']){
+      for(const lod of ['high']){
         const set=chunk.sets[lod],matrices=this.makeMatrices(points,chunk.origin,fd.type,lod);
         set.vb.setData(matrices);
         const xs=points.map(p=>p.position[0]-chunk.origin[0]),ys=points.map(p=>p.position[1]),zs=points.map(p=>p.position[2]-chunk.origin[2]);
