@@ -19,18 +19,35 @@ export function stepMascotTag(state,width,height,dt){
   if(next.y[i]<RADIUS){next.y[i]=RADIUS;next.vy[i]=Math.abs(next.vy[i])*.88;}else if(next.y[i]>h-RADIUS){next.y[i]=h-RADIUS;next.vy[i]=-Math.abs(next.vy[i])*.88;}
   if(Math.abs(next.vx[i])>2)next.facing[i]=Math.sign(next.vx[i]);
  }
- // Bumper-car separation and impulse response prevent body overlap while
- // preserving smooth, continuous movement for all three runners.
- for(let pass=0;pass<3;pass++)for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
-  let dx=next.x[j]-next.x[i],dy=next.y[j]-next.y[i],distance=Math.hypot(dx,dy);
-  if(distance<DIAMETER){if(distance<.001){dx=(i-j)*.01;dy=.01;distance=Math.hypot(dx,dy);}
-   const nx=dx/distance,ny=dy/distance,overlap=DIAMETER-distance,correction=overlap*.52;
-   next.x[i]-=nx*correction;next.y[i]-=ny*correction;next.x[j]+=nx*correction;next.y[j]+=ny*correction;
+ // Iterative positional constraint solver. Resolve all three body pairs and
+ // arena walls together; a single impulse pass is insufficient when three
+ // characters arrive in a tight cluster or are pressed against an edge.
+ const clampAxis=(value,max)=>Math.max(RADIUS,Math.min(max-RADIUS,value));
+ for(let pass=0;pass<24;pass++){
+  for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
+   let dx=next.x[j]-next.x[i],dy=next.y[j]-next.y[i],distance=Math.hypot(dx,dy);
+   if(distance>=DIAMETER)continue;
+   if(distance<.001){
+    const angle=(i*3+j+1)*2.399963229728653;
+    dx=Math.cos(angle);dy=Math.sin(angle);distance=1;
+   }
+   const nx=dx/distance,ny=dy/distance,overlap=DIAMETER-distance;
+   // Equal-mass bumper cars: distribute the positional correction evenly.
+   next.x[i]-=nx*overlap*.5;next.y[i]-=ny*overlap*.5;
+   next.x[j]+=nx*overlap*.5;next.y[j]+=ny*overlap*.5;
    const relative=(next.vx[j]-next.vx[i])*nx+(next.vy[j]-next.vy[i])*ny;
-   if(relative<0){const impulse=-relative*.82;next.vx[i]-=impulse*nx;next.vy[i]-=impulse*ny;next.vx[j]+=impulse*nx;next.vy[j]+=impulse*ny;}
+   if(relative<0){
+    const impulse=-relative*.9;
+    next.vx[i]-=impulse*nx;next.vy[i]-=impulse*ny;
+    next.vx[j]+=impulse*nx;next.vy[j]+=impulse*ny;
+   }
+   // Re-apply arena constraints inside the solver so wall clamping cannot
+   // reintroduce an overlap after the final collision pass.
+   next.x[i]=clampAxis(next.x[i],w);next.y[i]=clampAxis(next.y[i],h);
+   next.x[j]=clampAxis(next.x[j],w);next.y[j]=clampAxis(next.y[j],h);
   }
  }
- for(let i=0;i<3;i++){next.x[i]=Math.max(RADIUS,Math.min(w-RADIUS,next.x[i]));next.y[i]=Math.max(RADIUS,Math.min(h-RADIUS,next.y[i]));}
+ for(let i=0;i<3;i++){next.x[i]=clampAxis(next.x[i],w);next.y[i]=clampAxis(next.y[i],h);}
  const tagDistance=Math.hypot(next.x[next.it]-next.x[runner],next.y[next.it]-next.y[runner]);
  if(next.cooldown<=0&&tagDistance<DIAMETER+3){next.it=runner;next.cooldown=TAG_COOLDOWN_SECONDS;}
  return next;
