@@ -39,17 +39,20 @@ button{border-radius:12px}
 .touch-pad button{background:linear-gradient(180deg,#63e4bf,#08785f);border:1px solid #baffea;box-shadow:inset 0 2px 4px #fff9,inset 0 -4px 7px #00574299,0 4px 9px #001a15aa}
 @media(max-width:560px){.panel-heading{background:linear-gradient(180deg,#36c99f,#118e70 65%,#08624f)}.workspace{background:radial-gradient(ellipse at 50% 0%,#0b5142,#031a16 85%)}}
 
-/* Build #26 mascot playground: two calm tag runners stay clipped to the footer lane. */
-.bottom-bar{position:relative;isolation:isolate;overflow:hidden}
-.mascot-arena{position:absolute;inset:0;width:auto;height:100%;transform:none;overflow:hidden;pointer-events:none;z-index:1;opacity:.9;contain:layout paint}
-.mascot-arena .mascot{position:absolute;left:0;bottom:0;width:28px;height:35px;display:block;will-change:transform}
-.mascot-arena .mascot svg{display:block;width:28px;height:35px;overflow:visible;filter:drop-shadow(0 2px 3px #001b16aa)}
-.mascot-arena .mascot.is-running svg{animation:mascot-hop .42s ease-in-out infinite alternate}
-.mascot-arena .mascot.is-it:after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#d9ff9b;box-shadow:0 0 8px #d9ff9b}
-.bottom-note,#engineStatus,.project-tools{position:relative;z-index:2}
-@keyframes mascot-hop{from{translate:0 0}to{translate:0 -3px}}
-@media(prefers-reduced-motion:reduce){.mascot-arena .mascot.is-running svg{animation:none}}
-@media(max-width:560px){.mascot-arena{opacity:.78}.mascot-arena .mascot,.mascot-arena .mascot svg{width:28px;height:35px}}
+/* Three glassy Frutiger Aero mascots roam the unused creator chrome and viewport. */
+#mascotArena.mascot-arena{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;pointer-events:none;z-index:3;opacity:.82;contain:layout paint;isolation:isolate}
+#mascotArena .mascot{position:absolute;left:0;top:0;width:42px;height:48px;display:block;will-change:transform;filter:drop-shadow(0 4px 7px #001c18a8);transform-origin:50% 50%}
+#mascotArena .mascot svg{display:block;width:42px;height:48px;overflow:visible}
+#mascotArena .mascot .arm{transform-box:fill-box;transform-origin:50% 12%;animation:mascot-arm .28s ease-in-out infinite alternate}
+#mascotArena .mascot .arm.back{animation-delay:-.14s}
+#mascotArena .mascot .leg{transform-box:fill-box;transform-origin:50% 8%;animation:mascot-leg .28s ease-in-out infinite alternate}
+#mascotArena .mascot .leg.back{animation-delay:-.14s}
+#mascotArena .mascot .body-glass{filter:drop-shadow(0 0 5px currentColor)}
+#mascotArena .mascot.is-it .body-glass{filter:drop-shadow(0 0 10px currentColor)}
+#mascotArena .mascot.is-it:after{content:"";position:absolute;right:1px;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 12px currentColor}
+@keyframes mascot-arm{from{transform:rotate(-30deg)}to{transform:rotate(35deg)}}
+@keyframes mascot-leg{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}
+@media(prefers-reduced-motion:reduce){#mascotArena .mascot .arm,#mascotArena .mascot .leg{animation:none}}
 
 /* Build #26 — Dark Emerald Aero / Y2K skin. Existing editor controls and scene engine remain intact. */
 :root{color-scheme:dark;--deep:#030d09;--panel:#0a261a;--panel2:#103b29;--line:rgba(126,255,190,.22);--mint:#10b981;--glow:#34d399;--text:#e8fff2;--muted:#91bba2}

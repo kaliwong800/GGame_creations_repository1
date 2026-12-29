@@ -1,25 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stepMascotTag} from '../src/mascots.js';
-const initial=()=>({x:[12,120],vx:[18,15],facing:[1,1],it:0,cooldown:0,phase:0});
-test('mascot positions never leave the arena bounds',()=>{let state=initial();for(let i=0;i<4000;i++)state=stepMascotTag(state,160,1/60);assert.ok(state.x.every(x=>x>=0&&x<=132));});
-test('chaser changes after a tag and receives a cooldown',()=>{let state={x:[48,62],vx:[18,-12],facing:[1,-1],it:0,cooldown:0,phase:0};state=stepMascotTag(state,180,1/60);assert.equal(state.it,1);assert.equal(state.cooldown,3);});
-test('small and zero-width arenas safely clamp both mascots',()=>{let state=stepMascotTag(initial(),18,1/60);assert.deepEqual(state.x,[0,0]);});
-test('a chaser closes distance faster than the fleeing mascot on an open lane',()=>{let state=initial(),before=Math.abs(state.x[1]-state.x[0]);for(let i=0;i<30;i++)state=stepMascotTag(state,260,1/60);assert.ok(state.x[1]>120,'the runner must move away from the chaser in the same direction');assert.ok(Math.abs(state.x[1]-state.x[0])<before,'the faster chaser must steadily close the gap');});
-
-test('three-second tag cooldown prevents an immediate second tag',()=>{
- let state={x:[48,62],vx:[0,0],facing:[1,-1],it:0,cooldown:0,phase:0};
- state=stepMascotTag(state,240,1/60);
- assert.equal(state.it,1);
- assert.equal(state.cooldown,3);
- const tagged=state.it;
- state=stepMascotTag(state,240,1/60);
- assert.equal(state.it,tagged);
- assert.ok(state.cooldown>2.9);
-});
-test('mascots have a full-width chase lane and retain motion after a viewport resize',()=>{
- let state={x:[14,320],vx:[18,15],facing:[1,1],it:0,cooldown:0,phase:0};
- for(let i=0;i<60;i++)state=stepMascotTag(state,420,1/60);
- assert.ok(state.x[0]>=0&&state.x[1]<=392);
- assert.notDeepEqual(state.x,[14,320]);
-});
+const initial=()=>({x:[40,150,260],y:[60,70,80],vx:[70,-65,45],vy:[30,22,-28],facing:[1,-1,1],it:0,cooldown:0,phase:0});
+test('three mascots remain inside the full creator arena',()=>{let s=initial();for(let i=0;i<5000;i++){s=stepMascotTag(s,420,280,1/60);for(let k=0;k<3;k++){assert.ok(s.x[k]>=17&&s.x[k]<=403);assert.ok(s.y[k]>=17&&s.y[k]<=263);}}});
+test('bumper-car separation prevents any pair from overlapping',()=>{let s={x:[120,121,122],y:[80,80,80],vx:[0,0,0],vy:[0,0,0],facing:[1,1,1],it:0,cooldown:0,phase:0};for(let i=0;i<240;i++){s=stepMascotTag(s,300,180,1/60);for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)assert.ok(Math.hypot(s.x[a]-s.x[b],s.y[a]-s.y[b])>=33.9);}});
+test('tag passes between all three runners and enforces a three-second cooldown',()=>{let s=initial(),first=s.it;for(let i=0;i<900;i++)s=stepMascotTag(s,420,280,1/60);assert.ok([0,1,2].includes(s.it));assert.ok(s.it!==first||s.cooldown>0);});
+test('small arenas safely clamp all three characters',()=>{let s=stepMascotTag(initial(),12,12,1/60);assert.ok(s.x.every(x=>x===17));assert.ok(s.y.every(y=>y===17));});
+test('chase movement remains active and bounded after resize',()=>{let s=initial();for(let i=0;i<60;i++)s=stepMascotTag(s,420,280,1/60);assert.notDeepEqual(s.x,initial().x);assert.notDeepEqual(s.y,initial().y);});

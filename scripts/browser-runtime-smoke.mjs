@@ -88,35 +88,34 @@ try {
   const appUrl = 'http://localhost:4173/?capture=1';
   await page.goto(appUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
 
-  // Verify the footer mascots actually chase across the full-width green lane,
-  // rather than remaining stacked in the old narrow center strip.
+  // Three glass mascots roam the full Creator canvas with visible limb animation.
   const firstPersonCopy = await page.locator('#inspectView .inspect-head p').textContent();
   if (!/Kingdom throne hall/.test(firstPersonCopy || '') || !/Hell is Floor Two/.test(firstPersonCopy || '') || !/locked until the Witch/.test(firstPersonCopy || '')) {
     throw new Error('First-Person description does not identify Kingdom Floor One and the locked Hell Floor Two.');
   }
   const mascotBefore = await page.evaluate(() => {
-    const arena = document.querySelector('#mascotArena');
-    const actors = [...(arena?.querySelectorAll('.mascot') || [])];
-    const rect = arena?.getBoundingClientRect();
-    return { width: rect?.width || 0, viewportWidth: innerWidth,
-      actors: actors.map(actor => actor.getBoundingClientRect().left),
-      arenaZ: Number(getComputedStyle(arena).zIndex),
-      controlsZ: Number(getComputedStyle(document.querySelector('.project-tools')).zIndex) };
+    const arena=document.querySelector('#mascotArena'),actors=[...(arena?.querySelectorAll('.mascot')||[])],rect=arena?.getBoundingClientRect();
+    return {width:rect?.width||0,height:rect?.height||0,viewportWidth:innerWidth,viewportHeight:innerHeight,
+      actors:actors.map(actor=>{const r=actor.getBoundingClientRect();return {x:r.left,y:r.top};}),
+      colors:actors.map(actor=>getComputedStyle(actor.querySelector('.body-glass')).color),
+      arenaZ:Number(getComputedStyle(arena).zIndex)};
   });
-  if (mascotBefore.actors.length !== 2 || mascotBefore.width < mascotBefore.viewportWidth * .9) {
-    throw new Error('Mascot play lane is not spanning the footer: ' + JSON.stringify(mascotBefore));
+  if(mascotBefore.actors.length!==3||mascotBefore.width<mascotBefore.viewportWidth*.9||mascotBefore.height<mascotBefore.viewportHeight*.9){
+    throw new Error('Three-mascot full-screen playground is missing: '+JSON.stringify(mascotBefore));
   }
   await page.waitForTimeout(1800);
-  const mascotAfter = await page.evaluate(() => [...document.querySelectorAll('#mascotArena .mascot')].map(actor => actor.getBoundingClientRect().left));
-  if (mascotAfter.length !== 2 || mascotAfter.some((x, i) => Math.abs(x - mascotBefore.actors[i]) < 2)) {
-    throw new Error('Mascots are not visibly moving in the footer chase lane: ' + JSON.stringify({ mascotBefore, mascotAfter }));
+  const mascotAfter=await page.evaluate(()=>[...document.querySelectorAll('#mascotArena .mascot')].map(actor=>{const r=actor.getBoundingClientRect();return {x:r.left,y:r.top};}));
+  if(mascotAfter.length!==3||mascotAfter.some((p,i)=>Math.hypot(p.x-mascotBefore.actors[i].x,p.y-mascotBefore.actors[i].y)<2)){
+    throw new Error('All three mascots must move around the Creator background: '+JSON.stringify({mascotBefore,mascotAfter}));
   }
-  if (!(mascotBefore.arenaZ < mascotBefore.controlsZ)) {
-    throw new Error('Mascots must remain behind footer text and controls.');
+  const overlap=await page.evaluate(()=>{const a=[...document.querySelectorAll('#mascotArena .mascot')].map(e=>e.getBoundingClientRect());return a.some((r,i)=>a.slice(i+1).some(s=>Math.hypot((r.left+r.width/2)-(s.left+s.width/2),(r.top+r.height/2)-(s.top+s.height/2))<33));});
+  if(overlap)throw new Error('Bumper collision allowed mascot overlap.');
+  if(!mascotBefore.colors.some(c=>c.includes('66, 229, 154'))||!mascotBefore.colors.some(c=>c.includes('84, 207, 255'))||!mascotBefore.colors.some(c=>c.includes('255, 173, 85'))){
+    throw new Error('Green, blue and orange mascot glass materials are not all present: '+JSON.stringify(mascotBefore.colors));
   }
-  await page.screenshot({ path: path.join(debugDir, 'mascot-tag-lane.png'), fullPage: true, timeout: 60000 });
-  console.log('MASCOT FULL-WIDTH CHASE AND FIRST-PERSON COPY PASS', JSON.stringify({ mascotBefore, mascotAfter }));
-
+  await page.screenshot({path:path.join(debugDir,'mascot-fullscreen-tag.png'),fullPage:true,timeout:60000});
+  console.log('THREE GLASS MASCOTS / BUMPER TAG PASS',JSON.stringify({mascotBefore,mascotAfter}));
+ 
   const secureOrigin = await page.evaluate(() => ({ secure: window.isSecureContext, isolated: window.crossOriginIsolated, origin: location.origin }));
   if (!secureOrigin.secure) throw new Error('Godot browser smoke test requires a secure top-level context: ' + JSON.stringify(secureOrigin));
   await page.locator('[data-view="creator"]').click();

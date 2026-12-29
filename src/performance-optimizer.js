@@ -5,7 +5,7 @@ export class PerformanceOptimizer {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
     this.chunkSize=chunkSize;this.batchSize=batchSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
     this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
-    this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.lastTriangleAudit=0;this.cachedTriangles=0;this.visibleChunkCount=0;
+    this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.lastTriangleAudit=0;this.cachedTriangles=0;this.visibleChunkCount=0;this.lastSpatialPosition=null;this.lastSpatialForward=null;
     this.configureDevice();this.createStaticBatchGroup();
   }
   configureDevice() {
@@ -174,8 +174,14 @@ export class PerformanceOptimizer {
     const staticEntry=this.staticMembers.get(id);if(staticEntry){for(const component of staticEntry.components){try{component.batchGroupId=0;}catch{}}this.staticMembers.delete(id);}
   }
   update() {
-    const cameraPosition=this.camera.getPosition().clone();
-    this.updateChunkCulling();this.updateFoliageLod(cameraPosition);this.updatePropLods(cameraPosition);
+    const cameraPosition=this.camera.getPosition();
+    const cameraForward=this.camera.forward;
+    const moved=!this.lastSpatialPosition||this.lastSpatialPosition.distance(cameraPosition)>=0.35;
+    const turned=!this.lastSpatialForward||this.lastSpatialForward.dot(cameraForward)<0.9994;
+    if(moved||turned){
+      this.updateChunkCulling();this.updateFoliageLod(cameraPosition);this.updatePropLods(cameraPosition);
+      this.lastSpatialPosition=cameraPosition.clone();this.lastSpatialForward=cameraForward.clone();
+    }
     const now=performance.now();
     if(this.overlay&&now-this.lastStats>400){
       this.lastStats=now;const stats=this.app.stats;
