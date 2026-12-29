@@ -324,19 +324,6 @@ export class WorldBuilderTools {
   }
   getTerrainEntity() {return this.model.entities.find(e=>e.kind==='terrain')||null;}
   getTerrainRecord() {const data=this.getTerrainEntity();return data?this.terrainRecords.get(data.id):null;}
-  updateBillboards(cameraWorld) {
-    const cameraLocal = new pc.Vec3();
-    for (const record of this.foliageRecords.values()) {
-      if (record.data.type !== 'tree') continue;
-      const inverse = record.root.getWorldTransform().clone().invert();
-      inverse.transformPoint(cameraWorld, cameraLocal);
-      for (const chunk of record.chunks.values()) {
-        if (!chunk.node.enabled || !chunk.sets.low.meshes.some(mesh => mesh.visible)) continue;
-        const set = chunk.sets.low;
-        set.vb.setData(this.makeMatrices(chunk.points, chunk.origin, 'tree', 'low', cameraLocal));
-      }
-    }
-  }
   getChunkNodes() {
     const nodes=[];for(const r of this.terrainRecords.values())for(const c of r.chunks.values())nodes.push(c.node);
     for(const r of this.foliageRecords.values())for(const c of r.chunks.values())nodes.push(c.node);
