@@ -53,6 +53,11 @@ button{border-radius:12px}
 @keyframes mascot-arm{from{transform:rotate(-30deg)}to{transform:rotate(35deg)}}
 @keyframes mascot-leg{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}
 @media(prefers-reduced-motion:reduce){#mascotArena .mascot .arm,#mascotArena .mascot .leg{animation:none}}
+/* Mascots remain visible in the chrome while interactive labels stay in front. */
+.brand,.top-actions,.main-menu>*{position:relative;z-index:4}
+.panel>*{position:relative;z-index:4}
+.bottom-note,#engineStatus,.project-tools{position:relative;z-index:4}
+
 
 /* Build #26 — Dark Emerald Aero / Y2K skin. Existing editor controls and scene engine remain intact. */
 :root{color-scheme:dark;--deep:#030d09;--panel:#0a261a;--panel2:#103b29;--line:rgba(126,255,190,.22);--mint:#10b981;--glow:#34d399;--text:#e8fff2;--muted:#91bba2}
