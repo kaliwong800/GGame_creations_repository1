@@ -10,7 +10,7 @@ export class PerformanceOptimizer {
   }
   configureDevice() {
     const device=this.app.graphicsDevice;
-    device.maxPixelRatio=Math.min(window.devicePixelRatio||1,this.maxPixelRatio);
+    device.maxPixelRatio=window.devicePixelRatio||1;
     if(this.camera?.camera)this.camera.camera.frustumCulling=true;
   }
   createOverlay() {
@@ -168,7 +168,7 @@ export class PerformanceOptimizer {
         'VISIBLE CHUNKS '+this.visibleChunkCount,
         'PROP LOD '+this.propLods.size,
         'GPU MEMORY '+((stats.vramTotalBytes||0)/1048576).toFixed(1)+' MB',
-        'PIXEL RATIO '+Math.min(window.devicePixelRatio||1,this.maxPixelRatio).toFixed(2)
+        'PIXEL RATIO '+(this.app.graphicsDevice.maxPixelRatio||1).toFixed(2)
       ].join('\n');
     }
   }

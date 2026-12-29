@@ -40,7 +40,7 @@ button{border-radius:12px}
 @media(max-width:560px){.panel-heading{background:linear-gradient(180deg,#36c99f,#118e70 65%,#08624f)}.workspace{background:radial-gradient(ellipse at 50% 0%,#0b5142,#031a16 85%)}}
 
 /* Three glassy Frutiger Aero mascots roam the unused creator chrome and viewport. */
-#mascotArena.mascot-arena{position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;pointer-events:none;z-index:3;opacity:.82;contain:layout paint;isolation:isolate}
+#mascotArena.mascot-arena{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;z-index:3;opacity:.82;contain:layout paint;isolation:isolate}
 #mascotArena .mascot{position:absolute;left:0;top:0;width:42px;height:48px;display:block;will-change:transform;filter:drop-shadow(0 4px 7px #001c18a8);transform-origin:50% 50%}
 #mascotArena .mascot svg{display:block;width:42px;height:48px;overflow:visible}
 #mascotArena .mascot .arm{transform-box:fill-box;transform-origin:50% 12%;animation:mascot-arm .28s ease-in-out infinite alternate}
