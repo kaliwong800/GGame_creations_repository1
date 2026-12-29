@@ -4,7 +4,7 @@ export class PerformanceOptimizer {
   constructor(viewport,{chunkSize=64,batchSize=256,stats=true}={}) {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
     this.chunkSize=chunkSize;this.batchSize=batchSize;
-    this.rootChunks=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
+    this.rootChunks=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastSyncSignature=null;
     this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.lastTriangleAudit=0;this.cachedTriangles=0;this.visibleChunkCount=0;this.lastSpatialPosition=null;this.lastSpatialForward=null;
     this.configureDevice();const profiler=this.app.graphicsDevice.gpuProfiler;if(profiler)profiler.enabled=true;this.createStaticBatchGroup();
   }
@@ -104,10 +104,6 @@ export class PerformanceOptimizer {
     }
     this.visibleChunkCount=visible;
   }
-  updateFoliageLod() {
-    // Quality lock: foliage keeps its authored high-detail meshes at every distance.
-    // Medium/low copies are no longer generated, avoiding redundant GPU buffers and swaps.
-  }
   estimateTriangles() {
     let total=0;
     this.app.root.forEach(node=>{
@@ -127,7 +123,7 @@ export class PerformanceOptimizer {
     const moved=!this.lastSpatialPosition||this.lastSpatialPosition.distance(cameraPosition)>=0.35;
     const turned=!this.lastSpatialForward||this.lastSpatialForward.dot(cameraForward)<0.9994;
     if(moved||turned){
-      this.updateChunkCulling();this.updateFoliageLod(cameraPosition);this.updatePropLods(cameraPosition);
+      this.updateChunkCulling();
       this.lastSpatialPosition=cameraPosition.clone();this.lastSpatialForward=cameraForward.clone();
     }
     const now=performance.now();
