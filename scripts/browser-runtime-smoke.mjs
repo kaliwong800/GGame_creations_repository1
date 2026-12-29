@@ -179,6 +179,9 @@ try {
   const creatorBudget = await page.locator('#worldPerformanceOverlay').textContent();
   const drawCalls = Number(creatorBudget?.match(/DRAW CALLS\s+([\d,]+)/)?.[1]?.replaceAll(',', '') || 0);
   const triangles = Number(creatorBudget?.match(/TRIANGLES ~([\d,]+)/)?.[1]?.replaceAll(',', '') || 0);
+  if (!/FRAME\s+[\d.]+ MS/.test(creatorBudget||'') || !/CPU UPDATE\s+[\d.]+ MS/.test(creatorBudget||'') || !/CPU RENDER\s+[\d.]+ MS/.test(creatorBudget||'')) {
+    throw new Error('Creator performance overlay is missing frame and CPU timing diagnostics: '+creatorBudget);
+  }
   if (!drawCalls || drawCalls > 150 || triangles > 250000) {
     throw new Error('Creator render budget exceeded: ' + JSON.stringify({ drawCalls, triangles, creatorBudget }));
   }
