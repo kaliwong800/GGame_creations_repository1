@@ -124,13 +124,22 @@ export class PerformanceOptimizer {
     const frustum=this.camera.camera.frustum;let visible=0;
     for(const chunk of this.rootChunks.values()){
       const show=frustum.containsAabb(chunk.bounds);if(show)visible++;
-      for(const item of chunk.items)item.node.enabled=item.data.visible!==false&&show;
+      // Avoid touching PlayCanvas entity state on every frame when the camera
+      // remains in the same visibility state. This preserves culling exactly.
+      for(const item of chunk.items){
+        const enabled=item.data.visible!==false&&show;
+        if(item.node.enabled!==enabled)item.node.enabled=enabled;
+      }
     }
     for(const record of this.worldTools.terrainRecords.values())for(const chunk of record.chunks.values()){
-      const bounds=chunk.meshInstances[0].aabb;chunk.node.enabled=frustum.containsAabb(bounds);if(chunk.node.enabled)visible++;
+      const bounds=chunk.meshInstances[0].aabb,show=frustum.containsAabb(bounds);
+      if(chunk.node.enabled!==show)chunk.node.enabled=show;
+      if(show)visible++;
     }
     for(const record of this.worldTools.foliageRecords.values())for(const chunk of record.chunks.values()){
-      const bounds=chunk.sets.high.meshes[0].aabb;chunk.node.enabled=frustum.containsAabb(bounds);if(chunk.node.enabled)visible++;
+      const bounds=chunk.sets.high.meshes[0].aabb,show=frustum.containsAabb(bounds);
+      if(chunk.node.enabled!==show)chunk.node.enabled=show;
+      if(show)visible++;
     }
     this.visibleChunkCount=visible;
   }
@@ -140,7 +149,12 @@ export class PerformanceOptimizer {
       for(const chunk of record.chunks.values()){
         const center=worldTransform.transformPoint(chunk.center.clone()),distance=center.distance(cameraPosition);
         const level=distance<this.lodDistances[0]?'high':distance<this.lodDistances[1]?'medium':'low';
-        for(const name of ['high','medium','low'])for(const mi of chunk.sets[name].meshes)mi.visible=name===level;
+        // LOD is distance-banded; update mesh visibility only when crossing a
+        // band instead of rewriting every mesh's visible flag on every frame.
+        if(chunk.currentLod!==level){
+          for(const name of ['high','medium','low'])for(const mi of chunk.sets[name].meshes)mi.visible=name===level;
+          chunk.currentLod=level;
+        }
       }
     }
     const last=this.lastBillboardPosition;if(!last||last.distance(cameraPosition)>2){this.worldTools.updateBillboards(cameraPosition);this.lastBillboardPosition=cameraPosition.clone();}
