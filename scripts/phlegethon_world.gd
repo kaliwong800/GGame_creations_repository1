@@ -125,9 +125,10 @@ func _ready() -> void:
 	player.set_physics_process(true)
 	call_deferred("_finish_runtime_hydration", player)
 	_set_runtime_stage("core_world_ready")
-	if OS.has_feature("web"):
-		JavaScriptBridge.eval("document.documentElement.dataset.godotWorldReady = 'true';", true)
-	print("[GodotRenderProbe] CORE_WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " visible_meshes=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " viewport_size=", get_viewport().get_visible_rect().size)
+	# Browser readiness is published only by _on_first_frame_post_draw after
+	# the actual Kingdom frame has reached the renderer. Never release the
+	# browser smoke test or story gate on a pre-render scene-tree state.
+	print("[GodotRenderProbe] CORE_WORLD_READY camera_current=", player.camera.current, " viewport_camera=", get_viewport().get_camera_3d() == player.camera, " viewport_size=", get_viewport().get_visible_rect().size)
 	print("[GodotRenderProbe] WORLD_CAMERA position=", player.camera.global_position, " forward=", -player.camera.global_transform.basis.z, " player=", player.global_position, " world_scale=", world_root.scale)
 	print("[GodotRuntime] WORLD_READY")
 
@@ -430,7 +431,7 @@ func _on_first_frame_post_draw() -> void:
 	var frame_objects := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
 	print("[GodotFrameProbe] FIRST_FRAME_POST_DRAW objects_in_frame=", frame_objects, " camera=", get_viewport().get_camera_3d())
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true'; document.documentElement.dataset.godotFrameObjects = '" + str(frame_objects) + "';", true)
+		JavaScriptBridge.eval("document.documentElement.dataset.godotSceneReady = 'true'; document.documentElement.dataset.godotFirstFrameDrawn = 'true'; document.documentElement.dataset.godotWorldReady = 'true'; document.documentElement.dataset.godotFrameObjects = '" + str(frame_objects) + "';", true)
 		var pixel_probe_script := "requestAnimationFrame(() => { const c=document.querySelector('canvas'); const g=c?.getContext('webgl2')||c?.getContext('webgl'); if(!c||!g)return; const p=new Uint8Array(4); g.readPixels(Math.floor(c.width/2),Math.floor(c.height/2),1,1,g.RGBA,g.UNSIGNED_BYTE,p); document.documentElement.dataset.godotPixelCenter=Array.from(p).join(','); document.documentElement.dataset.godotPixelGlError=String(g.getError()); });"
 		JavaScriptBridge.eval(pixel_probe_script, true)
 	print("[GodotRuntime] FIRST_FRAME_DRAWN")
