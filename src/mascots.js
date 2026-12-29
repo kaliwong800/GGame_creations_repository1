@@ -1,9 +1,11 @@
-const TAG_COOLDOWN_SECONDS=3.0;\nexport function stepMascotTag(state,width,dt){
+const TAG_COOLDOWN_SECONDS=3.0;
+export function stepMascotTag(state,width,dt){
  const size=28,maxX=Math.max(0,width-size),step=Math.min(Math.max(dt,0),.05);
  const next={x:state.x.map(v=>Math.max(0,Math.min(maxX,v))),vx:[...state.vx],facing:[...state.facing],it:state.it,cooldown:Math.max(0,state.cooldown-step),phase:state.phase+step};
  if(width<=size)return {...next,x:[0,0],vx:[0,0]};
  const chaser=next.it,runner=1-chaser,gap=next.x[runner]-next.x[chaser],direction=gap===0?next.facing[chaser]:Math.sign(gap);
- const desired=[0,0];desired[chaser]=direction*23;// Both actors travel in the same direction: the runner stays ahead while
+ const desired=[0,0];desired[chaser]=direction*23;
+ // Both actors travel in the same direction: the runner stays ahead while
  // the faster chaser closes the gap, creating an actual chase instead of a collision.
  desired[runner]=direction*15+Math.sin(next.phase*2.1)*2.5;
  for(let i=0;i<2;i++){next.vx[i]+=(desired[i]-next.vx[i])*Math.min(1,step*4);next.x[i]+=next.vx[i]*step;if(next.x[i]<=0){next.x[i]=0;next.vx[i]=Math.abs(next.vx[i]);}else if(next.x[i]>=maxX){next.x[i]=maxX;next.vx[i]=-Math.abs(next.vx[i]);}if(Math.abs(next.vx[i])>.4)next.facing[i]=Math.sign(next.vx[i]);}
