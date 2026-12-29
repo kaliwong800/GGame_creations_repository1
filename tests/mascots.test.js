@@ -18,7 +18,7 @@ test('three-second tag cooldown prevents an immediate second tag',()=>{
  assert.ok(state.cooldown>2.9);
 });
 test('mascots have a full-width chase lane and retain motion after a viewport resize',()=>{
- let state={x:[14,320],vx:[18,-12],facing:[1,-1],it:0,cooldown:0,phase:0};
+ let state={x:[14,320],vx:[18,15],facing:[1,1],it:0,cooldown:0,phase:0};
  for(let i=0;i<60;i++)state=stepMascotTag(state,420,1/60);
  assert.ok(state.x[0]>=0&&state.x[1]<=392);
  assert.notDeepEqual(state.x,[14,320]);
