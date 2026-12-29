@@ -229,11 +229,13 @@ test('Foliage instance budgets are bounded for each phone memory tier',()=>{
  assert.match(builder,/deviceCap-this\.paintBuffer\.length/);
  assert.match(builder,/this\.paintBuffer\.length>=deviceCap/);
 });
-test('Foliage billboard work skips offscreen chunks and triangle diagnostics are throttled',()=>{
+test('Full-detail foliage avoids billboard updates and spatial diagnostics are throttled',()=>{
  const builder=readFileSync(new URL('../src/world-builder-tools.js',import.meta.url),'utf8');
  const optimizer=readFileSync(new URL('../src/performance-optimizer.js',import.meta.url),'utf8');
- assert.match(builder,/!chunk\.node\.enabled \|\| !chunk\.sets\.low\.meshes\.some\(mesh => mesh\.visible\)/);
- assert.match(optimizer,/last\.distance\(cameraPosition\)>2/);
+ assert.match(builder,/const high=this\.makeInstancedSet\(node,points,origin,record\.data\.type,'high'\)/);
+ assert.doesNotMatch(builder,/chunk\.sets\.low\.meshes/);
+ assert.match(optimizer,/distance\(cameraPosition\)>=0\.35/);
+ assert.match(optimizer,/cameraForward\.dot\(cameraForward\)<0\.9994/);
  assert.match(optimizer,/now-this\.lastTriangleAudit>2000/);
 });
 
