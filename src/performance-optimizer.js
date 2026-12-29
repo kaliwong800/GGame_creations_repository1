@@ -35,7 +35,7 @@ export class PerformanceOptimizer {
   sync(force=false) {
     const signature=this.model.entities.map(data=>[data.id,data.parentId||'',data.kind,data.visible!==false,data.static===true,data.lodEligible===true,data.color||'',...data.position,...data.rotation,...data.scale].join(',')).join(';');
     if(!force&&signature===this.lastSyncSignature)return;
-    this.lastSyncSignature=signature;
+    this.lastSyncSignature=signature;this.lastSpatialPosition=null;this.lastSpatialForward=null;
     this.syncStaticBatches();this.syncPropLods();this.buildRootChunks();
   }
   syncStaticBatches() {
