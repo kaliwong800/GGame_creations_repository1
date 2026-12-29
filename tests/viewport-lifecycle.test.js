@@ -72,12 +72,17 @@ test('performance optimizer disposal defers proxy mesh and material destruction 
 });
 
 
-test('GLB texture loading applies the active device texture-size cap', async () => {
+test('GLB texture loading preserves original source resolution on every device tier', async () => {
   const source = await readFile(new URL('../src/viewport.js', import.meta.url), 'utf8');
-  assert.match(source, /limitImportedTextures\(containerResource\)/);
-  assert.match(source, /getTextureTargetSize\(sourceWidth,sourceHeight,maxSize\)/);
-  assert.match(source, /texture\.setSource\(canvas\)/);
-  assert.match(source, /limitImportedTextures\(asset\.resource\)/);
+  const start = source.indexOf('limitImportedTextures(containerResource){');
+  const end = source.indexOf('\\n async loadModel', start);
+  assert.ok(start >= 0 && end > start, 'texture preservation guard must exist');
+  const method = source.slice(start, end);
+  assert.match(method, /Preserve authored texture resolution/);
+  assert.match(method, /return 0;/);
+  assert.doesNotMatch(method, /drawImage|setSource|getTextureTargetSize/,
+    'the loader must not resample or replace original texture data');
+  assert.match(source, /limitImportedTextures\\(asset\\.resource\\)/);
 });
 
 
