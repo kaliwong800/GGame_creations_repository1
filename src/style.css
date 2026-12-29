@@ -53,6 +53,10 @@ button{border-radius:12px}
 @keyframes mascot-arm{from{transform:rotate(-30deg)}to{transform:rotate(35deg)}}
 @keyframes mascot-leg{from{transform:rotate(28deg)}to{transform:rotate(-28deg)}}
 @media(prefers-reduced-motion:reduce){#mascotArena .mascot .arm,#mascotArena .mascot .leg{animation:none}}
+/* The mascots pass behind rendered 3D content, but remain visible in unused glass chrome. */
+canvas#viewport,.inspect-game-frame{position:relative;z-index:4}
+#transformGizmo,.viewport-toolbar,.viewport-modebar,.mini-map-button,.viewport-overlay,.inspect-hud,.touch-pad,.look-hint,.inspect-minimap-button{z-index:5}
+
 /* Mascots remain visible in the chrome while interactive labels stay in front. */
 .brand,.top-actions,.main-menu>*{position:relative;z-index:4}
 .panel>*{position:relative;z-index:4}
