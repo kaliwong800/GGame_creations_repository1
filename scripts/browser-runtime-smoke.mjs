@@ -184,6 +184,8 @@ try {
   if (!drawCalls || drawCalls > 150 || triangles > 250000) {
     throw new Error('Creator render budget exceeded: ' + JSON.stringify({ drawCalls, triangles, creatorBudget }));
   }
+  const propLodCount=Number(creatorBudget?.match(/PROP LOD\\s+(\\d+)/)?.[1]||0);
+  if(propLodCount!==0)throw new Error('Visual quality lock failed: authored meshes were replaced by prop LOD proxies: '+creatorBudget);
   console.log('CREATOR MOBILE RENDER BUDGET PASS', JSON.stringify({ drawCalls, triangles }));
 
   const lifecyclePage = await browser.newPage();

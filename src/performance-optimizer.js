@@ -6,7 +6,7 @@ export class PerformanceOptimizer {
     this.chunkSize=chunkSize;this.batchSize=batchSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
     this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
     this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.lastTriangleAudit=0;this.cachedTriangles=0;this.visibleChunkCount=0;this.lastSpatialPosition=null;this.lastSpatialForward=null;
-    this.configureDevice();this.createStaticBatchGroup();
+    this.configureDevice();const profiler=this.app.graphicsDevice.gpuProfiler;if(profiler)profiler.enabled=true;this.createStaticBatchGroup();
   }
   configureDevice() {
     const device=this.app.graphicsDevice;
@@ -62,14 +62,11 @@ export class PerformanceOptimizer {
     if(changed)this.app.batcher.generate([this.staticGroup.id]);
   }
   syncPropLods() {
-    const alive=new Set();
-    for(const data of this.model.entities){
-      if(!data.lodEligible)continue;
-      const node=this.viewport.nodes.get(data.id);if(!node)continue;
-      alive.add(data.id);
-      const existing=this.propLods.get(data.id);if(!existing)this.createPropLod(data,node);else{existing.node=node;existing.data=data;existing.bounds=this.boundsForNode(node);existing.renderComponents=this.getRenderComponents(node);}
+    // Quality lock: never replace authored geometry with box or billboard proxies.
+    for(const entry of this.propLods.values()){
+      entry.medium?.destroy();entry.low?.destroy();entry.material?.destroy();
     }
-    for(const [id,entry] of this.propLods){if(!alive.has(id)){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}}
+    this.propLods.clear();
   }
   createProxy(name,type,material) {
     const entity=new pc.Entity(name);entity.addComponent('render',{type,material});this.app.root.addChild(entity);entity.enabled=false;return entity;
@@ -82,27 +79,8 @@ export class PerformanceOptimizer {
     this.propLods.set(data.id,{node,medium,low,material,bounds,renderComponents:this.getRenderComponents(node),level:-1,data});
   }
   isNodeEnabledInHierarchy(node) { for(let current=node;current;current=current.parent)if(!current.enabled)return false;return true; }
-  updatePropLods(cameraPosition) {
-    for(const [id,entry] of this.propLods){
-      const bounds=entry.bounds;if(!bounds)continue;
-      const center=bounds.center,size=bounds.halfExtents.clone().mulScalar(2);
-      const proxySignature=[center.x,center.y,center.z,size.x,size.y,size.z].join('|');
-      if(entry.proxySignature!==proxySignature){
-        entry.medium.setPosition(center);entry.medium.setLocalScale(Math.max(.1,size.x),Math.max(.1,size.y),Math.max(.1,size.z));
-        entry.low.setPosition(center);entry.low.setLocalScale(Math.max(1,size.x),Math.max(1,size.y),1);
-        entry.proxySignature=proxySignature;
-      }
-      const dx=cameraPosition.x-center.x,dz=cameraPosition.z-center.z;
-      const distance=center.distance(cameraPosition),selected=this.model.selectedId===id;
-      const level=selected||distance<this.lodDistances[0]?0:distance<this.lodDistances[1]?1:2;
-      const visible=this.isNodeEnabledInHierarchy(entry.node);
-      if(entry.level!==level||entry.visible!==visible){
-        entry.low.setEulerAngles(90,Math.atan2(dx,dz)*180/Math.PI,0);
-        for(const component of entry.renderComponents)component.enabled=visible&&level===0;
-        entry.medium.enabled=visible&&level===1;entry.low.enabled=visible&&level===2;
-        entry.level=level;entry.visible=visible;
-      }
-    }
+  updatePropLods() {
+    // Authored render components remain enabled at every distance; no visual LOD downgrade.
   }
   buildRootChunks() {
     this.rootChunks.clear();
