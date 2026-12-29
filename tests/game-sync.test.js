@@ -157,6 +157,14 @@ test('Kingdom first-person camera starts level enough to see the throne room', a
  assert.ok(startupAngles.every(angle=>angle>=-5&&angle<=10),'camera must not point down into the floor before the throne is visible');
 });
 
+test('Browser world readiness is published only after the first rendered frame', async () => {
+ const world=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
+ const postDraw=world.slice(world.indexOf('func _on_first_frame_post_draw'),world.indexOf('func _set_runtime_stage'));
+ const coreReady=world.slice(world.indexOf('func _ready'),world.indexOf('func _kingdom_environment_setup'));
+ assert.match(postDraw,/godotFirstFrameDrawn = 'true'[\s\S]*godotWorldReady = 'true'/);
+ assert.doesNotMatch(coreReady,/godotWorldReady = 'true'/);
+});
+
 test('Kingdom spawn rejects roofs and settles the bottom-anchored capsule onto ground level', async () => {
  const world=await readFile(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
  assert.match(world,/waypoint\.y < -1\.5 or waypoint\.y > 1\.25/);
