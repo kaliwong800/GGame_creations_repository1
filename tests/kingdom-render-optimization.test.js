@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const world = readFileSync(new URL('../scripts/phlegethon_world.gd', import.meta.url), 'utf8');
+const optimizer = readFileSync(new URL('../src/performance-optimizer.js', import.meta.url), 'utf8');
 
 test('Kingdom fallback batches static visuals without deleting collision bodies', () => {
   const buildStart = world.indexOf('func _build_kingdom_fallback()');
@@ -35,4 +36,13 @@ test('static mesh batching remains material-aware and excludes animated or trans
   assert.match(optimizer, /append_from\(instance\.mesh, surface, relative_transform\)/);
   assert.match(optimizer, /instance\.queue_free\(\)/,
     'only merged visual instances are removed; parent collision bodies remain');
+});
+
+test('runtime optimizer avoids redundant per-frame visibility and LOD writes', () => {
+  assert.match(optimizer, /if\(item\.node\.enabled!==enabled\)item\.node\.enabled=enabled/,
+    'root chunk visibility must only be assigned when it changes');
+  assert.match(optimizer, /if\(chunk\.node\.enabled!==show\)chunk\.node\.enabled=show/,
+    'terrain and foliage chunk visibility must only be assigned when it changes');
+  assert.match(optimizer, /if\(chunk\.currentLod!==level\)/,
+    'foliage mesh visibility must only be rewritten when crossing an LOD band');
 });
