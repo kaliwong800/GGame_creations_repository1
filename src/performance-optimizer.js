@@ -1,10 +1,10 @@
 import * as pc from 'playcanvas';
 
 export class PerformanceOptimizer {
-  constructor(viewport,{chunkSize=64,batchSize=256,maxPixelRatio=1.5,lodDistances=[70,180],stats=true}={}) {
+  constructor(viewport,{chunkSize=64,batchSize=256,stats=true}={}) {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
-    this.chunkSize=chunkSize;this.batchSize=batchSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
-    this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
+    this.chunkSize=chunkSize;this.batchSize=batchSize;
+    this.rootChunks=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
     this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.lastTriangleAudit=0;this.cachedTriangles=0;this.visibleChunkCount=0;this.lastSpatialPosition=null;this.lastSpatialForward=null;
     this.configureDevice();const profiler=this.app.graphicsDevice.gpuProfiler;if(profiler)profiler.enabled=true;this.createStaticBatchGroup();
   }
@@ -36,7 +36,7 @@ export class PerformanceOptimizer {
     const signature=this.model.entities.map(data=>[data.id,data.parentId||'',data.kind,data.visible!==false,data.static===true,data.lodEligible===true,data.color||'',...data.position,...data.rotation,...data.scale].join(',')).join(';');
     if(!force&&signature===this.lastSyncSignature)return;
     this.lastSyncSignature=signature;this.lastSpatialPosition=null;this.lastSpatialForward=null;
-    this.syncStaticBatches();this.syncPropLods();this.buildRootChunks();
+    this.syncStaticBatches();this.buildRootChunks();
   }
   syncStaticBatches() {
     if(!this.staticGroup||!this.app.batcher)return;
@@ -60,23 +60,6 @@ export class PerformanceOptimizer {
     }
     this.staticMembers=next;
     if(changed)this.app.batcher.generate([this.staticGroup.id]);
-  }
-  syncPropLods() {
-    // Quality lock: never replace authored geometry with box or billboard proxies.
-    for(const entry of this.propLods.values()){
-      entry.medium?.destroy();entry.low?.destroy();entry.material?.destroy();
-    }
-    this.propLods.clear();
-  }
-  createProxy(name,type,material) {
-    const entity=new pc.Entity(name);entity.addComponent('render',{type,material});this.app.root.addChild(entity);entity.enabled=false;return entity;
-  }
-  createPropLod(data,node) {
-    const bounds=this.boundsForNode(node);if(!bounds)return;
-    const material=new pc.StandardMaterial();material.diffuse.fromString(data.color||'#8b938b');material.roughness=.95;material.update();
-    const medium=this.createProxy('Prop LOD · Simplified','box',material);
-    const low=this.createProxy('Prop LOD · Billboard','plane',material);
-    this.propLods.set(data.id,{node,medium,low,material,bounds,renderComponents:this.getRenderComponents(node),level:-1,data});
   }
   isNodeEnabledInHierarchy(node) { for(let current=node;current;current=current.parent)if(!current.enabled)return false;return true; }
   updatePropLods() {
@@ -136,7 +119,6 @@ export class PerformanceOptimizer {
     return total;
   }
   removeEntity(id) {
-    const entry=this.propLods.get(id);if(entry){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}
     const staticEntry=this.staticMembers.get(id);if(staticEntry){for(const component of staticEntry.components){try{component.batchGroupId=0;}catch{}}this.staticMembers.delete(id);}
   }
   update() {
@@ -166,7 +148,7 @@ export class PerformanceOptimizer {
         'DRAW CALLS '+Math.round(stats.drawCallCount||0),
         'TRIANGLES ~'+Math.round(triangles).toLocaleString(),
         'VISIBLE CHUNKS '+this.visibleChunkCount,
-        'PROP LOD '+this.propLods.size,
+        'PROP LOD DISABLED (QUALITY LOCK)',
         'GPU MEMORY '+((stats.vramTotalBytes||0)/1048576).toFixed(1)+' MB',
         'PIXEL RATIO '+(this.app.graphicsDevice.maxPixelRatio||1).toFixed(2)
       ].join('\n');
@@ -177,14 +159,8 @@ export class PerformanceOptimizer {
     this.overlay?.remove();
     if(releaseGpuResources){
       const destroyed=new Set();
-      for(const entry of this.propLods.values()){
-        entry.medium?.destroy();
-        entry.low?.destroy();
-        if(entry.material&&!destroyed.has(entry.material)){destroyed.add(entry.material);entry.material.destroy?.();}
-      }
       if(this.staticGroup&&this.app?.batcher)this.app.batcher.removeGroup(this.staticGroup.id);
     }
-    this.propLods.clear();
     this.staticMembers.clear();
     this.rootChunks.clear();
     this.overlay=null;
