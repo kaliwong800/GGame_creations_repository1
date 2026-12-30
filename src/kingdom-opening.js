@@ -11,8 +11,8 @@ export function buildKingdomOpeningScene(){
  const cyl=(n,x,y,z,diam,height,c=C.stone,t='masonry')=>add(n,'cylinder',[x,y,z],[diam,height,diam],c,[0,0,0],t);
  const W=42,D=72;
  // Foundation, stone slab floor, and individual inset tiles with alternating worn limestone.
- box('Kingdom foundation',0,-.65,0,W,.9,D,C.dark);
- for(let x=-19;x<=19;x+=4)for(let z=-24;z<=40;z+=4){
+ box('Kingdom foundation',0,-.65,9.5,W,.9,D,C.dark);
+ for(let x=-19;x<=19;x+=4)for(let z=-24;z<=44;z+=4){
   box('Cut limestone floor tile',x,-.12,z,3.92,.22,3.92,((x/4+z/4)%2===0)?'#77716a':'#625e59');
   if(Math.abs(x)<18&&Math.abs(z)<23){
    box('Tile edge inlay',x,-.005,z,3.78,.025,.035,C.gold,[0,0,0],'gold');
