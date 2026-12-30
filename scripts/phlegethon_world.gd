@@ -134,26 +134,34 @@ func _ready() -> void:
 
 
 func _kingdom_environment_setup() -> void:
+	# Daylight diagnostic exterior: open roof/wall gaps show a bright sky, and
+	# directional shadows make any remaining leaks readable from inside the hall.
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.035, 0.043, 0.06)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.62, 0.55, 0.43)
-	e.ambient_light_energy = 0.72
+	e.background_mode = Environment.BG_SKY
+	e.sky = Sky.new()
+	var daylight_sky := ProceduralSkyMaterial.new()
+	daylight_sky.sky_top_color = Color(0.20, 0.42, 0.68)
+	daylight_sky.sky_horizon_color = Color(0.72, 0.80, 0.86)
+	daylight_sky.ground_bottom_color = Color(0.16, 0.19, 0.22)
+	daylight_sky.ground_horizon_color = Color(0.55, 0.61, 0.65)
+	daylight_sky.energy_multiplier = 1.0
+	e.sky.sky_material = daylight_sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.9
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
-	e.glow_intensity = 0.28
-	e.glow_bloom = 0.08
+	e.glow_intensity = 0.22
+	e.glow_bloom = 0.05
 	e.ssao_enabled = false
 	env.environment = e
 	world_root.add_child(env)
 	var key_light := DirectionalLight3D.new()
 	key_light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	key_light.light_color = Color(1.0, 0.82, 0.62)
-	key_light.light_energy = 1.05
-	key_light.shadow_enabled = not OS.has_feature("web")
-	key_light.directional_shadow_max_distance = 52.0
+	key_light.light_color = Color(1.0, 0.91, 0.78)
+	key_light.light_energy = 1.65
+	key_light.shadow_enabled = true
+	key_light.directional_shadow_max_distance = 60.0
 	world_root.add_child(key_light)
 	var window_fill := OmniLight3D.new()
 	window_fill.position = Vector3(0.0, 18.0, -4.0)
@@ -229,7 +237,7 @@ func _build_kingdom_fallback() -> void:
 		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 42.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
 	add_box.call(room, "Portal crown", Vector3(0.0, 11.0, 42.1), Vector3(12.5, 1.2, 2.1), pale_stone)
 	# Solid upper masonry closes the gap between the portal crown and the vaulted roof.
-	add_box.call(room, "Doorway upper roof infill", Vector3(0.0, 12.375, 42.1), Vector3(10.8, 1.2, 2.1), stone)
+	add_box.call(room, "Doorway upper roof infill", Vector3(0.0, 12.4, 42.1), Vector3(13.2, 1.8, 3.4), stone)
 	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
 	for x in [-3.1, -1.55, 1.55, 3.1]:
 		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 42.48), Vector3(1.2, 7.8, 0.16), wood)

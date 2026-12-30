@@ -131,7 +131,7 @@ test('World Map and minimap show the Kingdom castle floor plan as Floor One',()=
  assert.doesNotMatch(map,/drawPhlegethon|LAVA ABYSS|PHLEGETHON · OBSIDIAN RUINS|drawArchipelago|drawIsland|CENTRAL CITY|CRASH MARSH|FARM \/ SUBURBAN/);
 });
 test('Creator scene and runtime storage are isolated from retired prototype data',()=>{
- assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v6/);assert.match(worldSource,/ApotheosisCreatorScene/);
+ assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v7/);assert.match(worldSource,/ApotheosisCreatorScene/);
  assert.match(worldSource,/__apotheosisCreatorSceneFetchCallback/);assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/apotheosis-creator-local/);
  assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/__apotheosis_scene/);
 });
@@ -326,4 +326,9 @@ test('Doorway upper roof infill exists in both the authored and fallback castle 
  const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
  assert.match(creator,/Doorway upper roof infill/);
  assert.match(worldSource,/Doorway upper roof infill/);
+ assert.match(creator,/0,12\.4,42\.1,13\.2,1\.8,3\.4/);
+ assert.match(worldSource,/Vector3\(0\.0, 12\.4, 42\.1\), Vector3\(13\.2, 1\.8, 3\.4\)/);
+ assert.match(worldSource,/Environment\.BG_SKY/);
+ assert.match(worldSource,/daylight_sky\.sky_top_color/);
+ assert.match(worldSource,/key_light\.shadow_enabled = true/);
 });
