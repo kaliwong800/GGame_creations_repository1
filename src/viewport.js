@@ -38,7 +38,7 @@ export class EngineViewport {
 }
  getSharedMaterial(data){
   const surface=data.materialData||{},color=data.color||'#91ad82';
-  const key=[color,surface.roughness??.72,surface.metallic??0,surface.emission??0,surface.surfaceType||'stone',data.kind].join('|');
+  const key=[color,surface.roughness??.72,surface.metallic??0,surface.emission??0,surface.surfaceType||'stone'].join('|');
   let material=this.materialCache.get(key);
   if(material)return material;
   material=new pc.StandardMaterial();material.diffuse.fromString(color);material.diffuseTint=true;
