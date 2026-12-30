@@ -200,9 +200,9 @@ func _build_kingdom_fallback() -> void:
 			collider.shape = collision
 			holder.add_child(collider)
 	# Foundation, inset limestone tile grid, and a walkable collision surface.
-	add_box.call(room, "Kingdom foundation", Vector3(0.0, -0.65, 0.0), Vector3(40.0, 1.0, 72.0), stone, true)
+	add_box.call(room, "Kingdom foundation", Vector3(0.0, -0.65, 9.5), Vector3(40.0, 1.0, 72.0), stone, true)
 	for x in range(-18, 19, 4):
-		for z in range(-24, 43, 4):
+		for z in range(-24, 45, 4):
 			add_box.call(room, "Cut limestone floor tile", Vector3(float(x), -0.08, float(z)), Vector3(3.9, 0.18, 3.9), floor_stone)
 	# Individual ashlar wall blocks, heavy plinths and upper carved courses.
 	for x in range(-18, 19, 6):
