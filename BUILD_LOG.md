@@ -92,3 +92,8 @@ First-person integration verification: Actions run #51273223824 succeeded and pu
 - Added a bounded automatic step-assist for small floor transitions and ordinary stair risers, with walkable-surface validation and floor snapping; tall walls remain blocking.
 - Added regression tests for touch-zone isolation, smoothed look, step traversal, and matching doorway roof infill in both scene sources.
 - Verification: GitHub Actions run #115 validates the initial player change; the final combined source revision is queued for a fresh full validation/deployment.
+
+## Doorway roof closure and daylight leak inspection
+- Expanded the entrance roof infill across the full doorway pier span and increased its depth/height to overlap the surrounding roof masonry, removing the side and top seams left by the earlier narrow patch.
+- Changed the Kingdom exterior to a clear daytime procedural sky and enabled directional sunlight shadows so remaining wall/roof openings are visible as daylight leaks during inspection.
+- Bumped the opening-scene revision to v7 so saved local throne-room scenes rebuild with the corrected doorway geometry.
