@@ -2,12 +2,13 @@ extends CharacterBody3D
 
 class TouchHud extends Control:
 	var move_vector := Vector2.ZERO
+	var move_origin := Vector2.ZERO
 	var sprint_active := false
 	var jump_active := false
 
 	func _draw() -> void:
 		var size := get_viewport_rect().size
-		var move_center := Vector2(size.x * 0.17, size.y * 0.78)
+		var move_center := move_origin if move_origin != Vector2.ZERO else Vector2(size.x * 0.17, size.y * 0.78)
 		draw_circle(move_center, 66.0, Color(0.025, 0.075, 0.065, 0.52))
 		draw_arc(move_center, 66.0, 0.0, TAU, 48, Color(0.43, 0.39, 0.20, 0.7), 3.0)
 		draw_circle(move_center + move_vector * 39.0, 26.0, Color(0.38, 0.42, 0.19, 0.78))
@@ -25,8 +26,9 @@ class TouchHud extends Control:
 
 @export var move_speed := 6.0
 @export var sprint_speed := 9.0
-@export var look_sensitivity := 0.0022
+@export var look_sensitivity := 0.0017
 @export var jump_velocity := 6.5
+@export var max_step_height := 0.58
 var gravity := 18.0
 var camera_pivot: Node3D
 var camera: Camera3D
@@ -40,6 +42,9 @@ var look_touch_id := -1
 var sprint_touch_id := -1
 var jump_touch_id := -1
 var last_look_pos := Vector2.ZERO
+var pending_touch_look := Vector2.ZERO
+var smoothed_touch_look := Vector2.ZERO
+var joystick_origin := Vector2.ZERO
 var touch_hud: TouchHud
 var minimap_publish_elapsed := 0.0
 
@@ -72,6 +77,11 @@ func _ready() -> void:
 	camera.near = 0.1
 	camera.far = 1000.0
 	camera_pivot.add_child(camera)
+	floor_max_angle = deg_to_rad(48.0)
+	floor_snap_length = 0.65
+	floor_constant_speed = true
+	floor_stop_on_slope = true
+	safe_margin = 0.04
 	# The camera is created dynamically after the player enters the scene tree;
 	# explicitly activate it now so the Web export never starts without an active viewport camera.
 	camera.make_current()
@@ -83,6 +93,7 @@ func _ready() -> void:
 		touch_hud = TouchHud.new()
 		touch_hud.name = "TouchHud"
 		touch_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		touch_hud.move_origin = Vector2(get_viewport_rect().size.x * 0.17, get_viewport_rect().size.y * 0.78)
 		touch_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		touch_layer.add_child(touch_hud)
 
@@ -90,8 +101,12 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var screen_size := get_viewport().get_visible_rect().size
 		if event.pressed:
-			if event.position.x < screen_size.x * 0.45 and event.position.y > screen_size.y * 0.52 and joystick_touch_id == -1:
+			# Left half is movement-only; it can never capture a camera-look finger.
+			if event.position.x < screen_size.x * 0.50 and event.position.y > screen_size.y * 0.48 and joystick_touch_id == -1:
 				joystick_touch_id = event.index
+				joystick_origin = event.position
+				if touch_hud:
+					touch_hud.move_origin = joystick_origin
 				_update_touch_move(event.position, screen_size)
 			elif event.position.x > screen_size.x * 0.86 and event.position.y > screen_size.y * 0.70 and jump_touch_id == -1:
 				jump_touch_id = event.index
@@ -105,18 +120,23 @@ func _input(event: InputEvent) -> void:
 				if touch_hud:
 					touch_hud.sprint_active = true
 					touch_hud.queue_redraw()
-			elif event.position.x > screen_size.x * 0.48 and look_touch_id == -1:
+			elif event.position.x >= screen_size.x * 0.50 and event.position.y < screen_size.y * 0.70 and look_touch_id == -1:
+				# Only the upper-right touch zone controls camera look.
 				look_touch_id = event.index
 				last_look_pos = event.position
 		else:
 			if event.index == joystick_touch_id:
 				joystick_touch_id = -1
+				joystick_origin = Vector2.ZERO
 				touch_move = Vector2.ZERO
 				if touch_hud:
 					touch_hud.move_vector = Vector2.ZERO
+					touch_hud.move_origin = Vector2(get_viewport_rect().size.x * 0.17, get_viewport_rect().size.y * 0.78)
 					touch_hud.queue_redraw()
 			elif event.index == look_touch_id:
 				look_touch_id = -1
+				pending_touch_look = Vector2.ZERO
+				smoothed_touch_look = Vector2.ZERO
 			elif event.index == sprint_touch_id:
 				sprint_touch_id = -1
 				touch_sprint = false
@@ -133,12 +153,11 @@ func _input(event: InputEvent) -> void:
 		if event.index == joystick_touch_id:
 			_update_touch_move(event.position, screen_size)
 		elif event.index == look_touch_id:
-			rotate_y(-event.relative.x * look_sensitivity)
-			camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - event.relative.y * look_sensitivity, deg_to_rad(-82.0), deg_to_rad(82.0))
+			pending_touch_look += event.relative.limit_length(42.0)
 
 func _update_touch_move(position: Vector2, screen_size: Vector2) -> void:
-	var center := Vector2(screen_size.x * 0.17, screen_size.y * 0.78)
-	touch_move = ((position - center) / 66.0).limit_length(1.0)
+	var center := joystick_origin if joystick_origin != Vector2.ZERO else Vector2(screen_size.x * 0.17, screen_size.y * 0.78)
+	touch_move = _apply_stick_deadzone((position - center) / 66.0, 0.12).limit_length(1.0)
 	if touch_hud:
 		touch_hud.move_vector = touch_move
 		touch_hud.queue_redraw()
@@ -173,6 +192,12 @@ func _physics_process(delta: float) -> void:
 		if gamepad_look != Vector2.ZERO:
 			rotate_y(-gamepad_look.x * 2.4 * delta)
 			camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - gamepad_look.y * 2.0 * delta, deg_to_rad(-82.0), deg_to_rad(82.0))
+	var look_alpha := clampf(delta * 20.0, 0.0, 1.0)
+	smoothed_touch_look = smoothed_touch_look.lerp(pending_touch_look, look_alpha)
+	pending_touch_look = Vector2.ZERO
+	if look_touch_id != -1 and smoothed_touch_look.length_squared() > 0.01:
+		rotate_y(-smoothed_touch_look.x * look_sensitivity)
+		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - smoothed_touch_look.y * look_sensitivity, deg_to_rad(-82.0), deg_to_rad(82.0))
 	var x_input := float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)) + touch_move.x + gamepad_move.x
 	var z_input := float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)) + touch_move.y + gamepad_move.y
 	var input_dir := Vector2(x_input, z_input).normalized()
@@ -194,6 +219,7 @@ func _physics_process(delta: float) -> void:
 	if touch_jump_requested and is_on_floor():
 		velocity.y = jump_velocity
 	touch_jump_requested = false
+	_try_step_up(Vector3(velocity.x, 0.0, velocity.z) * delta)
 	move_and_slide()
 	# Publish the live player position for the Creator-side first-person minimap.
 	minimap_publish_elapsed += delta
@@ -202,3 +228,22 @@ func _physics_process(delta: float) -> void:
 		var storage := JavaScriptBridge.get_interface("localStorage")
 		if storage != null:
 			storage.setItem("apotheosis_player_position_v1", JSON.stringify({"x": global_position.x, "y": global_position.y, "z": global_position.z}))
+
+
+func _try_step_up(horizontal_motion: Vector3) -> void:
+	# Step assist handles carpet edges and ordinary stair risers without climbing walls.
+	if not is_on_floor() or horizontal_motion.length_squared() < 0.0001:
+		return
+	var step_height := clampf(max_step_height, 0.1, 0.62)
+	var raised_transform := global_transform
+	raised_transform.origin += Vector3.UP * step_height
+	if test_move(raised_transform, horizontal_motion):
+		return
+	var landing_transform := raised_transform
+	landing_transform.origin += horizontal_motion
+	var down_hit := KinematicCollision3D.new()
+	if not test_move(landing_transform, Vector3.DOWN * (step_height + 0.14), down_hit):
+		return
+	if down_hit.get_normal().dot(Vector3.UP) < cos(floor_max_angle):
+		return
+	global_position.y += step_height
