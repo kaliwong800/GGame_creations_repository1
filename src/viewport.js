@@ -4,7 +4,7 @@ import { PerformanceOptimizer } from './performance-optimizer.js';
 import { getDeviceProfile } from './device-profile.js';
 import { getTextureTargetSize } from './texture-budget.js';
 export class EngineViewport {
- constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.modelAssets=new Map();this.modelLoadTokens=new Map();this.modelSources=new Map();this.materialCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
+ constructor(canvas,model,assetStore=null){this.canvas=canvas;this.model=model;this.assetStore=assetStore;this.assetUrls=new Map();this.nodes=new Map();this.yaw=35;this.pitch=-28;this.distance=17;this.target=new pc.Vec3(0,0,0);this.mode='translate';this.originalParent=canvas.parentElement;this.gizmo=canvas.parentElement.querySelector('#transformGizmo');this.firstPerson=false;this.fpPosition=new pc.Vec3(0,1.7,8);this.moveInputs=new Set();this.moveFrame=0;this.modelLoads=new Set();this.loadedModelBytes=0;this.modelAssetBytes=new Map();this.modelAssets=new Map();this.modelLoadTokens=new Map();this.modelSources=new Map();this.materialCache=new Map();this.primitiveMeshCache=new Map();this.entitySignatures=new Map();this.syncRevision=0;this.syncedRevision=0;this.syncPromise=null;this._graphicsReleaseInProgress=false;this._graphicsReleased=false;this.gizmo?.addEventListener('pointerdown',e=>this.beginGizmoDrag(e));this.model.subscribe(()=>this.drawGizmo());}
  async start(){
   const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<768;
   const profile=getDeviceProfile({coarsePointer:mobile,mobile});
@@ -90,6 +90,29 @@ export class EngineViewport {
   texture.anisotropy=Math.min(8,this.app.graphicsDevice.maxAnisotropy||1);
   this.masonryNormalTexture=texture;return texture;
  }
+ createPrimitiveMesh(kind){
+  if(kind!=='sphere')return null;
+  const key='sphere:16x12';
+  let mesh=this.primitiveMeshCache.get(key);
+  if(mesh)return mesh;
+  // Decorative spheres use a smooth 16-by-12 latitude/longitude mesh.
+  // This retains a rounded silhouette and per-vertex normals without the
+  // thousands of triangles in the engine's default high-density sphere.
+  const longitude=16,latitude=12,positions=[],normals=[],indices=[];
+  for(let y=0;y<=latitude;y++){
+   const v=y/latitude,phi=v*Math.PI,sinPhi=Math.sin(phi),cosPhi=Math.cos(phi);
+   for(let x=0;x<=longitude;x++){
+    const u=x/longitude,theta=u*Math.PI*2,nx=-sinPhi*Math.cos(theta),ny=cosPhi,nz=sinPhi*Math.sin(theta);
+    positions.push(nx*.5,ny*.5,nz*.5);normals.push(nx,ny,nz);
+   }
+  }
+  for(let y=0;y<latitude;y++)for(let x=0;x<longitude;x++){
+   const a=y*(longitude+1)+x,b=a+longitude+1;
+   indices.push(a,b,a+1,a+1,b,b+1);
+  }
+  mesh=new pc.Mesh(this.app.graphicsDevice);mesh.setPositions(positions);mesh.setNormals(normals);mesh.setIndices(indices);mesh.update();
+  this.primitiveMeshCache.set(key,mesh);return mesh;
+ }
  makeNode(data){
   let node;
   if(data.kind==='terrain')node=this.worldBuilderTools.createTerrainNode(data);
@@ -99,7 +122,7 @@ export class EngineViewport {
     if(data.kind==='group'||data.kind==='model'){}
     else if(data.kind==='light')node.addComponent('light',{type:'omni',color:new pc.Color(1,.84,.62),intensity:2,range:12});
     else if(data.kind==='camera'){node.addComponent('camera',{fov:60,nearClip:.1,farClip:1000});node.camera.enabled=false;}
-    else{const material=this.getSharedMaterial(data);node.addComponent('render',{type:data.kind,material});}
+    else{const material=this.getSharedMaterial(data),mesh=this.createPrimitiveMesh(data.kind);if(mesh)node.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,material)]});else node.addComponent('render',{type:data.kind,material});}
   }
   this.app.root.addChild(node);this.nodes.set(data.id,node);
   if(data.kind==='model'&&(data.modelData||data.modelAssetId))this.loadModel(data,node);
@@ -332,7 +355,7 @@ export class EngineViewport {
   // Do not manually destroy Mesh, VertexBuffer, Texture or Material objects here:
   // their graphics-device lifetime ends with AppBase.destroy(), and a lost context
   // cannot safely accept deleteBuffer calls.
-  this.materialCache.clear();this.masonryTexture=null;this.masonryNormalTexture=null;this.masonryCanvas=null;
+  this.materialCache.clear();this.primitiveMeshCache.clear();this.masonryTexture=null;this.masonryNormalTexture=null;this.masonryCanvas=null;
   this.modelLoads.clear();this.modelLoadTokens.clear();this.modelSources.clear();this.modelAssetBytes.clear();this.loadedModelBytes=0;this.modelAssets.clear();this.camera=null;this.mapCamera=null;this.worldBuilderTools=null;this.performanceOptimizer=null;this.active=false;
   this._graphicsReleased=true;this._graphicsReleaseInProgress=false;
  }
