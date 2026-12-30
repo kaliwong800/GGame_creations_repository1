@@ -7,7 +7,7 @@ class TouchHud extends Control:
 	var jump_active := false
 
 	func _draw() -> void:
-		var size := get_viewport_rect().size
+		var size := get_viewport().get_visible_rect().size
 		var move_center := move_origin if move_origin != Vector2.ZERO else Vector2(size.x * 0.17, size.y * 0.78)
 		draw_circle(move_center, 66.0, Color(0.025, 0.075, 0.065, 0.52))
 		draw_arc(move_center, 66.0, 0.0, TAU, 48, Color(0.43, 0.39, 0.20, 0.7), 3.0)
@@ -93,7 +93,7 @@ func _ready() -> void:
 		touch_hud = TouchHud.new()
 		touch_hud.name = "TouchHud"
 		touch_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		touch_hud.move_origin = Vector2(get_viewport_rect().size.x * 0.17, get_viewport_rect().size.y * 0.78)
+		touch_hud.move_origin = Vector2(get_viewport().get_visible_rect().size.x * 0.17, get_viewport().get_visible_rect().size.y * 0.78)
 		touch_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		touch_layer.add_child(touch_hud)
 
@@ -131,7 +131,7 @@ func _input(event: InputEvent) -> void:
 				touch_move = Vector2.ZERO
 				if touch_hud:
 					touch_hud.move_vector = Vector2.ZERO
-					touch_hud.move_origin = Vector2(get_viewport_rect().size.x * 0.17, get_viewport_rect().size.y * 0.78)
+					touch_hud.move_origin = Vector2(get_viewport().get_visible_rect().size.x * 0.17, get_viewport().get_visible_rect().size.y * 0.78)
 					touch_hud.queue_redraw()
 			elif event.index == look_touch_id:
 				look_touch_id = -1
