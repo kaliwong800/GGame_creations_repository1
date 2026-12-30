@@ -9,10 +9,10 @@ export function buildKingdomOpeningScene(){
  const add=(n,k,p,s,c,r=[0,0,0],t='masonry')=>out.push(make(n,k,p,s,c,r,t));
  const box=(n,x,y,z,sx,sy,sz,c=C.stone,r=[0,0,0],t='masonry')=>add(n,'box',[x,y,z],[sx,sy,sz],c,r,t);
  const cyl=(n,x,y,z,diam,height,c=C.stone,t='masonry')=>add(n,'cylinder',[x,y,z],[diam,height,diam],c,[0,0,0],t);
- const W=42,D=52;
+ const W=42,D=72;
  // Foundation, stone slab floor, and individual inset tiles with alternating worn limestone.
  box('Kingdom foundation',0,-.65,0,W,.9,D,C.dark);
- for(let x=-19;x<=19;x+=4)for(let z=-24;z<=24;z+=4){
+ for(let x=-19;x<=19;x+=4)for(let z=-24;z<=40;z+=4){
   box('Cut limestone floor tile',x,-.12,z,3.92,.22,3.92,((x/4+z/4)%2===0)?'#77716a':'#625e59');
   if(Math.abs(x)<18&&Math.abs(z)<23){
    box('Tile edge inlay',x,-.005,z,3.78,.025,.035,C.gold,[0,0,0],'gold');
@@ -46,7 +46,7 @@ export function buildKingdomOpeningScene(){
  box('Recessed oak double door',0,4.8,42.75,8.4,9.4,.42,'#38251d',[0,0,0],'wood');
  for(let x of [-3.1,-1.55,1.55,3.1]){box('Door raised oak panel',x,4.8,42.48,1.2,7.8,.16,'#593b2b');box('Door iron strap',x,4.8,42.35,.16,8,.12,C.iron,[0,0,0],'metal');}
  for(let x of [-.8,.8]){cyl('Forged door handle backplate',x,5.2,42.25,.62,.12,C.gold,'gold');cyl('Forged door pull',x,5.2,42.12,.24,.5,C.gold,'gold');}
- for(let z of [23.9,24.9])box('Door threshold brass strip',0,.12,z,9,.12,.28,C.gold,[0,0,0],'gold');
+ for(let z of [41.9,42.9])box('Door threshold brass strip',0,.12,z,9,.12,.28,C.gold,[0,0,0],'gold');
  // Long royal carpet from entrance to throne; woven border and repeating gold motifs.
  box('Royal carpet underlay',0,.06,11,8,.08,57,C.redDark,[0,0,0],'fabric');
  box('Royal crimson runner',0,.12,11,7.2,.08,56,C.red,[0,0,0],'fabric');
