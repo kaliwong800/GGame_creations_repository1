@@ -228,6 +228,8 @@ func _build_kingdom_fallback() -> void:
 	for x in [-5.2, 5.2]:
 		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 42.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
 	add_box.call(room, "Portal crown", Vector3(0.0, 11.0, 42.1), Vector3(12.5, 1.2, 2.1), pale_stone)
+	# Solid upper masonry closes the gap between the portal crown and the vaulted roof.
+	add_box.call(room, "Doorway upper roof infill", Vector3(0.0, 12.375, 42.1), Vector3(10.8, 1.2, 2.1), stone)
 	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
 	for x in [-3.1, -1.55, 1.55, 3.1]:
 		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 42.48), Vector3(1.2, 7.8, 0.16), wood)
