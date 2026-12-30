@@ -210,16 +210,17 @@ func _build_kingdom_fallback() -> void:
 		if abs(x) >= 6:
 			add_box.call(room, "South ashlar wall block", Vector3(float(x), 4.0, 25.0), Vector3(5.8, 8.0, 1.25), stone, true)
 	for z in range(-24, 25, 6):
-		for x_side in [-18.0, 18.0]:
+		for x_side in [-15.5, 15.5]:
 			add_box.call(room, "Ashlar side wall block", Vector3(x_side, 4.0, float(z)), Vector3(1.25, 8.0, 5.8), stone, true)
+			add_box.call(room, "Upper side wall infill", Vector3(x_side, 10.6, float(z)), Vector3(1.25, 5.2, 5.8), stone, true)
 	for y in [0.7, 8.2, 11.8]:
 		for side in [-1.0, 1.0]:
 			add_box.call(room, "Carved wall string course", Vector3(0.0, y, side * 24.15), Vector3(37.0, 0.34, 0.7), pale_stone)
-			add_box.call(room, "Carved side string course", Vector3(side * 17.15, y, 0.0), Vector3(0.7, 0.34, 49.0), pale_stone)
+			add_box.call(room, "Carved side string course", Vector3(side * 14.9, y, 0.0), Vector3(0.7, 0.34, 49.0), pale_stone)
 	# Vaulted ceiling ribs and dark inset vault.
 	for x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
 		add_box.call(room, "Vaulted ceiling rib", Vector3(x, 12.7, 0.0), Vector3(0.55, 0.55, 49.0), pale_stone)
-	add_box.call(room, "Vault ceiling", Vector3(0.0, 13.3, 0.0), Vector3(36.0, 0.65, 50.0), stone)
+	add_box.call(room, "Vault ceiling", Vector3(0.0, 13.3, 0.0), Vector3(42.0, 0.65, 50.0), stone)
 	# Entrance portal, oak double doors, iron straps and brass handles.
 	for x in [-5.2, 5.2]:
 		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 24.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
@@ -252,13 +253,13 @@ func _build_kingdom_fallback() -> void:
 		add_box.call(room, "Throne carved arm", Vector3(x, 4.95, -21.0), Vector3(0.65, 1.3, 3.8), gold)
 		add_box.call(room, "Royal heraldic banner", Vector3(x * 4.8, 8.0, -23.4), Vector3(2.2, 6.0, 0.18), crimson)
 	# Fluted columns, capitals and bases frame the throne.
-	for x in [-13.0, -8.0, 8.0, 13.0]:
-		for z in [-19.0, 0.0, 18.0]:
+	for x in [-13.0, 13.0]:
+		for z in [-17.0, -8.0, 1.0, 10.0, 19.0]:
 			var column := StaticBody3D.new()
 			column.name = "Fluted royal pillar"
 			column.position = Vector3(x, 5.0, z)
 			room.add_child(column)
-			for part in [{"y": -4.0, "r": 1.1, "h": 0.8, "mat": pale_stone}, {"y": 0.0, "r": 0.72, "h": 7.2, "mat": stone}, {"y": 4.0, "r": 1.15, "h": 0.8, "mat": gold}]:
+			for part in [{"y": -4.0, "r": 0.78, "h": 0.8, "mat": stone}, {"y": 0.0, "r": 0.72, "h": 7.2, "mat": stone}, {"y": 4.0, "r": 0.78, "h": 0.8, "mat": pale_stone}]:
 				var shaft := MeshInstance3D.new()
 				var cylinder_mesh := CylinderMesh.new()
 				cylinder_mesh.radial_segments = 16
@@ -278,13 +279,13 @@ func _build_kingdom_fallback() -> void:
 	# Gothic side windows, mullions, sconces and suspended chandeliers.
 	for side in [-1.0, 1.0]:
 		for z in [-14.0, -2.0, 10.0]:
-			add_box.call(room, "Gothic window dark reveal", Vector3(side * 17.1, 7.0, z), Vector3(0.42, 7.0, 4.2), iron)
-			add_box.call(room, "Gothic window glass", Vector3(side * 16.82, 7.0, z), Vector3(0.12, 5.9, 3.1), _creator_get_standard_material(Color(0.17, 0.23, 0.31), 0.2, 0.28, 0.0))
+			add_box.call(room, "Gothic window dark reveal", Vector3(side * 14.6, 7.0, z), Vector3(0.42, 7.0, 4.2), iron)
+			add_box.call(room, "Gothic window glass", Vector3(side * 14.32, 7.0, z), Vector3(0.12, 5.9, 3.1), _creator_get_standard_material(Color(0.17, 0.23, 0.31), 0.2, 0.28, 0.0))
 			for offset in [-1.2, 0.0, 1.2]:
-				add_box.call(room, "Window stone mullion", Vector3(side * 16.7, 7.0, z + offset), Vector3(0.18, 6.0, 0.16), pale_stone)
+				add_box.call(room, "Window stone mullion", Vector3(side * 14.2, 7.0, z + offset), Vector3(0.18, 6.0, 0.16), pale_stone)
 	for side in [-1.0, 1.0]:
 		for z in [-20.0, -8.0, 5.0, 18.0]:
-			add_box.call(room, "Wall sconce bracket", Vector3(side * 16.0, 5.8, z), Vector3(0.55, 0.18, 0.25), gold)
+			add_box.call(room, "Wall sconce bracket", Vector3(side * 14.0, 5.8, z), Vector3(0.55, 0.18, 0.25), gold)
 			var flame := MeshInstance3D.new()
 			var flame_mesh := SphereMesh.new()
 			flame_mesh.radial_segments = 10
@@ -292,7 +293,7 @@ func _build_kingdom_fallback() -> void:
 			flame_mesh.radius = 0.28
 			flame_mesh.height = 0.7
 			flame.mesh = flame_mesh
-			flame.position = Vector3(side * 15.7, 7.0, z)
+			flame.position = Vector3(side * 13.7, 7.0, z)
 			flame.material_override = glow
 			room.add_child(flame)
 	for x in [-8.0, 0.0, 8.0]:
