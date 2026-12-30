@@ -369,9 +369,9 @@ try {
       return frame?.dataset.probeNavigation === 'loaded';
     }, null, { timeout: 120000, polling: 100 });
   };
-  await navigateIframeAndWaitForLoad(hellRuntimeUrl.href);
   let blockedRoute;
   try {
+    await navigateIframeAndWaitForLoad(hellRuntimeUrl.href);
     await page.waitForFunction(() => {
       const frame = document.querySelector('#playableIslandFrame');
       const doc = frame?.contentDocument;
