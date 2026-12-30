@@ -82,7 +82,13 @@ try {
     if (message.type() === 'error') errors.push('console: ' + message.text());
   });
   page.on('requestfailed', request => {
-    if (request.url().includes('/game/')) errors.push('request: ' + request.url() + ' · ' + request.failure()?.errorText);
+    const failure = request.failure()?.errorText || 'unknown';
+    // A deliberate iframe navigation cancels outstanding requests from the old
+    // document. Chromium reports that normal cancellation as ERR_ABORTED; it is
+    // not a failed asset request. Keep all other Godot network failures fatal.
+    if (request.url().includes('/game/') && failure !== 'net::ERR_ABORTED') {
+      errors.push('request: ' + request.url() + ' · ' + failure);
+    }
   });
 
   const appUrl = 'http://localhost:4173/?capture=1';
@@ -351,40 +357,75 @@ try {
   if (!kingdomRuntimeUrl) throw new Error('Kingdom runtime URL is missing before story-gate probe');
   const hellRuntimeUrl = new URL(kingdomRuntimeUrl, 'http://localhost:4173');
   hellRuntimeUrl.searchParams.set('floor', 'hell');
-  await page.locator('#playableIslandFrame').evaluate((frame, url) => { frame.src = url; }, hellRuntimeUrl.href);
+  const iframeHandle = page.locator('#playableIslandFrame');
+  const navigateIframeAndWaitForLoad = async url => {
+    await iframeHandle.evaluate((frame, nextUrl) => {
+      frame.dataset.probeNavigation = 'pending';
+      frame.addEventListener('load', () => { frame.dataset.probeNavigation = 'loaded'; }, { once: true });
+      frame.src = nextUrl;
+    }, url);
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('#playableIslandFrame');
+      return frame?.dataset.probeNavigation === 'loaded';
+    }, null, { timeout: 120000, polling: 100 });
+  };
+  await navigateIframeAndWaitForLoad(hellRuntimeUrl.href);
+  let blockedRoute;
   try {
     await page.waitForFunction(() => {
-      const doc = document.querySelector('#playableIslandFrame')?.contentDocument;
+      const frame = document.querySelector('#playableIslandFrame');
+      const doc = frame?.contentDocument;
       const root = doc?.documentElement?.dataset;
-      return root?.godotFloorGate === 'witch-curse-locked' &&
+      return frame?.dataset.probeNavigation === 'loaded' &&
+        doc?.readyState === 'complete' &&
+        root?.godotFloorGate === 'witch-curse-locked' &&
         root?.godotActiveFloor === 'kingdom' &&
+        root?.godotFloorGeometry === 'KingdomStarterGeometry' &&
         root?.godotOtherFloorLoaded === 'false' &&
         root?.godotWorldReady === 'true';
     }, null, { timeout: 120000, polling: 250 });
-    const blockedRoute = await page.evaluate(() => {
+    blockedRoute = await page.evaluate(() => {
       const frame = document.querySelector('#playableIslandFrame');
       const doc = frame?.contentDocument;
       return {
         requested: new URL(frame.src).searchParams.get('floor'),
+        documentReadyState: doc?.readyState || null,
         active: doc?.documentElement?.dataset?.godotActiveFloor || null,
         geometry: doc?.documentElement?.dataset?.godotFloorGeometry || null,
         gate: doc?.documentElement?.dataset?.godotFloorGate || null,
+        worldReady: doc?.documentElement?.dataset?.godotWorldReady || null,
         otherFloorLoaded: doc?.documentElement?.dataset?.godotOtherFloorLoaded || null
       };
     });
     if (blockedRoute.requested !== 'hell' || blockedRoute.active !== 'kingdom' ||
         blockedRoute.geometry !== 'KingdomStarterGeometry' || blockedRoute.gate !== 'witch-curse-locked' ||
-        blockedRoute.otherFloorLoaded !== 'false') {
+        blockedRoute.worldReady !== 'true' || blockedRoute.otherFloorLoaded !== 'false') {
       throw new Error('A direct Hell URL bypassed the Witch-curse story gate: ' + JSON.stringify(blockedRoute));
     }
     console.log('HELL STORY-GATE BLOCK PASS', JSON.stringify(blockedRoute));
+  } catch (error) {
+    const state = await page.evaluate(() => {
+      const frame = document.querySelector('#playableIslandFrame');
+      const doc = frame?.contentDocument;
+      return {
+        iframeUrl: frame?.src || null,
+        navigation: frame?.dataset.probeNavigation || null,
+        readyState: doc?.readyState || null,
+        title: doc?.title || null,
+        body: doc?.body?.innerText?.slice(0, 240) || null,
+        markers: { ...((doc?.documentElement?.dataset) || {}) }
+      };
+    }).catch(() => ({ diagnostic: 'parent page context unavailable' }));
+    throw new Error('Direct-Hell story-gate probe did not finish loading the actual Godot document: ' +
+      JSON.stringify({ state, blockedRoute: blockedRoute || null, cause: error.message }));
   } finally {
-    // Restore the exact working Kingdom URL so the framebuffer test below
-    // validates the same live scene and does not inherit the bypass query.
-    await page.locator('#playableIslandFrame').evaluate((frame, url) => { frame.src = url; }, kingdomRuntimeUrl);
+    // Restore only after the probe has completed or its failure state has been
+    // captured. Wait for the restored document's load event before continuing.
+    await navigateIframeAndWaitForLoad(kingdomRuntimeUrl);
     await page.waitForFunction(() => {
       const doc = document.querySelector('#playableIslandFrame')?.contentDocument;
-      return doc?.documentElement?.dataset?.godotWorldReady === 'true' &&
+      return doc?.readyState === 'complete' &&
+        doc?.documentElement?.dataset?.godotWorldReady === 'true' &&
         doc?.documentElement?.dataset?.godotActiveFloor === 'kingdom';
     }, null, { timeout: 120000, polling: 250 });
   }
