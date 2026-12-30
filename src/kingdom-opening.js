@@ -1,4 +1,4 @@
-const C={stone:'#56545a',light:'#8a8176',dark:'#292b33',floor:'#625c56',gold:'#b58a3f',goldLight:'#e2c27b',red:'#681b27',redDark:'#35121b',glass:'#8293a0',iron:'#292a2d',fire:'#ff9b3d'};
+const C={stone:'#56545a',light:'#8a8176',dark:'#292b33',floor:'#625c56',gold:'#b58a3f',goldLight:'#e2c27b',red:'#681b27',redDark:'#35121b',purple:'#39205f',purpleDark:'#211333',glass:'#8293a0',iron:'#292a2d',fire:'#ff9b3d'};
 let serial=0;
 const make=(name,kind,position,scale,color,rotation=[0,0,0],surfaceType='masonry')=>({
  id:'kingdom-'+(++serial),name,kind,position,scale,color,rotation,visible:true,static:true,floorId:'kingdom',
@@ -9,12 +9,12 @@ export function buildKingdomOpeningScene(){
  const add=(n,k,p,s,c,r=[0,0,0],t='masonry')=>out.push(make(n,k,p,s,c,r,t));
  const box=(n,x,y,z,sx,sy,sz,c=C.stone,r=[0,0,0],t='masonry')=>add(n,'box',[x,y,z],[sx,sy,sz],c,r,t);
  const cyl=(n,x,y,z,diam,height,c=C.stone,t='masonry')=>add(n,'cylinder',[x,y,z],[diam,height,diam],c,[0,0,0],t);
- const W=38,D=52;
+ const W=42,D=52;
  // Foundation, stone slab floor, and individual inset tiles with alternating worn limestone.
  box('Kingdom foundation',0,-.65,0,W,.9,D,C.dark);
- for(let x=-17;x<=17;x+=4)for(let z=-24;z<=24;z+=4){
+ for(let x=-19;x<=19;x+=4)for(let z=-24;z<=24;z+=4){
   box('Cut limestone floor tile',x,-.12,z,3.92,.22,3.92,((x/4+z/4)%2===0)?'#77716a':'#625e59');
-  if(Math.abs(x)<16&&Math.abs(z)<23){
+  if(Math.abs(x)<18&&Math.abs(z)<23){
    box('Tile edge inlay',x,-.005,z,3.78,.025,.035,C.gold,[0,0,0],'gold');
    box('Tile edge inlay',x,-.005,z, .035,.025,3.78,C.gold,[0,0,0],'gold');
   }
@@ -25,9 +25,16 @@ export function buildKingdomOpeningScene(){
   // Leave the full central bay open for the actual arched entrance and doors.
   if(Math.abs(x)>=6)box('South wall ashlar block',x,4,25,5.9,8,1.2,C.stone);
  }
- for(let z=-22;z<=22;z+=6){box('West wall ashlar block',-18,4,z,1.2,8,5.9,C.stone);box('East wall ashlar block',18,4,z,1.2,8,5.9,C.stone);}
+ for(let z=-22;z<=22;z+=6){box('West wall ashlar block',-20,4,z,1.2,8,5.9,C.stone);box('East wall ashlar block',20,4,z,1.2,8,5.9,C.stone);}
+ // Continuous upper wall infill closes the visible gaps above the ashlar courses.
+ for(let z=-22;z<=22;z+=6){box('West upper wall infill',-20,9.9,z,1.2,3.8,5.9,C.stone);box('East upper wall infill',20,9.9,z,1.2,3.8,5.9,C.stone);}
+ for(let x=-18;x<=18;x+=6){box('North upper wall infill',x,9.9,-25,5.9,3.8,1.2,C.stone);if(Math.abs(x)>=6)box('South upper wall infill',x,9.9,25,5.9,3.8,1.2,C.stone);}
+ // Gate crown and side returns seal the upper reveal without closing the doorway.
+ box('Front gate upper masonry header',0,11.1,24.1,10.8,1.35,2.1,C.light);
+ box('Front gate left upper return',-6.2,10.1,24.1,1.2,3.1,2.1,C.stone);
+ box('Front gate right upper return',6.2,10.1,24.1,1.2,3.1,2.1,C.stone);
  // Lower plinth, string courses, upper clerestory and deep ceiling ribs.
- for(let y of [0.7,8.2,11.8]){box('North carved string course',0,y,-24.15,37,.34,.7,C.light);box('South carved string course',0,y,24.15,37,.34,.7,C.light);box('West carved string course',-17.15,y,0,.7,.34,49,C.light);box('East carved string course',17.15,y,0,.7,.34,49,C.light);}
+ for(let y of [0.7,8.2,11.8]){box('North carved string course',0,y,-24.15,41,.34,.7,C.light);box('South carved string course',0,y,24.15,41,.34,.7,C.light);box('West carved string course',-19.15,y,0,.7,.34,53,C.light);box('East carved string course',19.15,y,0,.7,.34,53,C.light);}
  for(let x of [-16,-8,0,8,16]){box('Vault ceiling transverse rib',x,12.7,0,.55,.55,49,C.light);cyl('Vault rib boss',x,12.3,0,.95,.4,C.gold,'gold');}
  box('Vaulted ceiling shadow',0,13.3,0,36,.65,50,C.dark);
  // Massive entrance portal at south end, deep arched reveal, double oak doors and ironwork.
@@ -64,7 +71,7 @@ export function buildKingdomOpeningScene(){
  // Paired columns with fluted shafts, bases and capitals, framing the dais.
  for(let x of [-12,-8,8,12]){cyl('Fluted royal column base',x, .9,-19,2.3,1.1,C.light);cyl('Royal column shaft',x,5.5,-19,1.45,8.4,C.stone);cyl('Royal column capital',x,10,-19,2.3,1.1,C.gold,'gold');}
  // Red and gold heraldic banners, gold lion-like heraldic reliefs.
- for(let x of [-15,-7.5,7.5,15]){box('Royal crimson hanging banner',x,8.6,-23.4,2.4,7,.18,C.red,[0,0,0],'fabric');box('Banner gold lower hem',x,5.05,-23.28,2.35,.16,.12,C.gold,[0,0,0],'gold');box('Banner heraldic gold sigil',x,9,-23.2,.85,1.2,.1,C.gold,[0,0,0],'gold');}
+ for(let x of [-15,-7.5,7.5,15]){box('Royal purple hanging banner',x,8.6,-23.4,2.4,7,.18,C.purple,[0,0,0],'fabric');box('Banner gold lower hem',x,5.05,-23.28,2.35,.16,.12,C.gold,[0,0,0],'gold');box('Banner heraldic gold sigil',x,9,-23.2,.85,1.2,.1,C.gold,[0,0,0],'gold');}
  // Tall gothic windows on side walls with mullions and deep stone surrounds.
  for(let side of [-1,1])for(let z of [-14,-2,10]){
   box('Gothic window stone recess',side*17.1,7,z,.42,7,4.2,C.dark);
@@ -93,5 +100,7 @@ export function buildKingdomOpeningScene(){
  for(let x of [-13,13]){cyl('Royal brazier foot',x,.8,0,1.2,.5,C.gold,'gold');cyl('Royal brazier stem',x,2.2,0,.55,2.5,C.iron,'metal');cyl('Royal brazier bowl',x,3.6,0,1.8,.6,C.gold,'gold');add('Brazier flame','sphere',[x,4.3,0],[.8,1.4,.8],C.fire,[0,0,0],'emissive');}
  // Entrance side guards and a long approach perspective frame.
  for(let x of [-7,7]){cyl('Entry guard column base',x,.5,17,1.6,.8,C.light);cyl('Entry guard column',x,4,17,1.05,6.5,C.stone);cyl('Entry guard capital',x,7.5,17,1.7,.8,C.gold,'gold');}
+ // Two additional paired column bays extend the ceremonial approach to the gate.
+ for(let z of [10,3])for(let x of [-11,11]){cyl('Approach colonnade base',x,.5,z,1.65,.8,C.light);cyl('Approach colonnade shaft',x,4.2,z,1.08,6.8,C.stone);cyl('Approach colonnade capital',x,8,z,1.8,.85,C.gold,'gold');}
  return out;
 }
