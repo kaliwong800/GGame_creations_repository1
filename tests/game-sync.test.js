@@ -194,8 +194,8 @@ test('development container matches the pinned Apotheosis CI toolchain', async (
 
 test('Pages deployment retries a transient artifact metadata lookup failure', async () => {
  const workflow=await readFile(new URL('../.github/workflows/apotheosis-preview.yml',import.meta.url),'utf8');
- assert.match(workflow,/id: deployment\n        continue-on-error: true\n        uses: actions\/deploy-pages@v5/);
- assert.match(workflow,/if: steps\.deployment\.outcome == 'failure'\n        run: sleep 20/);
- assert.match(workflow,/id: deployment-retry\n        if: steps\.deployment\.outcome == 'failure'\n        uses: actions\/deploy-pages@v5/);
+ assert.match(workflow,/id: deployment\n        if: steps\.freshness\.outputs\.deploy == 'true'\n        continue-on-error: true\n        uses: actions\/deploy-pages@v5/);
+ assert.match(workflow,/if: steps\.freshness\.outputs\.deploy == 'true' && steps\.deployment\.outcome == 'failure'\n        run: sleep 20/);
+ assert.match(workflow,/id: deployment-retry\n        if: steps\.freshness\.outputs\.deploy == 'true' && steps\.deployment\.outcome == 'failure'\n        uses: actions\/deploy-pages@v5/);
  assert.match(workflow,/deployment-retry\.outputs\.page_url \|\| steps\.deployment\.outputs\.page_url/);
 });
