@@ -302,3 +302,28 @@ test('SceneDocument preserves floor identity through add, replace and scene sync
   scene.replace([{id:'kingdom-test',name:'Kingdom test',kind:'box',floorId:'kingdom'},{id:'hell-test-2',name:'Hell test 2',kind:'box',floorId:'hell'}]);
   assert.deepEqual(scene.entities.map(entity=>entity.floorId),['kingdom','hell']);
 });
+
+
+test('Mobile touch zones isolate movement from look and smooth camera gestures',()=>{
+ const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
+ assert.match(player,/event\.position\.x < screen_size\.x \* 0\.50/);
+ assert.match(player,/event\.position\.x >= screen_size\.x \* 0\.50 and event\.position\.y < screen_size\.y \* 0\.70/);
+ assert.match(player,/pending_touch_look \+= event\.relative\.limit_length\(42\.0\)/);
+ assert.match(player,/smoothed_touch_look = smoothed_touch_look\.lerp/);
+ assert.match(player,/joystick_origin = event\.position/);
+});
+
+test('Player has bounded automatic step assist for carpet edges and ordinary stairs',()=>{
+ const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
+ assert.match(player,/@export var max_step_height := 0\.58/);
+ assert.match(player,/floor_snap_length = 0\.65/);
+ assert.match(player,/_try_step_up\(Vector3\(velocity\.x, 0\.0, velocity\.z\) \* delta\)/);
+ assert.match(player,/func _try_step_up\(horizontal_motion: Vector3\)/);
+ assert.match(player,/down_hit\.get_normal\(\)\.dot\(Vector3\.UP\) < cos\(floor_max_angle\)/);
+});
+
+test('Doorway upper roof infill exists in both the authored and fallback castle scenes',()=>{
+ const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
+ assert.match(creator,/Doorway upper roof infill/);
+ assert.match(worldSource,/Doorway upper roof infill/);
+});
