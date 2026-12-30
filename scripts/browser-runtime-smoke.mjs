@@ -345,8 +345,18 @@ try {
   const hellBypassProbe = await browser.newPage({ viewport: { width: 960, height: 640 } });
   try {
     await hellBypassProbe.goto('http://localhost:4173/game/?floor=hell', { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await hellBypassProbe.waitForFunction(() => document.documentElement.dataset.godotWorldReady === 'true', null, { timeout: 120000, polling: 250 });
-    await hellBypassProbe.waitForTimeout(6000);
+    // This probe verifies the story gate, not a second full render. The main
+    // runtime probe above already proves the Kingdom world reaches a rendered
+    // frame. Waiting for godotWorldReady here duplicates the expensive Godot
+    // startup on a second page and can hang when Chromium throttles its WebGL
+    // context; the gate marker is published synchronously at world startup.
+    await hellBypassProbe.waitForFunction(() => {
+      const root = document.documentElement.dataset;
+      return root.godotFloorGate === 'witch-curse-locked' &&
+        root.godotActiveFloor === 'kingdom' &&
+        root.godotOtherFloorLoaded === 'false';
+    }, null, { timeout: 45000, polling: 250 });
+    await hellBypassProbe.waitForTimeout(1500);
     const blockedRoute = await hellBypassProbe.evaluate(() => ({
       requested: new URL(location.href).searchParams.get('floor'),
       active: document.documentElement.dataset.godotActiveFloor || null,
