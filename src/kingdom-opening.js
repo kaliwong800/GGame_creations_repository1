@@ -27,8 +27,8 @@ export function buildKingdomOpeningScene(){
  }
  for(let z=-22;z<=22;z+=6){box('West wall ashlar block',-20,4,z,1.2,8,5.9,C.stone);box('East wall ashlar block',20,4,z,1.2,8,5.9,C.stone);}
  // Continuous upper wall infill closes the visible gaps above the ashlar courses.
- for(let z=-22;z<=22;z+=6){box('West upper wall infill',-20,9.9,z,1.2,3.8,5.9,C.stone);box('East upper wall infill',20,9.9,z,1.2,3.8,5.9,C.stone);}
- for(let x=-18;x<=18;x+=6){box('North upper wall infill',x,9.9,-25,5.9,3.8,1.2,C.stone);if(Math.abs(x)>=6)box('South upper wall infill',x,9.9,25,5.9,3.8,1.2,C.stone);}
+ for(let z=-22;z<=22;z+=6){box('West upper wall infill',-20,10.6,z,1.2,5.2,5.9,C.stone);box('East upper wall infill',20,10.6,z,1.2,5.2,5.9,C.stone);}
+ for(let x=-18;x<=18;x+=6){box('North upper wall infill',x,10.6,-25,5.9,5.2,1.2,C.stone);if(Math.abs(x)>=6)box('South upper wall infill',x,10.6,25,5.9,5.2,1.2,C.stone);}
  // Gate crown and side returns seal the upper reveal without closing the doorway.
  box('Front gate upper masonry header',0,11.1,24.1,10.8,1.35,2.1,C.light);
  box('Front gate left upper return',-6.2,10.1,24.1,1.2,3.1,2.1,C.stone);
