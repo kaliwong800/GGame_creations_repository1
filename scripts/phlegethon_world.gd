@@ -178,6 +178,7 @@ func _build_kingdom_fallback() -> void:
 	var floor_stone := _creator_get_masonry_material(Color(0.38, 0.35, 0.32), 0.94, 0.02)
 	var gold := _creator_get_standard_material(Color(0.68, 0.46, 0.17), 0.34, 0.76, 0.0)
 	var crimson := _creator_get_standard_material(Color(0.25, 0.025, 0.045), 0.88, 0.0, 0.0)
+	var royal_purple := _creator_get_standard_material(Color(0.20, 0.075, 0.38), 0.88, 0.0, 0.0)
 	var wood := _creator_get_standard_material(Color(0.19, 0.105, 0.065), 0.72, 0.05, 0.0)
 	var iron := _creator_get_standard_material(Color(0.075, 0.08, 0.09), 0.4, 0.78, 0.0)
 	var glow := _creator_get_standard_material(Color(1.0, 0.22, 0.035), 0.3, 0.0, 1.25)
@@ -199,9 +200,9 @@ func _build_kingdom_fallback() -> void:
 			collider.shape = collision
 			holder.add_child(collider)
 	# Foundation, inset limestone tile grid, and a walkable collision surface.
-	add_box.call(room, "Kingdom foundation", Vector3(0.0, -0.65, 0.0), Vector3(40.0, 1.0, 54.0), stone, true)
+	add_box.call(room, "Kingdom foundation", Vector3(0.0, -0.65, 0.0), Vector3(40.0, 1.0, 72.0), stone, true)
 	for x in range(-18, 19, 4):
-		for z in range(-24, 25, 4):
+		for z in range(-24, 43, 4):
 			add_box.call(room, "Cut limestone floor tile", Vector3(float(x), -0.08, float(z)), Vector3(3.9, 0.18, 3.9), floor_stone)
 	# Individual ashlar wall blocks, heavy plinths and upper carved courses.
 	for x in range(-18, 19, 6):
@@ -209,34 +210,34 @@ func _build_kingdom_fallback() -> void:
 		# Keep the central south bay clear so the entrance is a real opening.
 		add_box.call(room, "North upper wall infill", Vector3(float(x), 10.6, -25.0), Vector3(5.8, 5.2, 1.25), stone, true)
 		if abs(x) >= 6:
-			add_box.call(room, "South ashlar wall block", Vector3(float(x), 4.0, 25.0), Vector3(5.8, 8.0, 1.25), stone, true)
-			add_box.call(room, "South upper wall infill", Vector3(float(x), 10.6, 25.0), Vector3(5.8, 5.2, 1.25), stone, true)
-	for z in range(-24, 25, 6):
-		for x_side in [-15.5, 15.5]:
+			add_box.call(room, "South ashlar wall block", Vector3(float(x), 4.0, 43.0), Vector3(5.8, 8.0, 1.25), stone, true)
+			add_box.call(room, "South upper wall infill", Vector3(float(x), 10.6, 43.0), Vector3(5.8, 5.2, 1.25), stone, true)
+	for z in range(-24, 43, 6):
+		for x_side in [-17.0, 17.0]:
 			add_box.call(room, "Ashlar side wall block", Vector3(x_side, 4.0, float(z)), Vector3(1.25, 8.0, 5.8), stone, true)
 			add_box.call(room, "Upper side wall infill", Vector3(x_side, 10.6, float(z)), Vector3(1.25, 5.2, 5.8), stone, true)
 	for y in [0.7, 8.2, 11.8]:
 		for side in [-1.0, 1.0]:
-			add_box.call(room, "Carved wall string course", Vector3(0.0, y, side * 24.15), Vector3(37.0, 0.34, 0.7), pale_stone)
-			add_box.call(room, "Carved side string course", Vector3(side * 14.9, y, 0.0), Vector3(0.7, 0.34, 49.0), pale_stone)
+			add_box.call(room, "Carved wall string course", Vector3(0.0, y, (24.15 if side < 0.0 else 42.15)), Vector3(37.0, 0.34, 0.7), pale_stone)
+			add_box.call(room, "Carved side string course", Vector3(side * 16.4, y, 9.5), Vector3(0.7, 0.34, 69.0), pale_stone)
 	# Vaulted ceiling ribs and dark inset vault.
 	for x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
-		add_box.call(room, "Vaulted ceiling rib", Vector3(x, 12.7, 0.0), Vector3(0.55, 0.55, 49.0), pale_stone)
-	add_box.call(room, "Vault ceiling", Vector3(0.0, 13.3, 0.0), Vector3(42.0, 0.65, 50.0), stone)
+		add_box.call(room, "Vaulted ceiling rib", Vector3(x, 12.7, 9.5), Vector3(0.55, 0.55, 69.0), pale_stone)
+	add_box.call(room, "Vault ceiling", Vector3(0.0, 13.3, 9.5), Vector3(42.0, 0.65, 68.0), stone)
 	# Entrance portal, oak double doors, iron straps and brass handles.
 	for x in [-5.2, 5.2]:
-		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 24.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
-	add_box.call(room, "Portal crown", Vector3(0.0, 11.0, 24.1), Vector3(12.5, 1.2, 2.1), pale_stone)
-	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 24.75), Vector3(8.4, 9.4, 0.42), wood)
+		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 42.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
+	add_box.call(room, "Portal crown", Vector3(0.0, 11.0, 42.1), Vector3(12.5, 1.2, 2.1), pale_stone)
+	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
 	for x in [-3.1, -1.55, 1.55, 3.1]:
-		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 24.48), Vector3(1.2, 7.8, 0.16), wood)
-		add_box.call(room, "Forged door strap", Vector3(x, 4.8, 24.35), Vector3(0.16, 8.0, 0.12), iron)
+		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 42.48), Vector3(1.2, 7.8, 0.16), wood)
+		add_box.call(room, "Forged door strap", Vector3(x, 4.8, 42.35), Vector3(0.16, 8.0, 0.12), iron)
 	for x in [-0.8, 0.8]:
 		add_box.call(room, "Gold door handle", Vector3(x, 5.2, 24.1), Vector3(0.22, 0.9, 0.18), gold)
 	# Long royal carpet, gold edge binding and a raised five-step throne dais.
-	add_box.call(room, "Royal crimson runner", Vector3(0.0, 0.13, 2.0), Vector3(7.2, 0.08, 38.0), crimson)
+	add_box.call(room, "Royal crimson runner", Vector3(0.0, 0.13, 11.0), Vector3(7.2, 0.08, 56.0), crimson)
 	for x in [-3.35, 3.35]:
-		add_box.call(room, "Carpet gold border", Vector3(x, 0.19, 2.0), Vector3(0.12, 0.06, 38.0), gold)
+		add_box.call(room, "Carpet gold border", Vector3(x, 0.19, 11.0), Vector3(0.12, 0.06, 56.0), gold)
 	for i in range(5):
 		var step_z := -8.0 - float(i) * 2.0
 		var step_y := 0.4 + float(i) * 0.52
@@ -253,10 +254,10 @@ func _build_kingdom_fallback() -> void:
 	add_box.call(room, "Throne crown crest", Vector3(0.0, 10.4, -22.5), Vector3(3.3, 0.8, 0.8), gold)
 	for x in [-2.9, 2.9]:
 		add_box.call(room, "Throne carved arm", Vector3(x, 4.95, -21.0), Vector3(0.65, 1.3, 3.8), gold)
-		add_box.call(room, "Royal heraldic banner", Vector3(x * 4.8, 8.0, -23.4), Vector3(2.2, 6.0, 0.18), crimson)
+		add_box.call(room, "Royal heraldic banner", Vector3(x * 4.8, 8.0, -23.4), Vector3(2.2, 6.0, 0.18), royal_purple)
 	# Fluted columns, capitals and bases frame the throne.
 	for x in [-13.0, 13.0]:
-		for z in [-17.0, -8.0, 1.0, 10.0, 19.0]:
+		for z in [-17.0, -8.0, 1.0, 10.0, 19.0, 28.0, 37.0]:
 			var column := StaticBody3D.new()
 			column.name = "Fluted royal pillar"
 			column.position = Vector3(x, 5.0, z)
@@ -281,13 +282,13 @@ func _build_kingdom_fallback() -> void:
 	# Gothic side windows, mullions, sconces and suspended chandeliers.
 	for side in [-1.0, 1.0]:
 		for z in [-14.0, -2.0, 10.0]:
-			add_box.call(room, "Gothic window dark reveal", Vector3(side * 14.6, 7.0, z), Vector3(0.42, 7.0, 4.2), iron)
-			add_box.call(room, "Gothic window glass", Vector3(side * 14.32, 7.0, z), Vector3(0.12, 5.9, 3.1), _creator_get_standard_material(Color(0.17, 0.23, 0.31), 0.2, 0.28, 0.0))
+			add_box.call(room, "Gothic window dark reveal", Vector3(side * 16.1, 7.0, z), Vector3(0.42, 7.0, 4.2), iron)
+			add_box.call(room, "Gothic window glass", Vector3(side * 15.82, 7.0, z), Vector3(0.12, 5.9, 3.1), _creator_get_standard_material(Color(0.17, 0.23, 0.31), 0.2, 0.28, 0.0))
 			for offset in [-1.2, 0.0, 1.2]:
-				add_box.call(room, "Window stone mullion", Vector3(side * 14.2, 7.0, z + offset), Vector3(0.18, 6.0, 0.16), pale_stone)
+				add_box.call(room, "Window stone mullion", Vector3(side * 15.7, 7.0, z + offset), Vector3(0.18, 6.0, 0.16), pale_stone)
 	for side in [-1.0, 1.0]:
 		for z in [-20.0, -8.0, 5.0, 18.0]:
-			add_box.call(room, "Wall sconce bracket", Vector3(side * 14.0, 5.8, z), Vector3(0.55, 0.18, 0.25), gold)
+			add_box.call(room, "Wall sconce bracket", Vector3(side * 15.5, 5.8, z), Vector3(0.55, 0.18, 0.25), gold)
 			var flame := MeshInstance3D.new()
 			var flame_mesh := SphereMesh.new()
 			flame_mesh.radial_segments = 10
