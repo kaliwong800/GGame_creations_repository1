@@ -74,24 +74,24 @@ export function buildKingdomOpeningScene(){
  for(let x of [-15,-7.5,7.5,15]){box('Royal purple hanging banner',x,8.6,-23.4,2.4,7,.18,C.purple,[0,0,0],'fabric');box('Banner gold lower hem',x,5.05,-23.28,2.35,.16,.12,C.gold,[0,0,0],'gold');box('Banner heraldic gold sigil',x,9,-23.2,.85,1.2,.1,C.gold,[0,0,0],'gold');}
  // Tall gothic windows on side walls with mullions and deep stone surrounds.
  for(let side of [-1,1])for(let z of [-14,-2,10]){
-  box('Gothic window stone recess',side*17.1,7,z,.42,7,4.2,C.dark);
-  box('Gothic window pale glass',side*16.82,7,z,.12,5.9,3.1,C.glass,[0,0,0],'glass');
-  for(let zz of [-1.2,0,1.2])box('Window vertical mullion',side*16.7,7,z+zz,.18,6,.16,C.light);
-  box('Window cross mullion',side*16.7,7,z,.18,.18,3.2,C.light);
-  box('Window pointed arch cap',side*17.0,10.6,z,.5,.55,3.9,C.light,[0,0,0]);
+  box('Gothic window stone recess',side*19.1,7,z,.42,7,4.2,C.dark);
+  box('Gothic window pale glass',side*18.82,7,z,.12,5.9,3.1,C.glass,[0,0,0],'glass');
+  for(let zz of [-1.2,0,1.2])box('Window vertical mullion',side*18.7,7,z+zz,.18,6,.16,C.light);
+  box('Window cross mullion',side*18.7,7,z,.18,.18,3.2,C.light);
+  box('Window pointed arch cap',side*19.0,10.6,z,.5,.55,3.9,C.light,[0,0,0]);
  }
  // Wall sconces, torch flames, chandeliers, and warm pools of light.
  for(let side of [-1,1])for(let z of [-20,-8,5,18]){
-  box('Forged wall sconce bracket',side*16.1,5.8,z,.55,.18,.25,C.gold,[0,0,0],'gold');
-  cyl('Sconce iron cup',side*16,6.3,z,.38,.7,C.iron,'metal');
+  box('Forged wall sconce bracket',side*18.1,5.8,z,.55,.18,.25,C.gold,[0,0,0],'gold');
+  cyl('Sconce iron cup',side*18,6.3,z,.38,.7,C.iron,'metal');
   add('Sconce flame glow','sphere',[side*15.7,7,z],[.42,.75,.42],C.fire,[0,0,0],'emissive');
  }
  for(let x of [-8,0,8]){cyl('Chandelier gilded stem',x,11.3,2,.3,2.2,C.gold,'gold');for(let a=0;a<6;a++){const ang=a*Math.PI/3;cyl('Chandelier candle arm',x+Math.cos(ang)*1.5,11,2+Math.sin(ang)*1.5,.18,1.4,C.gold,'gold');add('Chandelier flame','sphere',[x+Math.cos(ang)*1.5,11.9,2+Math.sin(ang)*1.5],[.22,.5,.22],C.fire,[0,0,0],'emissive');}}
  // Stone buttresses, carved panels, pilasters and corner guards.
  for(let side of [-1,1])for(let z of [-22,-12,0,12,22]){
-  box('Wall pilaster',side*16.7,5.6,z,.95,11,.95,C.light);
+  box('Wall pilaster',side*18.7,5.6,z,.95,11,.95,C.light);
   box('Pilaster capital',side*16.4,10.8,z,1.6,.6,1.6,C.gold,[0,0,0],'gold');
-  box('Wall recessed carved panel',side*17.15,5.5,z, .14,4.2,2.7,C.dark);
+  box('Wall recessed carved panel',side*19.15,5.5,z, .14,4.2,2.7,C.dark);
  }
  // Decorative floor medallion, side benches, royal braziers and guards' stands.
  cyl('Royal floor medallion',0,.04,12,3.4,.12,C.gold,'gold');
