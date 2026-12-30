@@ -207,8 +207,10 @@ func _build_kingdom_fallback() -> void:
 	for x in range(-18, 19, 6):
 		add_box.call(room, "North ashlar wall block", Vector3(float(x), 4.0, -25.0), Vector3(5.8, 8.0, 1.25), stone, true)
 		# Keep the central south bay clear so the entrance is a real opening.
+		add_box.call(room, "North upper wall infill", Vector3(float(x), 10.6, -25.0), Vector3(5.8, 5.2, 1.25), stone, true)
 		if abs(x) >= 6:
 			add_box.call(room, "South ashlar wall block", Vector3(float(x), 4.0, 25.0), Vector3(5.8, 8.0, 1.25), stone, true)
+			add_box.call(room, "South upper wall infill", Vector3(float(x), 10.6, 25.0), Vector3(5.8, 5.2, 1.25), stone, true)
 	for z in range(-24, 25, 6):
 		for x_side in [-15.5, 15.5]:
 			add_box.call(room, "Ashlar side wall block", Vector3(x_side, 4.0, float(z)), Vector3(1.25, 8.0, 5.8), stone, true)
