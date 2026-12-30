@@ -83,3 +83,12 @@ First-person integration verification: Actions run #51273223824 succeeded and pu
 - Added continuous upper masonry infill to all four Godot fallback walls, overlapping the vault underside; widened the vault slab to cover the revised side-wall line.
 - Bumped the Creator opening-scene revision to v5 so existing browser-local saved scenes are rebuilt from the corrected authored layout instead of retaining stale v4 geometry.
 - Verification required: Godot import/export, studio tests, browser runtime smoke test, deployment, and visual inspection of both Creator and the playable Kingdom runtime.
+
+
+## 2026-12-30 — Gate roof closure and player traversal corrections
+- Added continuous stone infill above the front gate in both the authored Creator scene and the Godot fallback, closing the exposed gap between the portal crown and the vaulted ceiling.
+- Reworked mobile touch ownership: the left half is movement-only, the upper-right region is camera-look-only, and movement joystick input now starts at the user's touch point rather than snapping toward a fixed center.
+- Reduced touch-look sensitivity, capped gesture samples, and smoothed camera rotation to prevent accidental jolts while walking.
+- Added a bounded automatic step-assist for small floor transitions and ordinary stair risers, with walkable-surface validation and floor snapping; tall walls remain blocking.
+- Added regression tests for touch-zone isolation, smoothed look, step traversal, and matching doorway roof infill in both scene sources.
+- Verification: GitHub Actions run #115 validates the initial player change; the final combined source revision is queued for a fresh full validation/deployment.
