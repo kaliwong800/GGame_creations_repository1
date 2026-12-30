@@ -69,3 +69,8 @@ First-person integration verification: Actions run #51273223824 succeeded and pu
 - Added regression coverage for resource ownership, context-loss handling, IndexedDB handoff, export settings, city batching, and shader/shadow configuration.
 - **Verification status:** source-level checks were inspected in this session. GitHub Actions did not return a workflow run for the new commits, and this environment could not clone the repository or execute Node/Godot/Chromium locally. Therefore the runtime smoke test, Godot export, production build, deployment and real-device FPS remain unverified; do not treat this implementation as a verified release.
 - Protected branch good-savepoint-2026-12-23 remains present and untouched.
+
+## Hall colonnade correction
+- Restored the hall to its prior footprint; no further length expansion.
+- Replaced overlapping/doubled pillar groups with one evenly spaced row on each side of the central aisle.
+- Pillars now extend from the floor to the ceiling with capitals meeting the roof underside; the center aisle remains wide enough for two people side by side.
