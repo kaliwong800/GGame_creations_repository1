@@ -342,28 +342,36 @@ try {
   }
   console.log('KINGDOM STORY-GATE PERSISTENCE PASS', JSON.stringify(kingdomStable));
 
-  const hellBypassProbe = await browser.newPage({ viewport: { width: 960, height: 640 } });
+  // Reuse the already-running Godot iframe for the direct-Hell URL probe.
+  // Opening a second WebGL runtime on a second page can exhaust or throttle
+  // SwiftShader contexts and makes this test measure GPU contention instead
+  // of the story gate. Keep the real versioned export path and change only
+  // the requested floor query.
+  const kingdomRuntimeUrl = await page.locator('#playableIslandFrame').getAttribute('src');
+  if (!kingdomRuntimeUrl) throw new Error('Kingdom runtime URL is missing before story-gate probe');
+  const hellRuntimeUrl = new URL(kingdomRuntimeUrl, 'http://localhost:4173');
+  hellRuntimeUrl.searchParams.set('floor', 'hell');
+  await page.locator('#playableIslandFrame').evaluate((frame, url) => { frame.src = url; }, hellRuntimeUrl.href);
   try {
-    await hellBypassProbe.goto('http://localhost:4173/game/?floor=hell', { waitUntil: 'domcontentloaded', timeout: 60000 });
-    // This probe verifies the story gate, not a second full render. The main
-    // runtime probe above already proves the Kingdom world reaches a rendered
-    // frame. Waiting for godotWorldReady here duplicates the expensive Godot
-    // startup on a second page and can hang when Chromium throttles its WebGL
-    // context; the gate marker is published synchronously at world startup.
-    await hellBypassProbe.waitForFunction(() => {
-      const root = document.documentElement.dataset;
-      return root.godotFloorGate === 'witch-curse-locked' &&
-        root.godotActiveFloor === 'kingdom' &&
-        root.godotOtherFloorLoaded === 'false';
-    }, null, { timeout: 45000, polling: 250 });
-    await hellBypassProbe.waitForTimeout(1500);
-    const blockedRoute = await hellBypassProbe.evaluate(() => ({
-      requested: new URL(location.href).searchParams.get('floor'),
-      active: document.documentElement.dataset.godotActiveFloor || null,
-      geometry: document.documentElement.dataset.godotFloorGeometry || null,
-      gate: document.documentElement.dataset.godotFloorGate || null,
-      otherFloorLoaded: document.documentElement.dataset.godotOtherFloorLoaded || null
-    }));
+    await page.waitForFunction(() => {
+      const doc = document.querySelector('#playableIslandFrame')?.contentDocument;
+      const root = doc?.documentElement?.dataset;
+      return root?.godotFloorGate === 'witch-curse-locked' &&
+        root?.godotActiveFloor === 'kingdom' &&
+        root?.godotOtherFloorLoaded === 'false' &&
+        root?.godotWorldReady === 'true';
+    }, null, { timeout: 120000, polling: 250 });
+    const blockedRoute = await page.evaluate(() => {
+      const frame = document.querySelector('#playableIslandFrame');
+      const doc = frame?.contentDocument;
+      return {
+        requested: new URL(frame.src).searchParams.get('floor'),
+        active: doc?.documentElement?.dataset?.godotActiveFloor || null,
+        geometry: doc?.documentElement?.dataset?.godotFloorGeometry || null,
+        gate: doc?.documentElement?.dataset?.godotFloorGate || null,
+        otherFloorLoaded: doc?.documentElement?.dataset?.godotOtherFloorLoaded || null
+      };
+    });
     if (blockedRoute.requested !== 'hell' || blockedRoute.active !== 'kingdom' ||
         blockedRoute.geometry !== 'KingdomStarterGeometry' || blockedRoute.gate !== 'witch-curse-locked' ||
         blockedRoute.otherFloorLoaded !== 'false') {
@@ -371,7 +379,14 @@ try {
     }
     console.log('HELL STORY-GATE BLOCK PASS', JSON.stringify(blockedRoute));
   } finally {
-    await hellBypassProbe.close();
+    // Restore the exact working Kingdom URL so the framebuffer test below
+    // validates the same live scene and does not inherit the bypass query.
+    await page.locator('#playableIslandFrame').evaluate((frame, url) => { frame.src = url; }, kingdomRuntimeUrl);
+    await page.waitForFunction(() => {
+      const doc = document.querySelector('#playableIslandFrame')?.contentDocument;
+      return doc?.documentElement?.dataset?.godotWorldReady === 'true' &&
+        doc?.documentElement?.dataset?.godotActiveFloor === 'kingdom';
+    }, null, { timeout: 120000, polling: 250 });
   }
 
   // WebGL defaults to preserveDrawingBuffer=false. Page screenshots can therefore
