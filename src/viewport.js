@@ -91,24 +91,48 @@ export class EngineViewport {
   this.masonryNormalTexture=texture;return texture;
  }
  createPrimitiveMesh(kind){
-  if(kind!=='sphere')return null;
-  const key='sphere:16x12';
+  if(kind!=='sphere'&&kind!=='cylinder')return null;
+  const key=kind==='sphere'?'sphere:16x12':'cylinder:16';
   let mesh=this.primitiveMeshCache.get(key);
   if(mesh)return mesh;
-  // Decorative spheres use a smooth 16-by-12 latitude/longitude mesh.
-  // This retains a rounded silhouette and per-vertex normals without the
-  // thousands of triangles in the engine's default high-density sphere.
-  const longitude=16,latitude=12,positions=[],normals=[],indices=[];
-  for(let y=0;y<=latitude;y++){
-   const v=y/latitude,phi=v*Math.PI,sinPhi=Math.sin(phi),cosPhi=Math.cos(phi);
-   for(let x=0;x<=longitude;x++){
-    const u=x/longitude,theta=u*Math.PI*2,nx=-sinPhi*Math.cos(theta),ny=cosPhi,nz=sinPhi*Math.sin(theta);
-    positions.push(nx*.5,ny*.5,nz*.5);normals.push(nx,ny,nz);
+  const positions=[],normals=[],indices=[];
+  if(kind==='sphere'){
+   // Smooth 16-by-12 sphere: rounded silhouettes with far fewer redundant facets.
+   const longitude=16,latitude=12;
+   for(let y=0;y<=latitude;y++){
+    const phi=y/latitude*Math.PI,sinPhi=Math.sin(phi),cosPhi=Math.cos(phi);
+    for(let x=0;x<=longitude;x++){
+     const theta=x/longitude*Math.PI*2,nx=-sinPhi*Math.cos(theta),ny=cosPhi,nz=sinPhi*Math.sin(theta);
+     positions.push(nx*.5,ny*.5,nz*.5);normals.push(nx,ny,nz);
+    }
    }
-  }
-  for(let y=0;y<latitude;y++)for(let x=0;x<longitude;x++){
-   const a=y*(longitude+1)+x,b=a+longitude+1;
-   indices.push(a,b,a+1,a+1,b,b+1);
+   for(let y=0;y<latitude;y++)for(let x=0;x<longitude;x++){
+    const a=y*(longitude+1)+x,b=a+longitude+1;
+    indices.push(a,b,a+1,a+1,b,b+1);
+   }
+  }else{
+   // Cylinders retain smooth radial side normals and separate flat cap normals.
+   const segments=16;
+   for(let i=0;i<=segments;i++){
+    const angle=i/segments*Math.PI*2,x=Math.cos(angle)*.5,z=Math.sin(angle)*.5;
+    positions.push(x,-.5,z,x,.5,z);normals.push(Math.cos(angle),0,Math.sin(angle),Math.cos(angle),0,Math.sin(angle));
+   }
+   for(let i=0;i<segments;i++){
+    const a=i*2,b=a+2;indices.push(a,a+1,b,a+1,b+1,b);
+   }
+   const bottomCenter=positions.length/3;
+   positions.push(0,-.5,0);normals.push(0,-1,0);
+   const bottomRing=positions.length/3;
+   for(let i=0;i<segments;i++){const angle=i/segments*Math.PI*2;positions.push(Math.cos(angle)*.5,-.5,Math.sin(angle)*.5);normals.push(0,-1,0);}
+   const topCenter=positions.length/3;
+   positions.push(0,.5,0);normals.push(0,1,0);
+   const topRing=positions.length/3;
+   for(let i=0;i<segments;i++){const angle=i/segments*Math.PI*2;positions.push(Math.cos(angle)*.5,.5,Math.sin(angle)*.5);normals.push(0,1,0);}
+   for(let i=0;i<segments;i++){
+    const next=(i+1)%segments;
+    indices.push(bottomCenter,bottomRing+next,bottomRing+i);
+    indices.push(topCenter,topRing+i,topRing+next);
+   }
   }
   mesh=new pc.Mesh(this.app.graphicsDevice);mesh.setPositions(positions);mesh.setNormals(normals);mesh.setIndices(indices);mesh.update();
   this.primitiveMeshCache.set(key,mesh);return mesh;
