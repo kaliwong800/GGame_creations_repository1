@@ -131,7 +131,7 @@ test('World Map and minimap show the Kingdom castle floor plan as Floor One',()=
  assert.doesNotMatch(map,/drawPhlegethon|LAVA ABYSS|PHLEGETHON · OBSIDIAN RUINS|drawArchipelago|drawIsland|CENTRAL CITY|CRASH MARSH|FARM \/ SUBURBAN/);
 });
 test('Creator scene and runtime storage are isolated from retired prototype data',()=>{
- assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v5/);assert.match(worldSource,/ApotheosisCreatorScene/);
+ assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v6/);assert.match(worldSource,/ApotheosisCreatorScene/);
  assert.match(worldSource,/__apotheosisCreatorSceneFetchCallback/);assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/apotheosis-creator-local/);
  assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/__apotheosis_scene/);
 });
@@ -288,7 +288,7 @@ test('Kingdom material surface types survive scene normalization and restore tex
 });
 
 test('Kingdom opening scene revision rebuilds older saves that lost material surface types',()=>{
-  assert.match(main,/kingdom-throne-room-floor-one-v5/);
+  assert.match(main,/kingdom-throne-room-floor-one-v6/);
   assert.doesNotMatch(main,/kingdom-throne-room-floor-one-v1/);
 });
 
