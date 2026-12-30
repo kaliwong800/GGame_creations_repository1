@@ -261,6 +261,7 @@ func _build_kingdom_fallback() -> void:
 			for part in [{"y": -4.0, "r": 1.1, "h": 0.8, "mat": pale_stone}, {"y": 0.0, "r": 0.72, "h": 7.2, "mat": stone}, {"y": 4.0, "r": 1.15, "h": 0.8, "mat": gold}]:
 				var shaft := MeshInstance3D.new()
 				var cylinder_mesh := CylinderMesh.new()
+				cylinder_mesh.radial_segments = 16
 				cylinder_mesh.top_radius = float(part.r)
 				cylinder_mesh.bottom_radius = float(part.r)
 				cylinder_mesh.height = float(part.h)
@@ -286,6 +287,8 @@ func _build_kingdom_fallback() -> void:
 			add_box.call(room, "Wall sconce bracket", Vector3(side * 16.0, 5.8, z), Vector3(0.55, 0.18, 0.25), gold)
 			var flame := MeshInstance3D.new()
 			var flame_mesh := SphereMesh.new()
+			flame_mesh.radial_segments = 10
+			flame_mesh.rings = 8
 			flame_mesh.radius = 0.28
 			flame_mesh.height = 0.7
 			flame.mesh = flame_mesh
@@ -298,6 +301,7 @@ func _build_kingdom_fallback() -> void:
 			var angle := TAU * float(arm) / 6.0
 			var candle := MeshInstance3D.new()
 			var candle_mesh := CylinderMesh.new()
+			candle_mesh.radial_segments = 12
 			candle_mesh.height = 0.9
 			candle_mesh.top_radius = 0.08
 			candle_mesh.bottom_radius = 0.08
@@ -307,6 +311,8 @@ func _build_kingdom_fallback() -> void:
 			room.add_child(candle)
 			var flame := MeshInstance3D.new()
 			var flame_mesh := SphereMesh.new()
+			flame_mesh.radial_segments = 10
+			flame_mesh.rings = 8
 			flame_mesh.radius = 0.12
 			flame_mesh.height = 0.3
 			flame.mesh = flame_mesh
@@ -1004,13 +1010,19 @@ func apply_creator_scene() -> void:
 				"box":
 					visual.mesh = BoxMesh.new()
 				"sphere":
-					visual.mesh = SphereMesh.new()
+					var sphere_mesh := SphereMesh.new()
+					sphere_mesh.radial_segments = 16
+					sphere_mesh.rings = 10
+					visual.mesh = sphere_mesh
 				"cylinder":
-					visual.mesh = CylinderMesh.new()
+					var cylinder_mesh := CylinderMesh.new()
+					cylinder_mesh.radial_segments = 16
+					visual.mesh = cylinder_mesh
 				"capsule":
 					visual.mesh = CapsuleMesh.new()
 				"cone":
 					var cone_mesh := CylinderMesh.new()
+					cone_mesh.radial_segments = 16
 					cone_mesh.top_radius = 0.0
 					visual.mesh = cone_mesh
 				"plane": visual.mesh = PlaneMesh.new()
