@@ -1,13 +1,7 @@
 name: Validate Apotheosis of the Phlegethon Godot runtime
 
 on:
-  push:
-    paths:
-      - "project.godot"
-      - "scenes/**"
-      - "scripts/**"
-      - "shaders/**"
-      - ".github/workflows/godot-validation.yml"
+  # Push validation is covered by apotheosis-preview.yml, which also exports and smoke-tests the playable build.
   pull_request:
     paths:
       - "project.godot"
