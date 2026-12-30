@@ -74,3 +74,12 @@ First-person integration verification: Actions run #51273223824 succeeded and pu
 - Restored the hall to its prior footprint; no further length expansion.
 - Replaced overlapping/doubled pillar groups with one evenly spaced row on each side of the central aisle.
 - Pillars now extend from the floor to the ceiling with capitals meeting the roof underside; the center aisle remains wide enough for two people side by side.
+
+
+## 2026-12-30 — Kingdom throne-room geometry correction (Creator + playable fallback)
+- Tightened the side walls toward the colonnade so the pillar-to-wall gap is reduced; aligned side windows, string courses, and sconces with the revised wall line.
+- Removed the extra Godot fallback pillar row (the previous four lateral pillar positions created two rows per side); both Creator and Godot now use one five-pillar row per side from throne approach to gate.
+- Removed gold from the colonnade bases/capitals and changed the throne-side pillar details and vault bosses to stone; removed protruding wall pilasters that visually read as duplicate pillar rows.
+- Added continuous upper masonry infill to all four Godot fallback walls, overlapping the vault underside; widened the vault slab to cover the revised side-wall line.
+- Bumped the Creator opening-scene revision to v5 so existing browser-local saved scenes are rebuilt from the corrected authored layout instead of retaining stale v4 geometry.
+- Verification required: Godot import/export, studio tests, browser runtime smoke test, deployment, and visual inspection of both Creator and the playable Kingdom runtime.
