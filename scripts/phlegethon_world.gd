@@ -218,7 +218,7 @@ func _build_kingdom_fallback() -> void:
 			add_box.call(room, "Upper side wall infill", Vector3(x_side, 10.6, float(z)), Vector3(1.25, 5.2, 5.8), stone, true)
 	for y in [0.7, 8.2, 11.8]:
 		for side in [-1.0, 1.0]:
-			add_box.call(room, "Carved wall string course", Vector3(0.0, y, (24.15 if side < 0.0 else 42.15)), Vector3(37.0, 0.34, 0.7), pale_stone)
+			add_box.call(room, "Carved wall string course", Vector3(0.0, y, (-24.15 if side < 0.0 else 42.15)), Vector3(37.0, 0.34, 0.7), pale_stone)
 			add_box.call(room, "Carved side string course", Vector3(side * 16.4, y, 9.5), Vector3(0.7, 0.34, 69.0), pale_stone)
 	# Vaulted ceiling ribs and dark inset vault.
 	for x in [-16.0, -8.0, 0.0, 8.0, 16.0]:
@@ -233,7 +233,7 @@ func _build_kingdom_fallback() -> void:
 		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 42.48), Vector3(1.2, 7.8, 0.16), wood)
 		add_box.call(room, "Forged door strap", Vector3(x, 4.8, 42.35), Vector3(0.16, 8.0, 0.12), iron)
 	for x in [-0.8, 0.8]:
-		add_box.call(room, "Gold door handle", Vector3(x, 5.2, 24.1), Vector3(0.22, 0.9, 0.18), gold)
+		add_box.call(room, "Gold door handle", Vector3(x, 5.2, 42.1), Vector3(0.22, 0.9, 0.18), gold)
 	# Long royal carpet, gold edge binding and a raised five-step throne dais.
 	add_box.call(room, "Royal crimson runner", Vector3(0.0, 0.13, 11.0), Vector3(7.2, 0.08, 56.0), crimson)
 	for x in [-3.35, 3.35]:
@@ -323,7 +323,7 @@ func _build_kingdom_fallback() -> void:
 			flame.position = candle.position + Vector3.UP * 0.55
 			flame.material_override = glow
 			room.add_child(flame)
-	print("[KingdomWorld] fallback=full_textured_throne_room pillars=12 hell_floor_loaded=false")
+	print("[KingdomWorld] fallback=full_textured_throne_room pillars=14 hell_floor_loaded=false")
 
 
 func _build_phlegethon_prologue() -> void:
