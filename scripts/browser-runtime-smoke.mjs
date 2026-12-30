@@ -126,6 +126,15 @@ try {
   }
   const bootState = await page.locator('#saveState').textContent();
   if (bootState?.includes('CREATOR BOOT FAILED')) throw new Error('Creator startup failed before First-Person test: ' + bootState + ' · ' + await page.locator('#sceneStatus').textContent().catch(() => ''));
+  // Verify the normal Creator camera actually paints the authored scene before moving
+  // the camera to the distant overhead diagnostic position below.
+  await delay(900);
+  const creatorFrame = await page.locator('#viewport').screenshot({ animations: 'disabled', timeout: 30000 });
+  const creatorVisual = await inspectCanvas(page, creatorFrame.toString('base64'));
+  if (creatorVisual.distinctScenePixels < 8 || creatorVisual.coloredSamples < 8 || creatorVisual.lumaRange < 18) {
+    throw new Error('Creator viewport is blank or near-uniform at its normal camera: ' + JSON.stringify(creatorVisual));
+  }
+  console.log('CREATOR VISIBLE FRAME PASS', JSON.stringify(creatorVisual));
 
   await page.addStyleTag({ content: `
     .topbar,.main-menu,.bottom-bar,.left-panel,.inspector,.viewport-toolbar,.viewport-modebar,.viewport-overlay,.mini-map-button,#transformGizmo { display:none!important; }

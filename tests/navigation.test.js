@@ -332,3 +332,11 @@ test('Doorway upper roof infill exists in both the authored and fallback castle 
  assert.match(worldSource,/daylight_sky\.sky_top_color/);
  assert.match(worldSource,/key_light\.shadow_enabled = true/);
 });
+
+
+test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
+ const worker=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
+ assert.match(worker,/const CACHE='apotheosis-studio-v3'/);
+ assert.match(worker,/self\.skipWaiting\(\)/);
+ assert.match(worker,/self\.clients\.claim\(\)/);
+});

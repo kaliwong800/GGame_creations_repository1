@@ -97,3 +97,10 @@ First-person integration verification: Actions run #51273223824 succeeded and pu
 - Expanded the entrance roof infill across the full doorway pier span and increased its depth/height to overlap the surrounding roof masonry, removing the side and top seams left by the earlier narrow patch.
 - Changed the Kingdom exterior to a clear daytime procedural sky and enabled directional sunlight shadows so remaining wall/roof openings are visible as daylight leaks during inspection.
 - Bumped the opening-scene revision to v7 so saved local throne-room scenes rebuild with the corrected doorway geometry.
+
+
+## 2026-12-30 — Blank viewport recovery and visual regression gate
+- Rotated the Creator service-worker cache from v2 to v3 so devices discard cached app assets from the previous deployment and install the current shell/runtime together.
+- Strengthened the browser smoke test to capture the Creator viewport at its normal camera position and fail if the rendered frame is blank or near-uniform; the prior test only checked scene node counts and draw-call/triangle budgets before moving to a far-away overhead camera.
+- Added a regression assertion for service-worker cache rotation and retained the existing Godot visible-frame/runtime checks.
+- This specifically closes a validation gap; it does not assume the cache was the only possible cause of a device-specific graphics failure.
