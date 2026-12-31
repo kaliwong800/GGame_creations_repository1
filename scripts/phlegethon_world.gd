@@ -917,7 +917,7 @@ func _creator_floor_tiles_mesh(light_variant: bool) -> ArrayMesh:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for x in range(-19, 20, 4):
 		for z in range(-24, 45, 4):
-			var is_light: bool = ((int(x / 4) + int(z / 4)) % 2) == 0
+			var is_light: bool = ((int((x + 19) / 4) + int((z + 24) / 4)) % 2) == 0
 			if is_light != light_variant:
 				continue
 			var x0 := float(x) - 1.96
