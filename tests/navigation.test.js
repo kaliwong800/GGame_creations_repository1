@@ -358,7 +358,14 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.match(worldSource,/Solid half-oval infill/);
  assert.match(worldSource,/add_box\.call\(room, "Portal crown", Vector3\(0\.0, 11\.1, 42\.1\), Vector3\(10\.8, 1\.35, 2\.1\)/);
  assert.match(worldSource,/doorway_arch\.position = Vector3\(0\.0, 9\.9625, 42\.1\)/);
- assert.match(worldSource,/doorway_arch\.scale = Vector3\(10\.8, 1\.525, 1\.2\)/);
+ assert.match(worldSource,/doorway_arch\.scale = Vector3\(8\.4, 0\.925, 2\.1\)/);
+ const doorTop=4.8+9.4/2;
+ const headerBottom=11.1-1.35/2;
+ const archBottom=9.9625-0.925/2;
+ const archTop=9.9625+0.925/2;
+ assert.equal(archBottom,doorTop);
+ assert.equal(archTop,headerBottom);
+
  assert.match(worldSource,/kind != "arch"/);
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
  assert.match(worldSource,/Environment\.BG_SKY/);
