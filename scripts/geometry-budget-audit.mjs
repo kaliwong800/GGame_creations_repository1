@@ -12,7 +12,11 @@ const triangleBudget = {
   arch: 388
 };
 const totals = new Map();
+const trianglesByKind = new Map();
+const repeatedNames = new Map();
 let estimatedTriangles = 0;
+let thinBoxCount = 0;
+let thinBoxTriangles = 0;
 let unknownKinds = 0;
 
 for (const entity of scene.entities) {
@@ -23,7 +27,13 @@ for (const entity of scene.entities) {
   }
   const key = entity.kind + ' · ' + (entity.materialData?.surfaceType || 'default');
   totals.set(key, (totals.get(key) || 0) + 1);
+  trianglesByKind.set(entity.kind, (trianglesByKind.get(entity.kind) || 0) + count);
+  repeatedNames.set(entity.name, (repeatedNames.get(entity.name) || 0) + 1);
   estimatedTriangles += count;
+  if (entity.kind === 'box' && Math.min(...entity.scale) <= 0.08) {
+    thinBoxCount++;
+    thinBoxTriangles += count;
+  }
 }
 
 const unanchored = scene.entities.filter(entity => !entity.static);
@@ -33,8 +43,17 @@ console.log('STATIC / ANCHORED ' + (scene.entities.length - unanchored.length));
 console.log('UNANCHORED ' + unanchored.length);
 console.log('ESTIMATED SOURCE TRIANGLES ' + estimatedTriangles.toLocaleString());
 console.log('UNKNOWN PRIMITIVE KINDS ' + unknownKinds);
+console.log('THIN BOXES (MIN AXIS <= 0.08) ' + thinBoxCount);
+console.log('THIN BOX SOURCE TRIANGLES ' + thinBoxTriangles);
 for (const [kind, count] of [...totals].sort((a, b) => b[1] - a[1])) {
   console.log(kind + ': ' + count);
+}
+for (const [kind, count] of [...trianglesByKind].sort((a, b) => b[1] - a[1])) {
+  console.log('TRIANGLES ' + kind + ': ' + count.toLocaleString());
+}
+console.log('MOST REPEATED ITEMS');
+for (const [name, count] of [...repeatedNames].sort((a, b) => b[1] - a[1]).slice(0, 20)) {
+  console.log(name + ': ' + count);
 }
 
 if (unanchored.length) {
