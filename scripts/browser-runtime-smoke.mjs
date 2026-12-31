@@ -431,6 +431,11 @@ try {
         doc?.documentElement?.dataset?.godotActiveFloor === 'kingdom';
     }, null, { timeout: 120000, polling: 250 });
     console.log('DOORWAY-FACING KINGDOM CAMERA READY');
+    const doorwayArchDebug = await iframeHandle.evaluate(frame => frame.contentWindow?.__doorwayArchDebug ?? null);
+    console.log('DOORWAY ARCH DEBUG ' + JSON.stringify(doorwayArchDebug));
+    if (!doorwayArchDebug || doorwayArchDebug.surface_count < 1 || doorwayArchDebug.visible !== true) {
+      throw new Error('Doorway arch mesh was not created and visible in the Godot runtime.');
+    }
   }
 
   // WebGL defaults to preserveDrawingBuffer=false. Page screenshots can therefore
