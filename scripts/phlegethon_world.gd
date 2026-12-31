@@ -876,42 +876,36 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 
 
 func _creator_arch_mesh() -> ArrayMesh:
-	# Closed elliptical spandrel. The smooth intrados fills the wall above
-	# the gate while preserving the open doorway below.
+	# Solid half-oval infill. Its flat spring line meets the gate header;
+	# its curved crown rises flush into the upper wall/ceiling.
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segments := 48
 	for i in range(segments):
 		var x0 := -0.5 + float(i) / float(segments)
 		var x1 := -0.5 + float(i + 1) / float(segments)
-		var y0 := -0.5 + 0.65 * sqrt(maxf(0.0, 1.0 - pow(x0 * 2.0, 2.0)))
-		var y1 := -0.5 + 0.65 * sqrt(maxf(0.0, 1.0 - pow(x1 * 2.0, 2.0)))
-		var a := Vector3(x0, y0, 0.5)
-		var b := Vector3(x1, y1, 0.5)
-		var c := Vector3(x0, 0.5, 0.5)
-		var d := Vector3(x1, 0.5, 0.5)
-		# Front face (+Z) and back face (-Z).
+		var y0 := -0.5 + sqrt(maxf(0.0, 1.0 - pow(x0 * 2.0, 2.0)))
+		var y1 := -0.5 + sqrt(maxf(0.0, 1.0 - pow(x1 * 2.0, 2.0)))
+		var a := Vector3(x0, -0.5, 0.5)
+		var b := Vector3(x1, -0.5, 0.5)
+		var c := Vector3(x0, y0, 0.5)
+		var d := Vector3(x1, y1, 0.5)
+		# Front face (+Z).
 		surface.add_vertex(a); surface.add_vertex(b); surface.add_vertex(c)
 		surface.add_vertex(b); surface.add_vertex(d); surface.add_vertex(c)
-		var ab := Vector3(x0, y0, -0.5)
-		var bb := Vector3(x1, y1, -0.5)
-		var cb := Vector3(x0, 0.5, -0.5)
-		var db := Vector3(x1, 0.5, -0.5)
+		var ab := Vector3(x0, -0.5, -0.5)
+		var bb := Vector3(x1, -0.5, -0.5)
+		var cb := Vector3(x0, y0, -0.5)
+		var db := Vector3(x1, y1, -0.5)
+		# Back face (-Z), curved crown cap, and flat underside cap.
 		surface.add_vertex(ab); surface.add_vertex(cb); surface.add_vertex(bb)
 		surface.add_vertex(bb); surface.add_vertex(cb); surface.add_vertex(db)
-		# Top and curved intrados thickness caps.
 		surface.add_vertex(c); surface.add_vertex(d); surface.add_vertex(cb)
 		surface.add_vertex(d); surface.add_vertex(db); surface.add_vertex(cb)
 		surface.add_vertex(a); surface.add_vertex(ab); surface.add_vertex(b)
 		surface.add_vertex(b); surface.add_vertex(ab); surface.add_vertex(bb)
-	# End caps close the left and right sides.
-	surface.add_vertex(Vector3(-0.5, -0.5, 0.5)); surface.add_vertex(Vector3(-0.5, 0.5, 0.5)); surface.add_vertex(Vector3(-0.5, -0.5, -0.5))
-	surface.add_vertex(Vector3(-0.5, 0.5, 0.5)); surface.add_vertex(Vector3(-0.5, 0.5, -0.5)); surface.add_vertex(Vector3(-0.5, -0.5, -0.5))
-	surface.add_vertex(Vector3(0.5, -0.5, 0.5)); surface.add_vertex(Vector3(0.5, -0.5, -0.5)); surface.add_vertex(Vector3(0.5, 0.5, 0.5))
-	surface.add_vertex(Vector3(0.5, 0.5, 0.5)); surface.add_vertex(Vector3(0.5, -0.5, -0.5)); surface.add_vertex(Vector3(0.5, 0.5, -0.5))
 	surface.generate_normals()
 	return surface.commit()
-
 
 func _creator_floor_add_quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	surface.add_vertex(a); surface.add_vertex(b); surface.add_vertex(c)
