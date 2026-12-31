@@ -98,9 +98,9 @@ export function buildKingdomOpeningScene(){
  for(let side of [-1,1])for(let z of [-20,-8,5,18]){
   box('Forged wall sconce bracket',side*15.6,5.8,z,.55,.18,.25,C.gold,[0,0,0],'gold');
   cyl('Sconce iron cup',side*14,6.3,z,.38,.7,C.iron,'metal');
-  add('Sconce flame glow','sphere',[side*13.7,7,z],[.42,.75,.42],C.fire,[0,0,0],'emissive');
+  add('Sconce flame glow','flame',[side*13.7,7,z],[.42,.75,.42],C.fire,[0,0,0],'emissive');
  }
- for(let x of [-8,0,8]){cyl('Chandelier gilded stem',x,11.3,2,.3,2.2,C.gold,'gold');for(let a=0;a<6;a++){const ang=a*Math.PI/3;cyl('Chandelier candle arm',x+Math.cos(ang)*1.5,11,2+Math.sin(ang)*1.5,.18,1.4,C.gold,'gold');add('Chandelier flame','sphere',[x+Math.cos(ang)*1.5,11.9,2+Math.sin(ang)*1.5],[.22,.5,.22],C.fire,[0,0,0],'emissive');}}
+ for(let x of [-8,0,8]){cyl('Chandelier gilded stem',x,11.3,2,.3,2.2,C.gold,'gold');for(let a=0;a<6;a++){const ang=a*Math.PI/3;cyl('Chandelier candle arm',x+Math.cos(ang)*1.5,11,2+Math.sin(ang)*1.5,.18,1.4,C.gold,'gold');add('Chandelier flame','flame',[x+Math.cos(ang)*1.5,11.9,2+Math.sin(ang)*1.5],[.22,.5,.22],C.fire,[0,0,0],'emissive');}}
  // Stone buttresses, carved panels, pilasters and corner guards.
  for(let side of [-1,1])for(let z of [-22,-12,0,12,22]){
   box('Wall recessed carved panel',side*16.38,5.5,z,.14,4.2,2.7,C.dark);
@@ -109,7 +109,7 @@ export function buildKingdomOpeningScene(){
  cyl('Royal floor medallion',0,.04,12,3.4,.12,C.gold,'gold');
  cyl('Medallion enamel center',0,.12,12,2.4,.08,C.red,'fabric');
  for(let side of [-1,1]){box('Royal side bench',side*11,.65,5,3.5,1.1,9,'#49382f',[0,0,0],'wood');for(let z of [2,8])box('Bench carved foot',side*11,.25,z,.5,.7,.5,C.gold,[0,0,0],'gold');}
- for(let x of [-13,13]){cyl('Royal brazier foot',x,.8,0,1.2,.5,C.gold,'gold');cyl('Royal brazier stem',x,2.2,0,.55,2.5,C.iron,'metal');cyl('Royal brazier bowl',x,3.6,0,1.8,.6,C.gold,'gold');add('Brazier flame','sphere',[x,4.3,0],[.8,1.4,.8],C.fire,[0,0,0],'emissive');}
+ for(let x of [-13,13]){cyl('Royal brazier foot',x,.8,0,1.2,.5,C.gold,'gold');cyl('Royal brazier stem',x,2.2,0,.55,2.5,C.iron,'metal');cyl('Royal brazier bowl',x,3.6,0,1.8,.6,C.gold,'gold');add('Brazier flame','flame',[x,4.3,0],[.8,1.4,.8],C.fire,[0,0,0],'emissive');}
  // Former extra entrance and doubled approach pillars removed; the continuous colonnade above replaces them.
  return out;
 }
