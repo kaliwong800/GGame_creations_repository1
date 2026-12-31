@@ -335,6 +335,25 @@ test('Player has bounded automatic step assist for carpet edges and ordinary sta
  assert.match(player,/down_hit\.get_normal\(\)\.dot\(Vector3\.UP\) < cos\(floor_max_angle\)/);
 });
 
+test('Repeated fire effects use one shared tapered flame primitive',()=>{
+ const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ const documentSource=readFileSync(new URL('../src/document.js',import.meta.url),'utf8');
+ const sync=readFileSync(new URL('../src/game-sync.js',import.meta.url),'utf8');
+ const world=readFileSync(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
+ const audit=readFileSync(new URL('../scripts/geometry-budget-audit.mjs',import.meta.url),'utf8');
+ assert.match(creator,/add\('Sconce flame glow','flame'/);
+ assert.match(creator,/add\('Chandelier flame','flame'/);
+ assert.match(creator,/add\('Brazier flame','flame'/);
+ assert.match(viewport,/flame:16x3/);
+ assert.match(documentSource,/'flame'/);
+ assert.match(sync,/'flame'/);
+ assert.match(world,/_creator_flame_mesh_cache/);
+ assert.match(world,/_creator_flame_mesh\(\)/);
+ assert.doesNotMatch(world,/flame_mesh := SphereMesh\.new\(\)/);
+ assert.match(audit,/flame: 96/);
+ assert.match(audit,/flameEntities\.length !== 28/);
+});
 test('Doorway uses one solid wall-flush half-oval infill in Creator and Godot',()=>{
  const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
  const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');

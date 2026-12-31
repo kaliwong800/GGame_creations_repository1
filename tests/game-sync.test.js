@@ -17,6 +17,13 @@ test('sync preserves primitive transforms, hierarchy and visibility', () => {
   assert.equal(result.payload.entities[1].visible,false);
 });
 
+test('sync accepts the shared flame primitive', () => {
+  const result = buildCreatorScenePayload([{id:'flame',name:'Flame',kind:'flame',position:[0,1,0],rotation:[0,0,0],scale:[0.4,0.8,0.4],color:'#ff7a24',visible:true}]);
+  assert.equal(result.syncedCount,1);
+  assert.equal(result.unsupportedCount,0);
+  assert.equal(result.payload.entities[0].kind,'flame');
+});
+
 test('sync carries complete terrain heightfield data', () => {
   const terrainData={width:128,depth:128,segments:16,revision:3,heights:Array(289).fill(1.25)};
   const result=buildCreatorScenePayload([{id:'terrain',kind:'terrain',terrainData}]);

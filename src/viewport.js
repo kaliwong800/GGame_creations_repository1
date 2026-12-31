@@ -91,9 +91,9 @@ export class EngineViewport {
   this.masonryNormalTexture=texture;return texture;
  }
  createPrimitiveMesh(kind,data={}){
-  if(!['sphere','cylinder','arch','floorTiles','floorInlays'].includes(kind))return null;
+  if(!['sphere','cylinder','arch','floorTiles','floorInlays','flame'].includes(kind))return null;
   const variant=kind==='floorTiles'?String(data.color||'#77716a').toLowerCase():'';
-  const key=kind==='sphere'?'sphere:16x12':kind==='cylinder'?'cylinder:16':kind==='arch'?'arch:48x2':kind==='floorTiles'?'floorTiles:'+variant:'floorInlays:198';
+  const key=kind==='sphere'?'sphere:16x12':kind==='cylinder'?'cylinder:16':kind==='arch'?'arch:48x2':kind==='floorTiles'?'floorTiles:'+variant:kind==='flame'?'flame:16x3':'floorInlays:198';
   let mesh=this.primitiveMeshCache.get(key);
   if(mesh)return mesh;
   const positions=[],normals=[],indices=[],uvs=[];
@@ -140,6 +140,25 @@ export class EngineViewport {
     const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy),capNormal=[-dy/len,dx/len,0];
     tri(c,d,cb,capNormal);tri(d,db,cb,capNormal);
     tri(a,ab,b,[0,-1,0]);tri(b,ab,bb,[0,-1,0]);
+   }
+  }else if(kind==='flame'){
+   // Shared tapered teardrop flame: 16 radial segments, three rings and a pointed crown.
+   const segments=16;
+   const ring=(i,y,r,cx=0,cz=0)=>{const a=i/segments*Math.PI*2;return [cx+Math.cos(a)*r,y,cz+Math.sin(a)*r];};
+   const tri=(a,b,c)=>{
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const length=Math.hypot(nx,ny,nz)||1;
+    const base=positions.length/3;for(const p of [a,b,c]){positions.push(p[0],p[1],p[2]);normals.push(nx/length,ny/length,nz/length);}indices.push(base,base+1,base+2);
+   };
+   const tip=[.2,.5,.04],baseCenter=[0,-.5,0];
+   for(let i=0;i<segments;i++){
+    const b0=ring(i,-.5,.28),b1=ring(i+1,-.5,.28);
+    const m0=ring(i,-.05,.48),m1=ring(i+1,-.05,.48);
+    const t0=ring(i,.32,.22,.1,.02),t1=ring(i+1,.32,.22,.1,.02);
+    tri(baseCenter,b0,b1);
+    tri(b0,m0,b1);tri(b1,m0,m1);
+    tri(m0,t0,m1);tri(m1,t0,t1);
+    tri(t0,tip,t1);
    }
   }else if(kind==='sphere'){
    // Smooth 16-by-12 sphere: rounded silhouettes with far fewer redundant facets.
