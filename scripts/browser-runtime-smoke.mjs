@@ -436,6 +436,12 @@ try {
     if (!doorwayArchDebug || doorwayArchDebug.surface_count < 1 || doorwayArchDebug.visible !== true) {
       throw new Error('Doorway arch mesh was not created and visible in the Godot runtime.');
     }
+    const archPosition = doorwayArchDebug.position || [];
+    const archScale = doorwayArchDebug.scale || [];
+    if (Math.abs(archPosition[1] - 9.9625) > 0.01 || Math.abs(archPosition[2] - 42.1) > 0.01 ||
+        Math.abs(archScale[0] - 8.4) > 0.01 || Math.abs(archScale[1] - 0.925) > 0.01 || Math.abs(archScale[2] - 2.1) > 0.01) {
+      throw new Error('Doorway arch is not aligned between the door top and header underside: ' + JSON.stringify(doorwayArchDebug));
+    }
   }
 
   // WebGL defaults to preserveDrawingBuffer=false. Page screenshots can therefore
