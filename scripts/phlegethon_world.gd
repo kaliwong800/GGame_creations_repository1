@@ -236,8 +236,14 @@ func _build_kingdom_fallback() -> void:
 	for x in [-5.2, 5.2]:
 		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 42.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
 	add_box.call(room, "Portal crown", Vector3(0.0, 11.0, 42.1), Vector3(12.5, 1.2, 2.1), pale_stone)
-	# Continuous vertical masonry wall above the doorway; overlaps the arch crown and ties into the side wall courses.
-	add_box.call(room, "Doorway upper wall infill", Vector3(0.0, 12.35, 43.0), Vector3(14.4, 2.2, 1.8), stone)
+	# Smooth half-oval masonry spandrel, matching the Creator's shallow arch mesh.
+	var doorway_arch := MeshInstance3D.new()
+	doorway_arch.name = "Half-oval doorway masonry arch"
+	doorway_arch.mesh = _creator_arch_mesh()
+	doorway_arch.material_override = stone
+	doorway_arch.position = Vector3(0.0, 12.35, 43.0)
+	doorway_arch.scale = Vector3(14.4, 2.2, 1.8)
+	room.add_child(doorway_arch)
 	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
 	for x in [-3.1, -1.55, 1.55, 3.1]:
 		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 42.48), Vector3(1.2, 7.8, 0.16), wood)
@@ -869,6 +875,44 @@ func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, ma
 # CI: revalidate the Build #26 world runtime alongside the editor UI pass.
 
 
+func _creator_arch_mesh() -> ArrayMesh:
+	# Closed elliptical spandrel. The smooth intrados fills the wall above
+	# the gate while preserving the open doorway below.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments := 48
+	for i in range(segments):
+		var x0 := -0.5 + float(i) / float(segments)
+		var x1 := -0.5 + float(i + 1) / float(segments)
+		var y0 := -0.5 + 0.65 * sqrt(maxf(0.0, 1.0 - pow(x0 * 2.0, 2.0)))
+		var y1 := -0.5 + 0.65 * sqrt(maxf(0.0, 1.0 - pow(x1 * 2.0, 2.0)))
+		var a := Vector3(x0, y0, 0.5)
+		var b := Vector3(x1, y1, 0.5)
+		var c := Vector3(x0, 0.5, 0.5)
+		var d := Vector3(x1, 0.5, 0.5)
+		# Front face (+Z) and back face (-Z).
+		surface.add_vertex(a); surface.add_vertex(b); surface.add_vertex(c)
+		surface.add_vertex(b); surface.add_vertex(d); surface.add_vertex(c)
+		var ab := Vector3(x0, y0, -0.5)
+		var bb := Vector3(x1, y1, -0.5)
+		var cb := Vector3(x0, 0.5, -0.5)
+		var db := Vector3(x1, 0.5, -0.5)
+		surface.add_vertex(ab); surface.add_vertex(cb); surface.add_vertex(bb)
+		surface.add_vertex(bb); surface.add_vertex(cb); surface.add_vertex(db)
+		# Top and curved intrados thickness caps.
+		surface.add_vertex(c); surface.add_vertex(d); surface.add_vertex(cb)
+		surface.add_vertex(d); surface.add_vertex(db); surface.add_vertex(cb)
+		surface.add_vertex(a); surface.add_vertex(ab); surface.add_vertex(b)
+		surface.add_vertex(b); surface.add_vertex(ab); surface.add_vertex(bb)
+	# End caps close the left and right sides.
+	surface.add_vertex(Vector3(-0.5, -0.5, 0.5)); surface.add_vertex(Vector3(-0.5, 0.5, 0.5)); surface.add_vertex(Vector3(-0.5, -0.5, -0.5))
+	surface.add_vertex(Vector3(-0.5, 0.5, 0.5)); surface.add_vertex(Vector3(-0.5, 0.5, -0.5)); surface.add_vertex(Vector3(-0.5, -0.5, -0.5))
+	surface.add_vertex(Vector3(0.5, -0.5, 0.5)); surface.add_vertex(Vector3(0.5, -0.5, -0.5)); surface.add_vertex(Vector3(0.5, 0.5, 0.5))
+	surface.add_vertex(Vector3(0.5, 0.5, 0.5)); surface.add_vertex(Vector3(0.5, -0.5, -0.5)); surface.add_vertex(Vector3(0.5, 0.5, -0.5))
+	surface.generate_normals()
+	return surface.commit()
+
+
 func _creator_get_masonry_material(base_color: Color, roughness: float, metallic: float) -> ShaderMaterial:
 	var key := "%s|%.3f|%.3f" % [base_color.to_html(false), roughness, metallic]
 	var cached = _creator_masonry_material_cache.get(key)
@@ -1011,7 +1055,7 @@ func apply_creator_scene() -> void:
 			node = Node3D.new()
 		elif kind == "light":
 			node = OmniLight3D.new()
-		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane"]:
+		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane", "arch"]:
 			var physics: Dictionary = item.get("physicsData", {})
 			var body_type := str(physics.get("bodyType", "static"))
 			match body_type:
@@ -1040,6 +1084,7 @@ func apply_creator_scene() -> void:
 					cone_mesh.top_radius = 0.0
 					visual.mesh = cone_mesh
 				"plane": visual.mesh = PlaneMesh.new()
+				"arch": visual.mesh = _creator_arch_mesh()
 			var surface: Dictionary = item.get("materialData", {})
 			var base_color := Color.from_string(str(item.get("color", "#91ad82")), Color(0.57, 0.68, 0.51))
 			var roughness := clampf(float(surface.get("roughness", 0.72)), 0.0, 1.0)
