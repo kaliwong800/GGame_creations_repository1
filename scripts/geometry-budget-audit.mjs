@@ -52,6 +52,7 @@ console.log('GODOT STATIC BODIES ' + staticBodies.length);
 console.log('RENDER-ONLY NODES (NO PHYSICS BODY) ' + renderOnly.length);
 console.log('COLLISION SHAPES ENABLED ' + collisionEnabled.length);
 console.log('ESTIMATED SOURCE TRIANGLES ' + estimatedTriangles.toLocaleString());
+console.log('TRIANGLE BUDGET 23,000');
 console.log('UNKNOWN PRIMITIVE KINDS ' + unknownKinds);
 console.log('THIN BOXES (MIN AXIS <= 0.08) ' + thinBoxCount);
 console.log('THIN BOX SOURCE TRIANGLES ' + thinBoxTriangles);
@@ -84,6 +85,10 @@ if (unanchored.length) {
 }
 if (!scene.entities.some(entity => entity.kind === 'arch')) {
   console.error('FAIL: the doorway arch is missing from the Kingdom scene.');
+  process.exitCode = 1;
+}
+if (estimatedTriangles > 23000) {
+  console.error('FAIL: Kingdom source geometry exceeded the 23,000 triangle budget.');
   process.exitCode = 1;
 }
 if (unknownKinds) {
