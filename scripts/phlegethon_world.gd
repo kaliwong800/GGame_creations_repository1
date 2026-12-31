@@ -1095,7 +1095,7 @@ func apply_creator_scene() -> void:
 			else:
 				visual.material_override = _creator_get_standard_material(base_color, roughness, metallic, glow)
 			node.add_child(visual)
-			if bool(physics.get("collision", true)) and body_type != "none":
+			if bool(physics.get("collision", true)) and body_type != "none" and kind != "arch":
 				var shape_node := CollisionShape3D.new()
 				match kind:
 					"box": shape_node.shape = BoxShape3D.new()
