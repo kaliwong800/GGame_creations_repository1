@@ -235,14 +235,14 @@ func _build_kingdom_fallback() -> void:
 	# Entrance portal, oak double doors, iron straps and brass handles.
 	for x in [-5.2, 5.2]:
 		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 42.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
-	add_box.call(room, "Portal crown", Vector3(0.0, 11.0, 42.1), Vector3(12.5, 1.2, 2.1), pale_stone)
-	# Smooth half-oval masonry spandrel, matching the Creator's shallow arch mesh.
+	add_box.call(room, "Portal crown", Vector3(0.0, 11.1, 42.1), Vector3(10.8, 1.35, 2.1), pale_stone)
+	# Filled half-oval masonry infill, matching the Creator's wall-flush doorway panel.
 	var doorway_arch := MeshInstance3D.new()
 	doorway_arch.name = "Half-oval doorway masonry arch"
 	doorway_arch.mesh = _creator_arch_mesh()
 	doorway_arch.material_override = stone
-	doorway_arch.position = Vector3(0.0, 12.35, 43.0)
-	doorway_arch.scale = Vector3(14.4, 2.2, 1.8)
+	doorway_arch.position = Vector3(0.0, 12.5375, 43.0)
+	doorway_arch.scale = Vector3(10.8, 1.525, 1.2)
 	room.add_child(doorway_arch)
 	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
 	for x in [-3.1, -1.55, 1.55, 3.1]:
