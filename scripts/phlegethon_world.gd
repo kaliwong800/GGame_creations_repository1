@@ -23,6 +23,7 @@ var _creator_scene_fetch_callback
 var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
 var _creator_flame_mesh_cache: ArrayMesh
+var _creator_shared_primitive_mesh_cache: Dictionary = {}
 
 func _apply_phone_performance_profile() -> void:
 	if not OS.has_feature("web"):
@@ -197,8 +198,7 @@ func _build_kingdom_fallback() -> void:
 		holder.position = pos
 		parent.add_child(holder)
 		var visual := MeshInstance3D.new()
-		var shape_mesh := BoxMesh.new()
-		shape_mesh.size = size
+		var shape_mesh := _creator_cached_box_mesh(size)
 		visual.mesh = shape_mesh
 		visual.material_override = material
 		holder.add_child(visual)
@@ -282,12 +282,7 @@ func _build_kingdom_fallback() -> void:
 			room.add_child(column)
 			for part in [{"y": -4.0, "r": 0.78, "h": 0.8, "mat": stone}, {"y": 0.0, "r": 0.72, "h": 7.2, "mat": stone}, {"y": 4.0, "r": 0.78, "h": 0.8, "mat": pale_stone}]:
 				var shaft := MeshInstance3D.new()
-				var cylinder_mesh := CylinderMesh.new()
-				cylinder_mesh.radial_segments = 16
-				cylinder_mesh.top_radius = float(part.r)
-				cylinder_mesh.bottom_radius = float(part.r)
-				cylinder_mesh.height = float(part.h)
-				shaft.mesh = cylinder_mesh
+				shaft.mesh = _creator_cached_cylinder_mesh(float(part.r), float(part.r), float(part.h), 16)
 				shaft.position.y = float(part.y)
 				shaft.material_override = part.mat
 				column.add_child(shaft)
@@ -318,12 +313,7 @@ func _build_kingdom_fallback() -> void:
 		for arm in range(6):
 			var angle := TAU * float(arm) / 6.0
 			var candle := MeshInstance3D.new()
-			var candle_mesh := CylinderMesh.new()
-			candle_mesh.radial_segments = 12
-			candle_mesh.height = 0.9
-			candle_mesh.top_radius = 0.08
-			candle_mesh.bottom_radius = 0.08
-			candle.mesh = candle_mesh
+			candle.mesh = _creator_cached_cylinder_mesh(0.08, 0.08, 0.9, 12)
 			candle.position = Vector3(x + cos(angle) * 1.35, 11.0, 2.0 + sin(angle) * 1.35)
 			candle.material_override = gold
 			room.add_child(candle)
@@ -362,11 +352,7 @@ func _build_phlegethon_prologue() -> void:
 	box(Vector3(0.0, 0.18, 0.0), Vector3(74.0, 0.42, 72.0), Color(0.13, 0.11, 0.14))
 	# Black-tourmaline-like volcanic spire behind the starting ruins.
 	var spire := MeshInstance3D.new()
-	var spire_mesh := CylinderMesh.new()
-	spire_mesh.top_radius = 1.4
-	spire_mesh.bottom_radius = 25.0
-	spire_mesh.height = 92.0
-	spire.mesh = spire_mesh
+	spire.mesh = _creator_cached_cylinder_mesh(1.4, 25.0, 92.0, 64)
 	spire.position = Vector3(0.0, 44.0, -43.0)
 	spire.rotation.z = deg_to_rad(3.5)
 	var spire_material := StandardMaterial3D.new()
@@ -378,12 +364,9 @@ func _build_phlegethon_prologue() -> void:
 	for i in range(7):
 		var angle := TAU * float(i) / 7.0
 		var pillar := MeshInstance3D.new()
-		var pillar_mesh := CylinderMesh.new()
-		pillar_mesh.top_radius = 0.65
-		pillar_mesh.bottom_radius = 1.35
-		pillar_mesh.height = 8.0 + float(i % 3) * 2.4
-		pillar.mesh = pillar_mesh
-		pillar.position = Vector3(cos(angle) * 30.0, pillar_mesh.height * 0.5, sin(angle) * 27.0)
+		var pillar_height := 8.0 + float(i % 3) * 2.4
+		pillar.mesh = _creator_cached_cylinder_mesh(0.65, 1.35, pillar_height, 64)
+		pillar.position = Vector3(cos(angle) * 30.0, pillar_height * 0.5, sin(angle) * 27.0)
 		pillar.rotation.z = sin(angle) * 0.08
 		pillar.material_override = spire_material
 		world_root.add_child(pillar)
@@ -395,12 +378,10 @@ func _build_phlegethon_prologue() -> void:
 	for i in range(12):
 		var angle := TAU * float(i) / 12.0
 		var tooth := MeshInstance3D.new()
-		var tooth_mesh := CylinderMesh.new()
-		tooth_mesh.top_radius = 0.05
-		tooth_mesh.bottom_radius = 2.1 + float(i % 3) * 0.45
-		tooth_mesh.height = 5.0 + float(i % 4) * 2.0
-		tooth.mesh = tooth_mesh
-		tooth.position = Vector3(cos(angle) * 48.0, tooth_mesh.height * 0.5 - 1.0, sin(angle) * 48.0)
+		var tooth_bottom_radius := 2.1 + float(i % 3) * 0.45
+		var tooth_height := 5.0 + float(i % 4) * 2.0
+		tooth.mesh = _creator_cached_cylinder_mesh(0.05, tooth_bottom_radius, tooth_height, 64)
+		tooth.position = Vector3(cos(angle) * 48.0, tooth_height * 0.5 - 1.0, sin(angle) * 48.0)
 		tooth.material_override = spire_material
 		world_root.add_child(tooth)
 	for i in range(5):
@@ -505,8 +486,7 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 		fallback.name = "FirstPersonStarterEmergencyGround"
 		fallback.position = Vector3(KINGDOM_SPAWN.x, -0.1, KINGDOM_SPAWN.z)
 		var floor_mesh := MeshInstance3D.new()
-		var floor_box := BoxMesh.new()
-		floor_box.size = Vector3(80.0, 0.2, 80.0)
+		var floor_box := _creator_cached_box_mesh(Vector3(80.0, 0.2, 80.0))
 		floor_mesh.mesh = floor_box
 		var floor_material := StandardMaterial3D.new()
 		floor_material.albedo_color = Color(0.045, 0.043, 0.052)
@@ -744,7 +724,64 @@ func _architectural_shell_mesh(size: Vector3, variation: float) -> ArrayMesh:
 	surface.generate_normals()
 	return surface.commit()
 
+func _creator_cached_box_mesh(size: Vector3) -> BoxMesh:
+	var key := "box:" + str(size.x) + ":" + str(size.y) + ":" + str(size.z)
+	if _creator_shared_primitive_mesh_cache.has(key):
+		return _creator_shared_primitive_mesh_cache[key] as BoxMesh
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	_creator_shared_primitive_mesh_cache[key] = mesh
+	return mesh
+
+
+func _creator_cached_cylinder_mesh(top_radius: float, bottom_radius: float, height: float, radial_segments: int = 64) -> CylinderMesh:
+	var key := "cylinder:" + str(top_radius) + ":" + str(bottom_radius) + ":" + str(height) + ":" + str(radial_segments)
+	if _creator_shared_primitive_mesh_cache.has(key):
+		return _creator_shared_primitive_mesh_cache[key] as CylinderMesh
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	mesh.radial_segments = radial_segments
+	_creator_shared_primitive_mesh_cache[key] = mesh
+	return mesh
+
+
+func _creator_cached_sphere_mesh(radius: float = 0.5, height: float = 1.0, radial_segments: int = 16, rings: int = 8) -> SphereMesh:
+	var key := "sphere:" + str(radius) + ":" + str(height) + ":" + str(radial_segments) + ":" + str(rings)
+	if _creator_shared_primitive_mesh_cache.has(key):
+		return _creator_shared_primitive_mesh_cache[key] as SphereMesh
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = radial_segments
+	mesh.rings = rings
+	_creator_shared_primitive_mesh_cache[key] = mesh
+	return mesh
+
+
+func _creator_cached_capsule_mesh() -> CapsuleMesh:
+	const KEY := "capsule:default"
+	if _creator_shared_primitive_mesh_cache.has(KEY):
+		return _creator_shared_primitive_mesh_cache[KEY] as CapsuleMesh
+	var mesh := CapsuleMesh.new()
+	_creator_shared_primitive_mesh_cache[KEY] = mesh
+	return mesh
+
+
+func _creator_cached_plane_mesh() -> PlaneMesh:
+	const KEY := "plane:default"
+	if _creator_shared_primitive_mesh_cache.has(KEY):
+		return _creator_shared_primitive_mesh_cache[KEY] as PlaneMesh
+	var mesh := PlaneMesh.new()
+	_creator_shared_primitive_mesh_cache[KEY] = mesh
+	return mesh
+
+
 func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh:
+	var cache_key := "rounded-box:" + str(size.x) + ":" + str(size.y) + ":" + str(size.z) + ":" + str(requested_bevel)
+	if _creator_shared_primitive_mesh_cache.has(cache_key):
+		return _creator_shared_primitive_mesh_cache[cache_key] as ArrayMesh
 	# Chamfered 8-sided profile with softened top and bottom edges.
 	var half := size * 0.5
 	var bevel := minf(requested_bevel, minf(size.x, minf(size.y, size.z)) * 0.22)
@@ -789,7 +826,9 @@ func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh
 		surface.add_vertex(rings[0][i])
 		surface.add_vertex(rings[0][next])
 	surface.generate_normals()
-	return surface.commit()
+	var mesh := surface.commit()
+	_creator_shared_primitive_mesh_cache[cache_key] = mesh
+	return mesh
 
 func box(pos: Vector3, size: Vector3, color: Color) -> void:
 	# Solid world props must share the visual transform and have matching collision.
@@ -807,10 +846,7 @@ func box(pos: Vector3, size: Vector3, color: Color) -> void:
 	body.add_child(collision)
 
 func cylinder(pos: Vector3, radius: float, height: float, color: Color, solid: bool = false) -> void:
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
+	var mesh := _creator_cached_cylinder_mesh(radius, radius, height, 64)
 	var visual := MeshInstance3D.new()
 	visual.mesh = mesh
 	visual.material_override = _world_material(color, 0.88, 0.28, 0.0)
@@ -1149,24 +1185,16 @@ func apply_creator_scene() -> void:
 			var visual := MeshInstance3D.new()
 			match kind:
 				"box":
-					visual.mesh = BoxMesh.new()
+					visual.mesh = _creator_cached_box_mesh(Vector3.ONE)
 				"sphere":
-					var sphere_mesh := SphereMesh.new()
-					sphere_mesh.radial_segments = 16
-					sphere_mesh.rings = 10
-					visual.mesh = sphere_mesh
+					visual.mesh = _creator_cached_sphere_mesh(0.5, 1.0, 16, 10)
 				"cylinder":
-					var cylinder_mesh := CylinderMesh.new()
-					cylinder_mesh.radial_segments = 16
-					visual.mesh = cylinder_mesh
+					visual.mesh = _creator_cached_cylinder_mesh(0.5, 0.5, 2.0, 16)
 				"capsule":
-					visual.mesh = CapsuleMesh.new()
+					visual.mesh = _creator_cached_capsule_mesh()
 				"cone":
-					var cone_mesh := CylinderMesh.new()
-					cone_mesh.radial_segments = 16
-					cone_mesh.top_radius = 0.0
-					visual.mesh = cone_mesh
-				"plane": visual.mesh = PlaneMesh.new()
+					visual.mesh = _creator_cached_cylinder_mesh(0.0, 0.5, 2.0, 16)
+				"plane": visual.mesh = _creator_cached_plane_mesh()
 				"arch": visual.mesh = _creator_arch_mesh()
 				"flame": visual.mesh = _creator_flame_mesh()
 				"floorTiles": visual.mesh = _creator_floor_tiles_mesh(str(item.get("color", "#77716a")).to_lower() == "#77716a")
@@ -1619,18 +1647,13 @@ func _creator_build_foliage(data: Variant, node_name: String) -> Node3D:
 	var material := StandardMaterial3D.new()
 	match kind:
 		"tree":
-			var tree := SphereMesh.new()
-			tree.radius = 0.8
-			tree.height = 1.8
-			mesh = tree
+			mesh = _creator_cached_sphere_mesh(0.8, 1.8, 16, 8)
 			material.albedo_color = Color(0.12, 0.29, 0.10)
 		"rock":
-			mesh = SphereMesh.new()
+			mesh = _creator_cached_sphere_mesh(0.5, 1.0, 16, 8)
 			material.albedo_color = Color(0.34, 0.36, 0.32)
 		_:
-			var blade := BoxMesh.new()
-			blade.size = Vector3(0.08, 0.8, 0.08)
-			mesh = blade
+			mesh = _creator_cached_box_mesh(Vector3(0.08, 0.8, 0.08))
 			material.albedo_color = Color(0.20, 0.39, 0.10)
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -1746,7 +1769,7 @@ func _creator_blueprint_spawn(kind: String, position_data: Variant) -> void:
 		root.scale = Vector3.ONE / WORLD_SCALE
 		world_root.add_child(root)
 	var visual := MeshInstance3D.new()
-	visual.mesh = BoxMesh.new() if kind == "box" else SphereMesh.new()
+	visual.mesh = _creator_cached_box_mesh(Vector3.ONE) if kind == "box" else _creator_cached_sphere_mesh()
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.48, 0.78, 0.42)
 	visual.material_override = material
