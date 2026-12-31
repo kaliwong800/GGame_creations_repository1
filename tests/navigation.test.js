@@ -363,8 +363,8 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  const headerBottom=11.1-1.35/2;
  const archBottom=9.9625-0.925/2;
  const archTop=9.9625+0.925/2;
- assert.equal(archBottom,doorTop);
- assert.equal(archTop,headerBottom);
+ assert.ok(Math.abs(archBottom-doorTop)<1e-9,'arch spring line must meet the door top');
+ assert.ok(Math.abs(archTop-headerBottom)<1e-9,'arch crown must meet the header underside');
 
  assert.match(worldSource,/kind != "arch"/);
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
