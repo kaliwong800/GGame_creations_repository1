@@ -1,9 +1,18 @@
 const C={stone:'#56545a',light:'#8a8176',dark:'#292b33',floor:'#625c56',gold:'#b58a3f',goldLight:'#e2c27b',red:'#681b27',redDark:'#35121b',purple:'#39205f',purpleDark:'#211333',glass:'#8293a0',iron:'#292a2d',fire:'#ff9b3d'};
 let serial=0;
-const make=(name,kind,position,scale,color,rotation=[0,0,0],surfaceType='masonry')=>({
- id:'kingdom-'+(++serial),name,kind,position,scale,color,rotation,visible:true,static:true,floorId:'kingdom',
- materialData:{roughness:surfaceType==='metal'?.34:surfaceType==='fabric'?.88:surfaceType==='glass'?.18:.86,metallic:surfaceType==='metal'?.72:surfaceType==='gold'?.78:.08,emission:surfaceType==='emissive'?.38:0,surfaceType}
-});
+const hasCollision=(name,kind)=>{
+ if(kind==='box')return /^(Kingdom foundation|(?:North|South|West|East) wall ashlar block|(?:West|East|North|South) upper wall infill|Front gate upper masonry header|Front gate (?:left|right) upper return|Great doorway (?:left|right) pier|Portal arch spring (?:left|right)|Portal crown|Recessed oak double door|Throne dais stone step|Upper throne platform|Royal throne seat|Royal side bench)/.test(name);
+ if(kind==='cylinder')return name==='Full-height royal column shaft';
+ return false;
+};
+const make=(name,kind,position,scale,color,rotation=[0,0,0],surfaceType='masonry')=>{
+ const collision=hasCollision(name,kind);
+ return {
+  id:'kingdom-'+(++serial),name,kind,position,scale,color,rotation,visible:true,static:true,floorId:'kingdom',
+  physicsData:{bodyType:collision?'static':'none',collision},
+  materialData:{roughness:surfaceType==='metal'?.34:surfaceType==='fabric'?.88:surfaceType==='glass'?.18:.86,metallic:surfaceType==='metal'?.72:surfaceType==='gold'?.78:.08,emission:surfaceType==='emissive'?.38:0,surfaceType}
+ };
+};
 export function buildKingdomOpeningScene(){
  serial=0;const out=[];
  const add=(n,k,p,s,c,r=[0,0,0],t='masonry')=>out.push(make(n,k,p,s,c,r,t));
