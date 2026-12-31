@@ -398,6 +398,8 @@ test('Kingdom floor tiles and gold inlays use consolidated anchored meshes',asyn
  assert.match(viewport,/floorInlays/);
  assert.match(world,/_creator_floor_tiles_mesh/);
  assert.match(world,/_creator_floor_inlays_mesh/);
+ assert.match(viewport,/Math\.round\(\(x\+19\)\/4\)/);
+ assert.match(world,/int\(\(x \+ 19\) \/ 4\)/);
 });
 
 test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
