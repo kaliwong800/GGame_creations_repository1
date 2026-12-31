@@ -486,9 +486,7 @@ func _settle_player_spawn(player: CharacterBody3D) -> void:
 		floor_mesh.material_override = floor_material
 		fallback.add_child(floor_mesh)
 		var floor_collider := CollisionShape3D.new()
-		var floor_shape := BoxShape3D.new()
-		floor_shape.size = floor_box.size
-		floor_collider.shape = floor_shape
+		floor_collider.shape = _creator_cached_box_shape(floor_box.size)
 		fallback.add_child(floor_collider)
 		add_child(fallback)
 		player.global_position = KINGDOM_SPAWN + Vector3.UP * 0.08
@@ -888,11 +886,8 @@ func cylinder(pos: Vector3, radius: float, height: float, color: Color, solid: b
 		body.position = pos
 		add_child(body)
 		body.add_child(visual)
-		var shape := CylinderShape3D.new()
-		shape.radius = radius
-		shape.height = height
 		var collision := CollisionShape3D.new()
-		collision.shape = shape
+		collision.shape = _creator_cached_cylinder_shape(radius, height)
 		body.add_child(collision)
 	else:
 		visual.position = pos
@@ -908,10 +903,8 @@ func box_rotated(pos: Vector3, size: Vector3, color: Color, rotation: Vector3) -
 	visual.mesh = rounded_box_mesh(size, 0.18)
 	visual.material_override = _world_material(color, 0.94, 0.38, 0.0)
 	body.add_child(visual)
-	var shape := BoxShape3D.new()
-	shape.size = size
 	var collision := CollisionShape3D.new()
-	collision.shape = shape
+	collision.shape = _creator_cached_box_shape(size)
 	body.add_child(collision)
 
 func _add_foliage_multimesh(node_name: String, mesh: Mesh, transforms: Array, material: Material, chunk_center: Vector3, range_begin: float, range_end: float) -> void:
