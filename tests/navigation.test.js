@@ -342,6 +342,7 @@ test('Godot reuses primitive meshes by geometry signature',()=>{
  assert.match(world,/func _creator_cached_cylinder_mesh/);
  assert.match(world,/func _creator_cached_sphere_mesh/);
  assert.match(world,/func _creator_cached_capsule_mesh/);
+ assert.match(world,/_creator_shared_primitive_mesh_cache\\[key\\] = mesh/);
  assert.match(world,/func _creator_cached_plane_mesh/);
  assert.match(world,/var cache_key := "rounded-box:/);
  assert.match(world,/shape_mesh := _creator_cached_box_mesh\(size\)/);
