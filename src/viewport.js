@@ -107,7 +107,7 @@ export class EngineViewport {
   if(kind==='floorTiles'){
    const lightVariant=variant==='#77716a';
    for(let x=-19;x<=19;x+=4)for(let z=-24;z<=44;z+=4){
-    const isLight=Math.abs((x/4+z/4)%2)===0;
+    const isLight=(Math.round((x+19)/4)+Math.round((z+24)/4))%2===0;
     if(isLight!==lightVariant)continue;
     const x0=x-1.96,x1=x+1.96,z0=z-1.96,z1=z+1.96,top=-.01,bottom=-.2;
     // Top and four shallow sides; the foundation below replaces every hidden bottom face.
