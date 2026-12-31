@@ -1169,7 +1169,6 @@ func apply_creator_scene() -> void:
 				"plane": visual.mesh = PlaneMesh.new()
 				"arch": visual.mesh = _creator_arch_mesh()
 				"flame": visual.mesh = _creator_flame_mesh()
-				"flame": visual.mesh = _creator_flame_mesh()
 				"floorTiles": visual.mesh = _creator_floor_tiles_mesh(str(item.get("color", "#77716a")).to_lower() == "#77716a")
 				"floorInlays": visual.mesh = _creator_floor_inlays_mesh()
 			var surface: Dictionary = item.get("materialData", {})
