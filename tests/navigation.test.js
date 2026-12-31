@@ -290,7 +290,7 @@ test('Kingdom material surface types survive scene normalization and restore tex
 test('Kingdom opening scene revision rebuilds older saves that lost material surface types',()=>{
   assert.match(main,/from '\.\/build-version\.json'/);
   const version=JSON.parse(readFileSync(new URL('../src/build-version.json',import.meta.url),'utf8'));
-  assert.match(version.sceneRevision,/^kingdom-throne-room-floor-one-v\d+$/);
+  assert.match(version.sceneRevision,/^kingdom-throne-room-floor-one-v[0-9]+$/);
   assert.doesNotMatch(main,/kingdom-throne-room-floor-one-v1(?![0-9])/);
 });
 
