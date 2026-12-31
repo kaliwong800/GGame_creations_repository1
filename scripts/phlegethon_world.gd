@@ -241,10 +241,10 @@ func _build_kingdom_fallback() -> void:
 	doorway_arch.name = "Half-oval doorway masonry arch"
 	doorway_arch.mesh = _creator_arch_mesh()
 	doorway_arch.material_override = stone
-	doorway_arch.position = Vector3(0.0, 12.5375, 43.0)
-	doorway_arch.scale = Vector3(10.8, 1.525, 1.2)
+	doorway_arch.position = Vector3(0.0, 9.9625, 42.1)
+	doorway_arch.scale = Vector3(8.4, 0.925, 2.1)
 	room.add_child(doorway_arch)
-	_creator_report_doorway_arch(doorway_arch)
+	_creator_report_doorway_arch(doorway_arch, doorway_arch)
 	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
 	for x in [-3.1, -1.55, 1.55, 3.1]:
 		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 42.48), Vector3(1.2, 7.8, 0.16), wood)
@@ -908,30 +908,24 @@ func _creator_arch_mesh() -> ArrayMesh:
 	surface.generate_normals()
 	return surface.commit()
 
-func _creator_report_doorway_arch(arch: MeshInstance3D) -> void:
+func _creator_report_doorway_arch(arch: MeshInstance3D, transform_node: Node3D = null) -> void:
 	if arch == null or arch.mesh == null or not OS.has_feature("web"):
 		return
 	var doorway_view := bool(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('doorway_view') === '1'"))
 	if not doorway_view:
 		return
+	var source_node: Node3D = transform_node if transform_node != null else arch
 	var bounds := arch.get_aabb()
-	var world_position := arch.global_position
-	var world_scale := arch.global_transform.basis.get_scale()
+	var local_position := source_node.position
+	var local_scale := source_node.scale
 	var debug_data := {
 		"surface_count": arch.mesh.get_surface_count(),
 		"aabb_size": [bounds.size.x, bounds.size.y, bounds.size.z],
-		"position": [world_position.x, world_position.y, world_position.z],
-		"scale": [world_scale.x, world_scale.y, world_scale.z],
+		"position": [local_position.x, local_position.y, local_position.z],
+		"scale": [local_scale.x, local_scale.y, local_scale.z],
 		"visible": arch.visible
 	}
 	JavaScriptBridge.eval("window.__doorwayArchDebug = " + JSON.stringify(debug_data))
-	# A test-only magenta override proves the mesh is actually drawn; normal play keeps stone.
-	var diagnostic_material := StandardMaterial3D.new()
-	diagnostic_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	diagnostic_material.albedo_color = Color(1.0, 0.0, 1.0, 1.0)
-	diagnostic_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	arch.material_override = diagnostic_material
-
 
 func _creator_floor_add_quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	surface.add_vertex(a); surface.add_vertex(b); surface.add_vertex(c)
@@ -1206,7 +1200,7 @@ func apply_creator_scene() -> void:
 		if kind == "arch" and node.get_child_count() > 0:
 			var arch_visual := node.get_child(0) as MeshInstance3D
 			if arch_visual != null:
-				_creator_report_doorway_arch(arch_visual)
+				_creator_report_doorway_arch(arch_visual, node)
 		created[str(item.get("id", ""))] = node
 		valid.append(item)
 		creation_batch += 1
