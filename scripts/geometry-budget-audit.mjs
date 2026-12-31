@@ -37,10 +37,14 @@ for (const entity of scene.entities) {
 }
 
 const unanchored = scene.entities.filter(entity => !entity.static);
+const nonStaticBodies = scene.entities.filter(entity => entity.physicsData?.bodyType !== 'static');
+const collisionEnabled = scene.entities.filter(entity => entity.physicsData?.collision !== false);
 console.log('KINGDOM STATIC GEOMETRY AUDIT');
 console.log('ENTITIES ' + scene.entities.length);
 console.log('STATIC / ANCHORED ' + (scene.entities.length - unanchored.length));
 console.log('UNANCHORED ' + unanchored.length);
+console.log('GODOT STATIC BODIES ' + (scene.entities.length - nonStaticBodies.length));
+console.log('COLLISION SHAPES ENABLED ' + collisionEnabled.length);
 console.log('ESTIMATED SOURCE TRIANGLES ' + estimatedTriangles.toLocaleString());
 console.log('UNKNOWN PRIMITIVE KINDS ' + unknownKinds);
 console.log('THIN BOXES (MIN AXIS <= 0.08) ' + thinBoxCount);
@@ -56,6 +60,10 @@ for (const [name, count] of [...repeatedNames].sort((a, b) => b[1] - a[1]).slice
   console.log(name + ': ' + count);
 }
 
+if (nonStaticBodies.length) {
+  console.error('FAIL: fixed Kingdom scene objects should use static Godot bodies.');
+  process.exitCode = 1;
+}
 if (unanchored.length) {
   console.error('FAIL: every fixed Kingdom scene object must be anchored/static.');
   process.exitCode = 1;
