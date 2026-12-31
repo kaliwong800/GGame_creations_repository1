@@ -1,4 +1,4 @@
-const PRIMITIVE_KINDS = new Set(['box','sphere','cylinder','capsule','cone','plane','group','light']);
+const PRIMITIVE_KINDS = new Set(['box','sphere','cylinder','capsule','cone','plane','arch','group','light']);
 const MAX_MODEL_DATA_CHARS = 2_500_000;
 
 export function buildCreatorScenePayload(entities) {
