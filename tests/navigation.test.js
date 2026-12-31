@@ -335,6 +335,21 @@ test('Player has bounded automatic step assist for carpet edges and ordinary sta
  assert.match(player,/down_hit\.get_normal\(\)\.dot\(Vector3\.UP\) < cos\(floor_max_angle\)/);
 });
 
+test('Godot reuses primitive meshes by geometry signature',()=>{
+ const world=readFileSync(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
+ assert.match(world,/var _creator_shared_primitive_mesh_cache: Dictionary/);
+ assert.match(world,/func _creator_cached_box_mesh/);
+ assert.match(world,/func _creator_cached_cylinder_mesh/);
+ assert.match(world,/func _creator_cached_sphere_mesh/);
+ assert.match(world,/func _creator_cached_capsule_mesh/);
+ assert.match(world,/_creator_shared_primitive_mesh_cache\[key\] = mesh/);
+ assert.match(world,/func _creator_cached_plane_mesh/);
+ assert.match(world,/var cache_key := "rounded-box:/);
+ assert.match(world,/shape_mesh := _creator_cached_box_mesh\(size\)/);
+ assert.match(world,/shaft\.mesh = _creator_cached_cylinder_mesh/);
+ assert.match(world,/candle\.mesh = _creator_cached_cylinder_mesh/);
+ assert.match(world,/visual\.mesh = _creator_cached_cylinder_mesh\(0\.5, 0\.5, 2\.0, 16\)/);
+});
 test('Repeated fire effects use one shared tapered flame primitive',()=>{
  const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
  const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
