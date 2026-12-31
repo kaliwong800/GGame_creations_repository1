@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const versionPath = resolve(root, 'src/build-version.json');
 const version = JSON.parse(await readFile(versionPath, 'utf8'));
-if (!/^\\d+\\.\\d+\\.\\d+$/.test(version.appVersion) || !/^kingdom-throne-room-floor-one-v\\d+$/.test(version.sceneRevision)) {
+if (!/^\d+\\.\d+\\.\d+$/.test(version.appVersion) || !/^kingdom-throne-room-floor-one-v\d+$/.test(version.sceneRevision)) {
   throw new Error('Invalid canonical appVersion or sceneRevision in src/build-version.json');
 }
 const packagePath = resolve(root, 'package.json');
@@ -20,10 +20,10 @@ manifest.scene_revision = version.sceneRevision;
 worker = worker.replace(/const CACHE='[^']+';/, `const CACHE='apotheosis-studio-${version.appVersion}-${version.sceneRevision}';`);
 if (!worker.includes(`const CACHE='apotheosis-studio-${version.appVersion}-${version.sceneRevision}';`)) throw new Error('Could not synchronize service-worker cache identity');
 const outputs = [
-  [packagePath, JSON.stringify(pkg, null, 2) + '\\n'],
-  [manifestPath, JSON.stringify(manifest) + '\\n'],
+  [packagePath, JSON.stringify(pkg, null, 2) + '\n'],
+  [manifestPath, JSON.stringify(manifest) + '\n'],
   [workerPath, worker],
-  [publicVersionPath, JSON.stringify(version) + '\\n']
+  [publicVersionPath, JSON.stringify(version) + '\n']
 ];
 const checkOnly = process.argv.includes('--check');
 for (const [path, content] of outputs) {
