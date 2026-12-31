@@ -126,25 +126,21 @@ export class EngineViewport {
     quad([x-.0175,y,z-1.89],[x-.0175,y,z+1.89],[x+.0175,y,z-1.89],[x+.0175,y,z+1.89],[0,1,0]);
    }
   }else if(kind==='arch'){
-   // Closed, shallow masonry spandrel with a true elliptical intrados.
-   // The lower edge rises smoothly at the crown; no stacked box segments.
+   // Solid half-oval infill: flat spring line sits on the header; the curved crown
+   // rises to the ceiling. Its depth matches the surrounding wall thickness.
    const segments=48,tri=(a,b,c,n)=>{const base=positions.length/3;for(const p of [a,b,c]){positions.push(p[0],p[1],p[2]);normals.push(n[0],n[1],n[2]);}indices.push(base,base+1,base+2);};
    for(let i=0;i<segments;i++){
     const x0=-.5+i/segments,x1=-.5+(i+1)/segments;
-    const y0=-.5+.65*Math.sqrt(Math.max(0,1-Math.pow(x0*2,2)));
-    const y1=-.5+.65*Math.sqrt(Math.max(0,1-Math.pow(x1*2,2)));
-    const a=[x0,y0,.5],b=[x1,y1,.5],c=[x0,.5,.5],d=[x1,.5,.5];
+    const y0=-.5+Math.sqrt(Math.max(0,1-Math.pow(x0*2,2)));
+    const y1=-.5+Math.sqrt(Math.max(0,1-Math.pow(x1*2,2)));
+    const a=[x0,-.5,.5],b=[x1,-.5,.5],c=[x0,y0,.5],d=[x1,y1,.5];
     tri(a,b,c,[0,0,1]);tri(b,d,c,[0,0,1]);
-    const ab=[x0,y0,-.5],bb=[x1,y1,-.5],cb=[x0,.5,-.5],db=[x1,.5,-.5];
+    const ab=[x0,-.5,-.5],bb=[x1,-.5,-.5],cb=[x0,y0,-.5],db=[x1,y1,-.5];
     tri(ab,cb,bb,[0,0,-1]);tri(bb,cb,db,[0,0,-1]);
-    tri(c,[x1,.5,-.5],[x0,.5,-.5],[0,1,0]);tri(c,d,[x1,.5,-.5],[0,1,0]);
-    tri(a,[x0,y0,-.5],b,[0,-1,0]);tri(b,[x0,y0,-.5],[x1,y1,-.5],[0,-1,0]);
+    const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy),capNormal=[-dy/len,dx/len,0];
+    tri(c,d,cb,capNormal);tri(d,db,cb,capNormal);
+    tri(a,ab,b,[0,-1,0]);tri(b,ab,bb,[0,-1,0]);
    }
-   const leftY=-.5,rightY=-.5;
-   tri([-.5,leftY,.5],[-.5,.5,.5],[-.5,leftY,-.5],[-1,0,0]);
-   tri([-.5,.5,.5],[-.5,.5,-.5],[-.5,leftY,-.5],[-1,0,0]);
-   tri([.5,rightY,.5],[.5,rightY,-.5],[.5,.5,.5],[1,0,0]);
-   tri([.5,.5,.5],[.5,rightY,-.5],[.5,.5,-.5],[1,0,0]);
   }else if(kind==='sphere'){
    // Smooth 16-by-12 sphere: rounded silhouettes with far fewer redundant facets.
    const longitude=16,latitude=12;
