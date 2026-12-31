@@ -37,13 +37,17 @@ for (const entity of scene.entities) {
 }
 
 const unanchored = scene.entities.filter(entity => !entity.static);
-const nonStaticBodies = scene.entities.filter(entity => entity.physicsData?.bodyType !== 'static');
+const invalidBodyTypes = scene.entities.filter(entity => !['none', 'static'].includes(entity.physicsData?.bodyType));
+const staticBodies = scene.entities.filter(entity => entity.physicsData?.bodyType === 'static');
+const renderOnly = scene.entities.filter(entity => entity.physicsData?.bodyType === 'none');
 const collisionEnabled = scene.entities.filter(entity => entity.physicsData?.collision !== false);
+const invalidCollisionBodies = collisionEnabled.filter(entity => entity.physicsData?.bodyType !== 'static');
 console.log('KINGDOM STATIC GEOMETRY AUDIT');
 console.log('ENTITIES ' + scene.entities.length);
 console.log('STATIC / ANCHORED ' + (scene.entities.length - unanchored.length));
 console.log('UNANCHORED ' + unanchored.length);
-console.log('GODOT STATIC BODIES ' + (scene.entities.length - nonStaticBodies.length));
+console.log('GODOT STATIC BODIES ' + staticBodies.length);
+console.log('RENDER-ONLY NODES (NO PHYSICS BODY) ' + renderOnly.length);
 console.log('COLLISION SHAPES ENABLED ' + collisionEnabled.length);
 console.log('ESTIMATED SOURCE TRIANGLES ' + estimatedTriangles.toLocaleString());
 console.log('UNKNOWN PRIMITIVE KINDS ' + unknownKinds);
@@ -60,8 +64,16 @@ for (const [name, count] of [...repeatedNames].sort((a, b) => b[1] - a[1]).slice
   console.log(name + ': ' + count);
 }
 
-if (nonStaticBodies.length) {
-  console.error('FAIL: fixed Kingdom scene objects should use static Godot bodies.');
+if (invalidBodyTypes.length) {
+  console.error('FAIL: fixed Kingdom scene objects must use either static or no physics body.');
+  process.exitCode = 1;
+}
+if (invalidCollisionBodies.length) {
+  console.error('FAIL: collision-enabled Kingdom objects must use static Godot bodies.');
+  process.exitCode = 1;
+}
+if (collisionEnabled.length > 120) {
+  console.error('FAIL: decorative collision shapes were not sufficiently culled.');
   process.exitCode = 1;
 }
 if (unanchored.length) {
