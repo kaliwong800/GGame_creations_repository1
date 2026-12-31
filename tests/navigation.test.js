@@ -313,6 +313,17 @@ test('Mobile touch zones isolate movement from look and smooth camera gestures',
  assert.match(player,/joystick_origin = event\.position/);
 });
 
+
+test('Touch controls activate only on touch-capable platforms, preserve desktop mouse capture and reposition after resize',()=>{
+ const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
+ assert.match(player,/navigator\.maxTouchPoints > 0/);
+ assert.match(player,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE if touch_enabled else Input\.MOUSE_MODE_CAPTURED/);
+ assert.match(player,/NOTIFICATION_WM_SIZE_CHANGED/);
+ assert.match(player,/_refresh_touch_hud_layout\(\)/);
+ assert.match(player,/event is InputEventScreenTouch/);
+ assert.match(player,/event is InputEventScreenDrag/);
+});
+
 test('Player has bounded automatic step assist for carpet edges and ordinary stairs',()=>{
  const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
  assert.match(player,/@export var max_step_height := 0\.58/);
@@ -322,12 +333,12 @@ test('Player has bounded automatic step assist for carpet edges and ordinary sta
  assert.match(player,/down_hit\.get_normal\(\)\.dot\(Vector3\.UP\) < cos\(floor_max_angle\)/);
 });
 
-test('Doorway upper roof infill exists in both the authored and fallback castle scenes',()=>{
+test('Doorway upper wall infill closes the vertical wall opening in both castle scenes',()=>{
  const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
- assert.match(creator,/Doorway upper roof infill/);
- assert.match(worldSource,/Doorway upper roof infill/);
- assert.match(creator,/0,12\.4,42\.1,13\.2,1\.8,3\.4/);
- assert.match(worldSource,/Vector3\(0\.0, 12\.4, 42\.1\), Vector3\(13\.2, 1\.8, 3\.4\)/);
+ assert.match(creator,/Doorway upper wall infill/);
+ assert.match(worldSource,/Doorway upper wall infill/);
+ assert.match(creator,/0,12\.35,43\.0,14\.4,2\.2,1\.8/);
+ assert.match(worldSource,/Vector3\(0\.0, 12\.35, 43\.0\), Vector3\(14\.4, 2\.2, 1\.8\)/);
  assert.match(worldSource,/Environment\.BG_SKY/);
  assert.match(worldSource,/daylight_sky\.sky_top_color/);
  assert.match(worldSource,/key_light\.shadow_enabled = true/);
