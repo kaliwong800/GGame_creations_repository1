@@ -119,6 +119,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run check
           npm run audit:map
+          npm run audit:geometry
           npm test
           printf '{"commit":"%s","run_id":"%s","run_number":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" > public/build-info.json
           npm run build
