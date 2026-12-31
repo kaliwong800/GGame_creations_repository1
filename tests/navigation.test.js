@@ -347,7 +347,7 @@ test('Doorway upper wall infill closes the vertical wall opening in both castle 
 
 test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
  const worker=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
- assert.match(worker,/const CACHE='apotheosis-studio-v3'/);
+ assert.match(worker,/const CACHE='apotheosis-studio-v4'/);
  assert.match(worker,/self\.skipWaiting\(\)/);
  assert.match(worker,/self\.clients\.claim\(\)/);
 });
