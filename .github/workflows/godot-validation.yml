@@ -27,6 +27,12 @@ jobs:
           set -euo pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/import.log
           ! grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/import.log
+      - name: Set up Node.js for geometry audit
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Audit static castle geometry budget
+        run: node scripts/geometry-budget-audit.mjs
       - name: Start world scene headlessly
         shell: bash
         run: |
