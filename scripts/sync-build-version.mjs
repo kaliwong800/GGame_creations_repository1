@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 const root = process.cwd();
 const versionPath = resolve(root, 'src/build-version.json');
 const version = JSON.parse(await readFile(versionPath, 'utf8'));
-if (!/^\d+\\.\d+\\.\d+$/.test(version.appVersion) || !/^kingdom-throne-room-floor-one-v\d+$/.test(version.sceneRevision)) {
+if (!/^\d+\.\d+\.\d+$/.test(version.appVersion) || !/^kingdom-throne-room-floor-one-v\d+$/.test(version.sceneRevision)) {
   throw new Error('Invalid canonical appVersion or sceneRevision in src/build-version.json');
 }
 const packagePath = resolve(root, 'package.json');
