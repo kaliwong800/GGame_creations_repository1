@@ -336,8 +336,7 @@ func _build_phlegethon_prologue() -> void:
 	world_root = geometry_root
 	# Obsidian causeway and broken demon masonry above an endless lava basin.
 	var lava := MeshInstance3D.new()
-	var lava_mesh := PlaneMesh.new()
-	lava_mesh.size = Vector2(900.0, 900.0)
+	var lava_mesh := _creator_cached_plane_mesh(Vector2(900.0, 900.0))
 	lava.mesh = lava_mesh
 	lava.position = Vector3(0.0, -12.0, 0.0)
 	var lava_material := StandardMaterial3D.new()
@@ -447,8 +446,7 @@ func _create_startup_ground(spawn: Vector3) -> void:
 	ground.name = "FirstPersonStartupGround"
 	ground.position = Vector3(spawn.x, 0.0, spawn.z)
 	var mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(160.0, 160.0)
+	var plane := _creator_cached_plane_mesh(Vector2(160.0, 160.0))
 	mesh.mesh = plane
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.045, 0.043, 0.052)
@@ -769,12 +767,13 @@ func _creator_cached_capsule_mesh() -> CapsuleMesh:
 	return mesh
 
 
-func _creator_cached_plane_mesh() -> PlaneMesh:
-	const KEY := "plane:default"
-	if _creator_shared_primitive_mesh_cache.has(KEY):
-		return _creator_shared_primitive_mesh_cache[KEY] as PlaneMesh
+func _creator_cached_plane_mesh(size: Vector2 = Vector2(2.0, 2.0)) -> PlaneMesh:
+	var key := "plane:" + str(size.x) + ":" + str(size.y)
+	if _creator_shared_primitive_mesh_cache.has(key):
+		return _creator_shared_primitive_mesh_cache[key] as PlaneMesh
 	var mesh := PlaneMesh.new()
-	_creator_shared_primitive_mesh_cache[KEY] = mesh
+	mesh.size = size
+	_creator_shared_primitive_mesh_cache[key] = mesh
 	return mesh
 
 
