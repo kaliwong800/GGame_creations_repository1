@@ -391,6 +391,12 @@ test('Kingdom floor tiles and gold inlays use consolidated anchored meshes',asyn
  assert.equal(scene.entities.filter(entity=>entity.kind==='floorInlays').length,1,'all gold floor inlays should use one shared mesh');
  assert.equal(scene.entities.filter(entity=>entity.name==='Cut limestone floor tile').length,0);
  assert.equal(scene.entities.filter(entity=>entity.name==='Tile edge inlay').length,0);
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ const world=readFileSync(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
+ assert.match(viewport,/floorTiles/);
+ assert.match(viewport,/floorInlays/);
+ assert.match(world,/_creator_floor_tiles_mesh/);
+ assert.match(world,/_creator_floor_inlays_mesh/);
 });
 
 test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
