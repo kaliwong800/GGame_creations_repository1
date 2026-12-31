@@ -333,12 +333,22 @@ test('Player has bounded automatic step assist for carpet edges and ordinary sta
  assert.match(player,/down_hit\.get_normal\(\)\.dot\(Vector3\.UP\) < cos\(floor_max_angle\)/);
 });
 
-test('Doorway upper wall infill closes the vertical wall opening in both castle scenes',()=>{
+test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',()=>{
  const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
- assert.match(creator,/Doorway upper wall infill/);
- assert.match(worldSource,/Doorway upper wall infill/);
- assert.match(creator,/0,12\.35,43\.0,14\.4,2\.2,1\.8/);
- assert.match(worldSource,/Vector3\(0\.0, 12\.35, 43\.0\), Vector3\(14\.4, 2\.2, 1\.8\)/);
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ const documentSource=readFileSync(new URL('../src/document.js',import.meta.url),'utf8');
+ const sync=readFileSync(new URL('../src/game-sync.js',import.meta.url),'utf8');
+ assert.match(creator,/Half-oval doorway masonry arch/);
+ assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.35,43\.0\],\[14\.4,2\.2,1\.8\]/);
+ assert.doesNotMatch(creator,/Doorway upper wall infill/);
+ assert.match(viewport,/arch:48x2/);
+ assert.match(viewport,/0\.65\*Math\.sqrt/);
+ assert.match(documentSource,/'arch'/);
+ assert.match(sync,/\'arch\'/);
+ assert.match(worldSource,/_creator_arch_mesh\(\)/);
+ assert.match(worldSource,/Half-oval doorway masonry arch/);
+ assert.match(worldSource,/kind != "arch"/);
+ assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
  assert.match(worldSource,/Environment\.BG_SKY/);
  assert.match(worldSource,/daylight_sky\.sky_top_color/);
  assert.match(worldSource,/key_light\.shadow_enabled = true/);
