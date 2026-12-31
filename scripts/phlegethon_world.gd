@@ -913,6 +913,49 @@ func _creator_arch_mesh() -> ArrayMesh:
 	return surface.commit()
 
 
+func _creator_floor_add_quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	surface.add_vertex(a); surface.add_vertex(b); surface.add_vertex(c)
+	surface.add_vertex(c); surface.add_vertex(b); surface.add_vertex(d)
+
+
+func _creator_floor_tiles_mesh(light_variant: bool) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x in range(-19, 20, 4):
+		for z in range(-24, 45, 4):
+			var is_light := abs((int(x / 4) + int(z / 4)) % 2) == 0
+			if is_light != light_variant:
+				continue
+			var x0 := float(x) - 1.96
+			var x1 := float(x) + 1.96
+			var z0 := float(z) - 1.96
+			var z1 := float(z) + 1.96
+			var top := -0.01
+			var bottom := -0.2
+			# Top and four shallow sides. The foundation replaces the hidden bottom.
+			_creator_floor_add_quad(surface, Vector3(x0, top, z0), Vector3(x0, top, z1), Vector3(x1, top, z0), Vector3(x1, top, z1))
+			_creator_floor_add_quad(surface, Vector3(x0, bottom, z0), Vector3(x0, top, z0), Vector3(x1, bottom, z0), Vector3(x1, top, z0))
+			_creator_floor_add_quad(surface, Vector3(x0, bottom, z1), Vector3(x1, bottom, z1), Vector3(x0, top, z1), Vector3(x1, top, z1))
+			_creator_floor_add_quad(surface, Vector3(x0, bottom, z0), Vector3(x0, bottom, z1), Vector3(x0, top, z0), Vector3(x0, top, z1))
+			_creator_floor_add_quad(surface, Vector3(x1, bottom, z0), Vector3(x1, top, z0), Vector3(x1, bottom, z1), Vector3(x1, top, z1))
+	surface.generate_normals()
+	return surface.commit()
+
+
+func _creator_floor_inlays_mesh() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x in range(-19, 20, 4):
+		for z in range(-24, 45, 4):
+			if abs(x) >= 18 or abs(z) >= 23:
+				continue
+			var y := 0.0075
+			_creator_floor_add_quad(surface, Vector3(float(x) - 1.89, y, float(z) - 0.0175), Vector3(float(x) - 1.89, y, float(z) + 0.0175), Vector3(float(x) + 1.89, y, float(z) - 0.0175), Vector3(float(x) + 1.89, y, float(z) + 0.0175))
+			_creator_floor_add_quad(surface, Vector3(float(x) - 0.0175, y, float(z) - 1.89), Vector3(float(x) - 0.0175, y, float(z) + 1.89), Vector3(float(x) + 0.0175, y, float(z) - 1.89), Vector3(float(x) + 0.0175, y, float(z) + 1.89))
+	surface.generate_normals()
+	return surface.commit()
+
+
 func _creator_get_masonry_material(base_color: Color, roughness: float, metallic: float) -> ShaderMaterial:
 	var key := "%s|%.3f|%.3f" % [base_color.to_html(false), roughness, metallic]
 	var cached = _creator_masonry_material_cache.get(key)
@@ -1055,7 +1098,7 @@ func apply_creator_scene() -> void:
 			node = Node3D.new()
 		elif kind == "light":
 			node = OmniLight3D.new()
-		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane", "arch"]:
+		elif kind in ["box", "sphere", "cylinder", "capsule", "cone", "plane", "arch", "floorTiles", "floorInlays"]:
 			var physics: Dictionary = item.get("physicsData", {})
 			var body_type := str(physics.get("bodyType", "static"))
 			match body_type:
@@ -1085,6 +1128,8 @@ func apply_creator_scene() -> void:
 					visual.mesh = cone_mesh
 				"plane": visual.mesh = PlaneMesh.new()
 				"arch": visual.mesh = _creator_arch_mesh()
+				"floorTiles": visual.mesh = _creator_floor_tiles_mesh(str(item.get("color", "#77716a")).to_lower() == "#77716a")
+				"floorInlays": visual.mesh = _creator_floor_inlays_mesh()
 			var surface: Dictionary = item.get("materialData", {})
 			var base_color := Color.from_string(str(item.get("color", "#91ad82")), Color(0.57, 0.68, 0.51))
 			var roughness := clampf(float(surface.get("roughness", 0.72)), 0.0, 1.0)
