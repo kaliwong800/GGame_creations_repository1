@@ -335,7 +335,7 @@ test('Player has bounded automatic step assist for carpet edges and ordinary sta
  assert.match(player,/down_hit\.get_normal\(\)\.dot\(Vector3\.UP\) < cos\(floor_max_angle\)/);
 });
 
-test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',()=>{
+test('Doorway uses one solid wall-flush half-oval infill in Creator and Godot',()=>{
  const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
  const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
  const documentSource=readFileSync(new URL('../src/document.js',import.meta.url),'utf8');
@@ -356,6 +356,8 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.match(worldSource,/_creator_arch_mesh\(\)/);
  assert.match(worldSource,/Half-oval doorway masonry arch/);
  assert.match(worldSource,/Solid half-oval infill/);
+ assert.match(worldSource,/_creator_report_doorway_arch/);
+ assert.match(smoke,/DOORWAY ARCH DEBUG/);
  assert.match(worldSource,/add_box\.call\(room, "Portal crown", Vector3\(0\.0, 11\.1, 42\.1\), Vector3\(10\.8, 1\.35, 2\.1\)/);
  assert.match(worldSource,/doorway_arch\.position = Vector3\(0\.0, 9\.9625, 42\.1\)/);
  assert.match(worldSource,/doorway_arch\.scale = Vector3\(8\.4, 0\.925, 2\.1\)/);
