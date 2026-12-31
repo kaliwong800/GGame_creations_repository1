@@ -9,7 +9,9 @@ const triangleBudget = {
   plane: 2,
   cylinder: 64,
   sphere: 384,
-  arch: 388
+  arch: 388,
+  floorTiles: 900,
+  floorInlays: 396
 };
 const totals = new Map();
 const trianglesByKind = new Map();
