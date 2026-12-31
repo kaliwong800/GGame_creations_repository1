@@ -237,6 +237,9 @@ func _build_kingdom_fallback() -> void:
 	for x in [-5.2, 5.2]:
 		add_box.call(room, "Great doorway pier", Vector3(x, 5.0, 42.1), Vector3(2.2, 10.0, 2.1), pale_stone, true)
 	add_box.call(room, "Portal crown", Vector3(0.0, 11.1, 42.1), Vector3(10.8, 1.35, 2.1), pale_stone)
+	# Close the central upper-wall bay above the portal; the side wall blocks stop at x=±6.
+	# This flush infill meets the portal crown and ceiling underside, preventing daylight leaks.
+	add_box.call(room, "South central upper wall infill", Vector3(0.0, 12.375, 43.0), Vector3(10.8, 1.2, 1.25), stone)
 	# Filled half-oval masonry infill, matching the Creator's wall-flush doorway panel.
 	var doorway_arch := MeshInstance3D.new()
 	doorway_arch.name = "Half-oval doorway masonry arch"
