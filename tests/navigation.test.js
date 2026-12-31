@@ -392,6 +392,10 @@ test('Doorway uses one solid wall-flush half-oval infill in Creator and Godot',(
  assert.match(worldSource,/Half-oval doorway masonry arch/);
  assert.match(worldSource,/Solid half-oval infill/);
  assert.match(worldSource,/_creator_report_doorway_arch/);
+ assert.match(worldSource,/call_deferred\("_creator_report_doorway_arch"/);
+ assert.match(worldSource,/if not arch\.is_inside_tree\(\).*source_node\.is_inside_tree\(\)/s);
+ assert.doesNotMatch(worldSource,/\t_creator_report_doorway_arch\(doorway_arch, doorway_arch\)/);
+ assert.doesNotMatch(worldSource,/\t\t\t\t_creator_report_doorway_arch\(arch_visual, node\)/);
  assert.match(smoke,/DOORWAY ARCH DEBUG/);
  assert.match(worldSource,/add_box\.call\(room, "Portal crown", Vector3\(0\.0, 11\.1, 42\.1\), Vector3\(10\.8, 1\.35, 2\.1\)/);
  assert.match(worldSource,/doorway_arch\.position = Vector3\(0\.0, 9\.9625, 42\.1\)/);
