@@ -763,7 +763,7 @@ func _creator_cached_capsule_mesh() -> CapsuleMesh:
 	if _creator_shared_primitive_mesh_cache.has(key):
 		return _creator_shared_primitive_mesh_cache[key] as CapsuleMesh
 	var mesh := CapsuleMesh.new()
-	_creator_shared_primitive_mesh_cache[KEY] = mesh
+	_creator_shared_primitive_mesh_cache[key] = mesh
 	return mesh
 
 
