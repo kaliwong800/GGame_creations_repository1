@@ -759,9 +759,9 @@ func _creator_cached_sphere_mesh(radius: float = 0.5, height: float = 1.0, radia
 
 
 func _creator_cached_capsule_mesh() -> CapsuleMesh:
-	const KEY := "capsule:default"
-	if _creator_shared_primitive_mesh_cache.has(KEY):
-		return _creator_shared_primitive_mesh_cache[KEY] as CapsuleMesh
+	var key := "capsule:default"
+	if _creator_shared_primitive_mesh_cache.has(key):
+		return _creator_shared_primitive_mesh_cache[key] as CapsuleMesh
 	var mesh := CapsuleMesh.new()
 	_creator_shared_primitive_mesh_cache[KEY] = mesh
 	return mesh
