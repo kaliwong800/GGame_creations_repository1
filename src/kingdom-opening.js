@@ -49,6 +49,7 @@ export function buildKingdomOpeningScene(){
  box('Portal arch spring left',-3.5,10.3,42.1,3.5,1.0,2.1,C.light,[0,0,-28]);
  box('Portal arch spring right',3.5,10.3,42.1,3.5,1.0,2.1,C.light,[0,0,28]);
  box('Portal crown',0,11.4,42.1,3.8,1.2,2.1,C.light);
+ box('South central upper wall infill',0,12.375,43,10.8,1.2,1.25,C.stone);
   // Smooth half-oval masonry spandrel: one continuous curved mesh, flush to the wall face.
   add('Half-oval doorway masonry arch','arch',[0,9.9625,42.1],[8.4,0.925,2.1],C.stone,[0,0,0],'masonry');
  box('Recessed oak double door',0,4.8,42.75,8.4,9.4,.42,'#38251d',[0,0,0],'wood');
