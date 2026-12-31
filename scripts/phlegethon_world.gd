@@ -24,6 +24,7 @@ var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
 var _creator_flame_mesh_cache: ArrayMesh
 var _creator_shared_primitive_mesh_cache: Dictionary = {}
+var _creator_shared_collision_shape_cache: Dictionary = {}
 
 func _apply_phone_performance_profile() -> void:
 	if not OS.has_feature("web"):
@@ -204,9 +205,7 @@ func _build_kingdom_fallback() -> void:
 		holder.add_child(visual)
 		if solid:
 			var collider := CollisionShape3D.new()
-			var collision := BoxShape3D.new()
-			collision.size = size
-			collider.shape = collision
+			collider.shape = _creator_cached_box_shape(size)
 			holder.add_child(collider)
 	# Foundation, inset limestone tile grid, and a walkable collision surface.
 	add_box.call(room, "Kingdom foundation", Vector3(0.0, -0.65, 9.5), Vector3(40.0, 1.0, 72.0), stone, true)
@@ -287,10 +286,7 @@ func _build_kingdom_fallback() -> void:
 				shaft.material_override = part.mat
 				column.add_child(shaft)
 			var pillar_collision := CollisionShape3D.new()
-			var pillar_shape := CylinderShape3D.new()
-			pillar_shape.radius = 0.72
-			pillar_shape.height = 8.0
-			pillar_collision.shape = pillar_shape
+			pillar_collision.shape = _creator_cached_cylinder_shape(0.72, 8.0)
 			column.add_child(pillar_collision)
 	# Gothic side windows, mullions, sconces and suspended chandeliers.
 	for side in [-1.0, 1.0]:
@@ -455,9 +451,7 @@ func _create_startup_ground(spawn: Vector3) -> void:
 	mesh.material_override = material
 	ground.add_child(mesh)
 	var collider := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(160.0, 0.2, 160.0)
-	collider.shape = shape
+	collider.shape = _creator_cached_box_shape(Vector3(160.0, 0.2, 160.0))
 	ground.add_child(collider)
 	add_child(ground)
 
@@ -777,6 +771,48 @@ func _creator_cached_plane_mesh(size: Vector2 = Vector2(2.0, 2.0)) -> PlaneMesh:
 	return mesh
 
 
+func _creator_cached_box_shape(size: Vector3) -> BoxShape3D:
+	var key := "box-shape:" + str(size.x) + ":" + str(size.y) + ":" + str(size.z)
+	if _creator_shared_collision_shape_cache.has(key):
+		return _creator_shared_collision_shape_cache[key] as BoxShape3D
+	var shape := BoxShape3D.new()
+	shape.size = size
+	_creator_shared_collision_shape_cache[key] = shape
+	return shape
+
+
+func _creator_cached_cylinder_shape(radius: float, height: float) -> CylinderShape3D:
+	var key := "cylinder-shape:" + str(radius) + ":" + str(height)
+	if _creator_shared_collision_shape_cache.has(key):
+		return _creator_shared_collision_shape_cache[key] as CylinderShape3D
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	_creator_shared_collision_shape_cache[key] = shape
+	return shape
+
+
+func _creator_cached_sphere_shape(radius: float = 0.5) -> SphereShape3D:
+	var key := "sphere-shape:" + str(radius)
+	if _creator_shared_collision_shape_cache.has(key):
+		return _creator_shared_collision_shape_cache[key] as SphereShape3D
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	_creator_shared_collision_shape_cache[key] = shape
+	return shape
+
+
+func _creator_cached_capsule_shape(radius: float = 0.5, height: float = 2.0) -> CapsuleShape3D:
+	var key := "capsule-shape:" + str(radius) + ":" + str(height)
+	if _creator_shared_collision_shape_cache.has(key):
+		return _creator_shared_collision_shape_cache[key] as CapsuleShape3D
+	var shape := CapsuleShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	_creator_shared_collision_shape_cache[key] = shape
+	return shape
+
+
 func rounded_box_mesh(size: Vector3, requested_bevel: float = 0.18) -> ArrayMesh:
 	var cache_key := "rounded-box:" + str(size.x) + ":" + str(size.y) + ":" + str(size.z) + ":" + str(requested_bevel)
 	if _creator_shared_primitive_mesh_cache.has(cache_key):
@@ -838,10 +874,8 @@ func box(pos: Vector3, size: Vector3, color: Color) -> void:
 	visual.mesh = rounded_box_mesh(size, 0.18)
 	visual.material_override = _world_material(color, 0.9, 0.42, 0.0)
 	body.add_child(visual)
-	var shape := BoxShape3D.new()
-	shape.size = size
 	var collision := CollisionShape3D.new()
-	collision.shape = shape
+	collision.shape = _creator_cached_box_shape(size)
 	body.add_child(collision)
 
 func cylinder(pos: Vector3, radius: float, height: float, color: Color, solid: bool = false) -> void:
@@ -1211,15 +1245,12 @@ func apply_creator_scene() -> void:
 			if bool(physics.get("collision", true)) and body_type != "none" and kind != "arch":
 				var shape_node := CollisionShape3D.new()
 				match kind:
-					"box": shape_node.shape = BoxShape3D.new()
-					"sphere": shape_node.shape = SphereShape3D.new()
-					"cylinder": shape_node.shape = CylinderShape3D.new()
-					"capsule": shape_node.shape = CapsuleShape3D.new()
-					"cone": shape_node.shape = CylinderShape3D.new()
-					"plane": shape_node.shape = BoxShape3D.new()
-				if kind == "plane":
-					# PlaneMesh defaults to 2×2; keep the physics footprint identical.
-					shape_node.shape.size = Vector3(2.0, 0.1, 2.0)
+					"box": shape_node.shape = _creator_cached_box_shape(Vector3.ONE)
+					"sphere": shape_node.shape = _creator_cached_sphere_shape()
+					"cylinder": shape_node.shape = _creator_cached_cylinder_shape(0.5, 2.0)
+					"capsule": shape_node.shape = _creator_cached_capsule_shape()
+					"cone": shape_node.shape = _creator_cached_cylinder_shape(0.5, 2.0)
+					"plane": shape_node.shape = _creator_cached_box_shape(Vector3(2.0, 0.1, 2.0))
 				node.add_child(shape_node)
 			if node is CollisionObject3D:
 				node.collision_layer = int(physics.get("layer", 1))
