@@ -31,8 +31,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Audit static castle geometry budget
-        run: node scripts/geometry-budget-audit.mjs
+      - name: Install Creator dependencies
+        run: npm ci
+      - name: Run Creator syntax, scene, geometry, and regression checks
+        run: |
+          npm run check
+          npm run audit:map
+          npm run audit:geometry
+          npm test
+          npm run build
       - name: Start world scene headlessly
         shell: bash
         run: |
