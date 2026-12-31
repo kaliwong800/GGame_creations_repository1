@@ -340,6 +340,7 @@ test('Doorway uses one solid wall-flush half-oval infill in Creator and Godot',(
  const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
  const documentSource=readFileSync(new URL('../src/document.js',import.meta.url),'utf8');
  const sync=readFileSync(new URL('../src/game-sync.js',import.meta.url),'utf8');
+ const smoke=readFileSync(new URL('../scripts/browser-runtime-smoke.mjs',import.meta.url),'utf8');
  assert.match(creator,/Half-oval doorway masonry arch/);
  assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.5375,43\.0\],\[10\.8,1\.525,1\.2\]/);
  assert.doesNotMatch(creator,/Doorway upper wall infill/);
@@ -375,7 +376,7 @@ test('Doorway uses one solid wall-flush half-oval infill in Creator and Godot',(
  assert.match(worldSource,/Environment\.BG_SKY/);
  assert.match(worldSource,/daylight_sky\.sky_top_color/);
  const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
- const smoke=readFileSync(new URL('../scripts/browser-runtime-smoke.mjs',import.meta.url),'utf8');
+
  assert.match(player,/doorway_view/);
  assert.match(player,/rotation\.y = PI/);
  assert.match(smoke,/doorway-arch\.png/);
