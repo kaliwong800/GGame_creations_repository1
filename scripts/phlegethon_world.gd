@@ -245,7 +245,7 @@ func _build_kingdom_fallback() -> void:
 	doorway_arch.position = Vector3(0.0, 9.9625, 42.1)
 	doorway_arch.scale = Vector3(8.4, 0.925, 2.1)
 	room.add_child(doorway_arch)
-	_creator_report_doorway_arch(doorway_arch, doorway_arch)
+	call_deferred("_creator_report_doorway_arch", doorway_arch, doorway_arch)
 	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
 	for x in [-3.1, -1.55, 1.55, 3.1]:
 		add_box.call(room, "Raised oak door panel", Vector3(x, 4.8, 42.48), Vector3(1.2, 7.8, 0.16), wood)
@@ -970,12 +970,17 @@ func _creator_arch_mesh() -> ArrayMesh:
 	return surface.commit()
 
 func _creator_report_doorway_arch(arch: MeshInstance3D, transform_node: Node3D = null) -> void:
-	if arch == null or arch.mesh == null or not OS.has_feature("web"):
+	if arch == null or not is_instance_valid(arch) or arch.mesh == null or not OS.has_feature("web"):
+		return
+	var source_node: Node3D = transform_node if transform_node != null else arch
+	# MeshInstance3D.get_aabb() consults the global transform. Godot returns a
+	# default transform (and logs an engine error) before a node enters SceneTree.
+	# Defer once so both the starter room and Creator-synced nodes are parented.
+	if not arch.is_inside_tree() or not is_instance_valid(source_node) or not source_node.is_inside_tree():
 		return
 	var doorway_view := bool(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('doorway_view') === '1'"))
 	if not doorway_view:
 		return
-	var source_node: Node3D = transform_node if transform_node != null else arch
 	var bounds := arch.get_aabb()
 	var local_position := source_node.position
 	var local_scale := source_node.scale
@@ -1254,7 +1259,7 @@ func apply_creator_scene() -> void:
 		if kind == "arch" and node.get_child_count() > 0:
 			var arch_visual := node.get_child(0) as MeshInstance3D
 			if arch_visual != null:
-				_creator_report_doorway_arch(arch_visual, node)
+				call_deferred("_creator_report_doorway_arch", arch_visual, node)
 		created[str(item.get("id", ""))] = node
 		valid.append(item)
 		creation_batch += 1
