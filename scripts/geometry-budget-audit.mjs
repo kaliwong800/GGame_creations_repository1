@@ -4,6 +4,7 @@ import { SceneDocument } from '../src/document.js';
 const scene = new SceneDocument();
 scene.replace(buildKingdomOpeningScene());
 
+// Custom floor meshes retain visible top/side surfaces while dropping hidden box faces.
 const triangleBudget = {
   box: 12,
   plane: 2,
