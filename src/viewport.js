@@ -123,7 +123,7 @@ export class EngineViewport {
     if(!(Math.abs(x)<18&&Math.abs(z)<23))continue;
     const y=.0075;
     quad([x-1.89,y,z-.0175],[x-1.89,y,z+.0175],[x+1.89,y,z-.0175],[x+1.89,y,z+.0175],[0,1,0]);
-    quad([x-.0175,y,z-1.89],[x+.0175,y,z-1.89],[x-.0175,y,z+1.89],[x+.0175,y,z+1.89],[0,1,0]);
+    quad([x-.0175,y,z-1.89],[x-.0175,y,z+1.89],[x+.0175,y,z-1.89],[x+.0175,y,z+1.89],[0,1,0]);
    }
   }else if(kind==='arch'){
    // Closed, shallow masonry spandrel with a true elliptical intrados.
