@@ -370,9 +370,21 @@ test('Kingdom assets stay anchored while decorative physics bodies are removed',
  const renderOnly=scene.entities.filter(entity=>entity.physicsData?.bodyType==='none');
  const colliders=scene.entities.filter(entity=>entity.physicsData?.collision!==false);
  assert.equal(unanchored.length,0,'all fixed castle visuals must remain static for batching');
- assert.ok(renderOnly.length>500,'decorative visuals should not create physics bodies');
+ assert.ok(renderOnly.length>200,'decorative visuals should not create physics bodies');
  assert.ok(colliders.length<=120,'only structural pieces should keep collision shapes');
  assert.ok(colliders.every(entity=>entity.physicsData.bodyType==='static'),'all retained colliders must be static');
+});
+
+test('Kingdom floor tiles and gold inlays use consolidated anchored meshes',async()=>{
+ const {SceneDocument}=await import('../src/document.js');
+ const {buildKingdomOpeningScene}=await import('../src/kingdom-opening.js');
+ const scene=new SceneDocument();
+ scene.replace(buildKingdomOpeningScene());
+ assert.equal(scene.entities.length,353,'the floor grid should collapse to three surface objects');
+ assert.equal(scene.entities.filter(entity=>entity.kind==='floorTiles').length,2,'alternating stone colors should use two shared meshes');
+ assert.equal(scene.entities.filter(entity=>entity.kind==='floorInlays').length,1,'all gold floor inlays should use one shared mesh');
+ assert.equal(scene.entities.filter(entity=>entity.name==='Cut limestone floor tile').length,0);
+ assert.equal(scene.entities.filter(entity=>entity.name==='Tile edge inlay').length,0);
 });
 
 test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
