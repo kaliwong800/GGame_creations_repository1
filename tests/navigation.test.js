@@ -342,7 +342,7 @@ test('Doorway uses one solid wall-flush half-oval infill in Creator and Godot',(
  const sync=readFileSync(new URL('../src/game-sync.js',import.meta.url),'utf8');
  const smoke=readFileSync(new URL('../scripts/browser-runtime-smoke.mjs',import.meta.url),'utf8');
  assert.match(creator,/Half-oval doorway masonry arch/);
- assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.5375,43\.0\],\[10\.8,1\.525,1\.2\]/);
+ assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,9\.9625,42\.1\],\[8\.4,0\.925,2\.1\]/);
  assert.doesNotMatch(creator,/Doorway upper wall infill/);
  assert.match(viewport,/arch:48x2/);
  assert.match(viewport,/const y0=-\.5\+Math\.sqrt/);
@@ -360,16 +360,14 @@ test('Doorway uses one solid wall-flush half-oval infill in Creator and Godot',(
  assert.match(worldSource,/_creator_report_doorway_arch/);
  assert.match(smoke,/DOORWAY ARCH DEBUG/);
  assert.match(worldSource,/add_box\.call\(room, "Portal crown", Vector3\(0\.0, 11\.1, 42\.1\), Vector3\(10\.8, 1\.35, 2\.1\)/);
- assert.match(worldSource,/doorway_arch\.position = Vector3\(0\.0, 12\.5375, 43\.0\)/);
- assert.match(worldSource,/doorway_arch\.scale = Vector3\(10\.8, 1\.525, 1\.2\)/);
+ assert.match(worldSource,/doorway_arch\.position = Vector3\(0\.0, 9\.9625, 42\.1\)/);
+ assert.match(worldSource,/doorway_arch\.scale = Vector3\(8\.4, 0\.925, 2\.1\)/);
  const doorTop=4.8+9.4/2;
  const headerBottom=11.1-1.35/2;
- const headerTop=11.1+1.35/2;
- const archBottom=12.5375-1.525/2;
- const archTop=12.5375+1.525/2;
- assert.ok(headerBottom>doorTop,'the solid masonry header remains above the door');
- assert.ok(Math.abs(archBottom-headerTop)<1e-9,'arch spring line must meet the header top');
- assert.ok(Math.abs(archTop-13.3)<1e-9,'arch crown must reach the upper wall/ceiling plane');
+ const archBottom=9.9625-0.925/2;
+ const archTop=9.9625+0.925/2;
+ assert.ok(Math.abs(archBottom-doorTop)<1e-9,'flat arch base must meet the door top');
+ assert.ok(Math.abs(archTop-headerBottom)<1e-9,'curved arch crown must meet the header underside');
 
  assert.match(worldSource,/kind != "arch"/);
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
