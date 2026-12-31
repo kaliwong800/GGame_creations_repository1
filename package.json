@@ -8,7 +8,8 @@
     "build": "vite build --base=./",
     "test": "node --test",
     "check": "find src scripts tests public -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0 | xargs -0 -n1 node --check",
-    "audit:map": "node scripts/map-visual-audit.mjs"
+    "audit:map": "node scripts/map-visual-audit.mjs",
+    "audit:geometry": "node scripts/geometry-budget-audit.mjs"
   },
   "dependencies": {
     "playcanvas": "2.25.0"
