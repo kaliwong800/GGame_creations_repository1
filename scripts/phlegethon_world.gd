@@ -23,7 +23,6 @@ var _creator_scene_fetch_callback
 var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
 var _creator_flame_mesh_cache: ArrayMesh
-var _creator_flame_mesh_cache: ArrayMesh
 
 func _apply_phone_performance_profile() -> void:
 	if not OS.has_feature("web"):
