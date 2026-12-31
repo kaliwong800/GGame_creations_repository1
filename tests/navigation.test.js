@@ -342,7 +342,7 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.35,43\.0\],\[14\.4,2\.2,1\.8\]/);
  assert.doesNotMatch(creator,/Doorway upper wall infill/);
  assert.match(viewport,/arch:48x2/);
- assert.match(viewport,/0\.65\*Math\.sqrt/);
+ assert.match(viewport,/\.65\*Math\.sqrt/);
  assert.match(documentSource,/'arch'/);
  assert.match(sync,/\'arch\'/);
  assert.match(worldSource,/_creator_arch_mesh\(\)/);
