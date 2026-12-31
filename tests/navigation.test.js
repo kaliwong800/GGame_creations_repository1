@@ -339,7 +339,7 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  const documentSource=readFileSync(new URL('../src/document.js',import.meta.url),'utf8');
  const sync=readFileSync(new URL('../src/game-sync.js',import.meta.url),'utf8');
  assert.match(creator,/Half-oval doorway masonry arch/);
- assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.5375,43\.0\],\[10\.8,1\.525,1\.2\]/);
+ assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,9\.9625,42\.1\],\[8\.4,0\.925,2\.1\]/);
  assert.doesNotMatch(creator,/Doorway upper wall infill/);
  assert.match(viewport,/arch:48x2/);
  assert.match(viewport,/const y0=-\.5\+Math\.sqrt/);
@@ -355,7 +355,7 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.match(worldSource,/Half-oval doorway masonry arch/);
  assert.match(worldSource,/Solid half-oval infill/);
  assert.match(worldSource,/add_box\.call\(room, "Portal crown", Vector3\(0\.0, 11\.1, 42\.1\), Vector3\(10\.8, 1\.35, 2\.1\)/);
- assert.match(worldSource,/doorway_arch\.position = Vector3\(0\.0, 12\.5375, 43\.0\)/);
+ assert.match(worldSource,/doorway_arch\.position = Vector3\(0\.0, 9\.9625, 42\.1\)/);
  assert.match(worldSource,/doorway_arch\.scale = Vector3\(10\.8, 1\.525, 1\.2\)/);
  assert.match(worldSource,/kind != "arch"/);
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
