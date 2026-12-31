@@ -342,7 +342,7 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.35,43\.0\],\[14\.4,2\.2,1\.8\]/);
  assert.doesNotMatch(creator,/Doorway upper wall infill/);
  assert.match(viewport,/arch:48x2/);
- assert.match(viewport,/0\.65\*Math\.sqrt/);
+ assert.match(viewport,/\.65\*Math\.sqrt/);
  assert.match(documentSource,/'arch'/);
  assert.match(sync,/\'arch\'/);
  assert.match(worldSource,/_creator_arch_mesh\(\)/);
@@ -351,6 +351,12 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
  assert.match(worldSource,/Environment\.BG_SKY/);
  assert.match(worldSource,/daylight_sky\.sky_top_color/);
+ const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
+ const smoke=readFileSync(new URL('../scripts/browser-runtime-smoke.mjs',import.meta.url),'utf8');
+ assert.match(player,/doorway_view/);
+ assert.match(player,/rotation\.y = PI/);
+ assert.match(smoke,/doorway-arch\.png/);
+ assert.match(smoke,/DOORWAY-FACING KINGDOM CAMERA READY/);
  assert.match(worldSource,/key_light\.shadow_enabled = true/);
 });
 
