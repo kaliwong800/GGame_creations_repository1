@@ -19,15 +19,12 @@ export function buildKingdomOpeningScene(){
  const box=(n,x,y,z,sx,sy,sz,c=C.stone,r=[0,0,0],t='masonry')=>add(n,'box',[x,y,z],[sx,sy,sz],c,r,t);
  const cyl=(n,x,y,z,diam,height,c=C.stone,t='masonry')=>add(n,'cylinder',[x,y,z],[diam,height,diam],c,[0,0,0],t);
  const W=42,D=72;
- // Foundation, stone slab floor, and individual inset tiles with alternating worn limestone.
+ // One anchored mesh per limestone color plus one flat gold-inlay mesh.
+ // Keep tile seams and shallow side walls, but discard hidden bottoms and box interiors.
  box('Kingdom foundation',0,-.65,9.5,W,.9,D,C.dark);
- for(let x=-19;x<=19;x+=4)for(let z=-24;z<=44;z+=4){
-  box('Cut limestone floor tile',x,-.12,z,3.92,.22,3.92,((x/4+z/4)%2===0)?'#77716a':'#625e59');
-  if(Math.abs(x)<18&&Math.abs(z)<23){
-   box('Tile edge inlay',x,-.005,z,3.78,.025,.035,C.gold,[0,0,0],'gold');
-   box('Tile edge inlay',x,-.005,z, .035,.025,3.78,C.gold,[0,0,0],'gold');
-  }
- }
+ add('Limestone floor tiles light','floorTiles',[0,0,0],[1,1,1],'#77716a',[0,0,0],'masonry');
+ add('Limestone floor tiles dark','floorTiles',[0,0,0],[1,1,1],'#625e59',[0,0,0],'masonry');
+ add('Tile edge inlay field','floorInlays',[0,0,0],[1,1,1],C.gold,[0,0,0],'gold');
  // Deep perimeter plinth and block-built walls; each masonry course is articulated.
  for(let x=-18;x<=18;x+=6){
   box('North wall ashlar block',x,4,-25,5.9,8,1.2,C.stone);
@@ -53,7 +50,7 @@ export function buildKingdomOpeningScene(){
  box('Portal arch spring right',3.5,10.3,42.1,3.5,1.0,2.1,C.light,[0,0,28]);
  box('Portal crown',0,11.4,42.1,3.8,1.2,2.1,C.light);
   // Smooth half-oval masonry spandrel: one continuous curved mesh, flush to the wall face.
-  add('Half-oval doorway masonry arch','arch',[0,12.35,43.0],[14.4,2.2,1.8],C.stone,[0,0,0],'masonry');
+  add('Half-oval doorway masonry arch','arch',[0,12.5375,43.0],[10.8,1.525,1.2],C.stone,[0,0,0],'masonry');
  box('Recessed oak double door',0,4.8,42.75,8.4,9.4,.42,'#38251d',[0,0,0],'wood');
  for(let x of [-3.1,-1.55,1.55,3.1]){box('Door raised oak panel',x,4.8,42.48,1.2,7.8,.16,'#593b2b');box('Door iron strap',x,4.8,42.35,.16,8,.12,C.iron,[0,0,0],'metal');}
  for(let x of [-.8,.8]){cyl('Forged door handle backplate',x,5.2,42.25,.62,.12,C.gold,'gold');cyl('Forged door pull',x,5.2,42.12,.24,.5,C.gold,'gold');}

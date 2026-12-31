@@ -131,7 +131,7 @@ test('World Map and minimap show the Kingdom castle floor plan as Floor One',()=
  assert.doesNotMatch(map,/drawPhlegethon|LAVA ABYSS|PHLEGETHON · OBSIDIAN RUINS|drawArchipelago|drawIsland|CENTRAL CITY|CRASH MARSH|FARM \/ SUBURBAN/);
 });
 test('Creator scene and runtime storage are isolated from retired prototype data',()=>{
- assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v9/);assert.match(worldSource,/ApotheosisCreatorScene/);
+ assert.match(main,/buildKingdomOpeningScene/);assert.match(main,/kingdom-throne-room-floor-one-v10/);assert.match(worldSource,/ApotheosisCreatorScene/);
  assert.match(worldSource,/__apotheosisCreatorSceneFetchCallback/);assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/apotheosis-creator-local/);
  assert.match(readFileSync(new URL('../public/sw.js',import.meta.url),'utf8'),/__apotheosis_scene/);
 });
@@ -288,8 +288,8 @@ test('Kingdom material surface types survive scene normalization and restore tex
 });
 
 test('Kingdom opening scene revision rebuilds older saves that lost material surface types',()=>{
-  assert.match(main,/kingdom-throne-room-floor-one-v9/);
-  assert.doesNotMatch(main,/kingdom-throne-room-floor-one-v1/);
+  assert.match(main,/kingdom-throne-room-floor-one-v10/);
+  assert.doesNotMatch(main,/kingdom-throne-room-floor-one-v1(?![0-9])/);
 });
 
 
@@ -339,14 +339,21 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  const documentSource=readFileSync(new URL('../src/document.js',import.meta.url),'utf8');
  const sync=readFileSync(new URL('../src/game-sync.js',import.meta.url),'utf8');
  assert.match(creator,/Half-oval doorway masonry arch/);
- assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.35,43\.0\],\[14\.4,2\.2,1\.8\]/);
+ assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.5375,43\.0\],\[10\.8,1\.525,1\.2\]/);
  assert.doesNotMatch(creator,/Doorway upper wall infill/);
  assert.match(viewport,/arch:48x2/);
- assert.match(viewport,/\.65\*Math\.sqrt/);
+ assert.match(viewport,/const y0=-\.5\+Math\.sqrt/);
  assert.match(documentSource,/'arch'/);
+ assert.match(documentSource,/'floorTiles'/);
+ assert.match(documentSource,/'floorInlays'/);
+ assert.match(sync,/\'floorTiles\'/);
+ assert.match(sync,/\'floorInlays\'/);
+ assert.match(worldSource,/"floorTiles"/);
+ assert.match(worldSource,/"floorInlays"/);
  assert.match(sync,/\'arch\'/);
  assert.match(worldSource,/_creator_arch_mesh\(\)/);
  assert.match(worldSource,/Half-oval doorway masonry arch/);
+ assert.match(worldSource,/Solid half-oval infill/);
  assert.match(worldSource,/kind != "arch"/);
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
  assert.match(worldSource,/Environment\.BG_SKY/);
@@ -370,14 +377,32 @@ test('Kingdom assets stay anchored while decorative physics bodies are removed',
  const renderOnly=scene.entities.filter(entity=>entity.physicsData?.bodyType==='none');
  const colliders=scene.entities.filter(entity=>entity.physicsData?.collision!==false);
  assert.equal(unanchored.length,0,'all fixed castle visuals must remain static for batching');
- assert.ok(renderOnly.length>500,'decorative visuals should not create physics bodies');
+ assert.ok(renderOnly.length>200,'decorative visuals should not create physics bodies');
  assert.ok(colliders.length<=120,'only structural pieces should keep collision shapes');
  assert.ok(colliders.every(entity=>entity.physicsData.bodyType==='static'),'all retained colliders must be static');
 });
 
+test('Kingdom floor tiles and gold inlays use consolidated anchored meshes',async()=>{
+ const {SceneDocument}=await import('../src/document.js');
+ const {buildKingdomOpeningScene}=await import('../src/kingdom-opening.js');
+ const scene=new SceneDocument();
+ scene.replace(buildKingdomOpeningScene());
+ assert.equal(scene.entities.length,353,'the floor grid should collapse to three surface objects');
+ assert.equal(scene.entities.filter(entity=>entity.kind==='floorTiles').length,2,'alternating stone colors should use two shared meshes');
+ assert.equal(scene.entities.filter(entity=>entity.kind==='floorInlays').length,1,'all gold floor inlays should use one shared mesh');
+ assert.equal(scene.entities.filter(entity=>entity.name==='Cut limestone floor tile').length,0);
+ assert.equal(scene.entities.filter(entity=>entity.name==='Tile edge inlay').length,0);
+ const viewport=readFileSync(new URL('../src/viewport.js',import.meta.url),'utf8');
+ const world=readFileSync(new URL('../scripts/phlegethon_world.gd',import.meta.url),'utf8');
+ assert.match(viewport,/floorTiles/);
+ assert.match(viewport,/floorInlays/);
+ assert.match(world,/_creator_floor_tiles_mesh/);
+ assert.match(world,/_creator_floor_inlays_mesh/);
+});
+
 test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
  const worker=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
- assert.match(worker,/const CACHE='apotheosis-studio-v4'/);
+ assert.match(worker,/const CACHE='apotheosis-studio-v5'/);
  assert.match(worker,/self\.skipWaiting\(\)/);
  assert.match(worker,/self\.clients\.claim\(\)/);
 });
