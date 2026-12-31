@@ -9,7 +9,9 @@
     "test": "node --test",
     "check": "find src scripts tests public -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0 | xargs -0 -n1 node --check",
     "audit:map": "node scripts/map-visual-audit.mjs",
-    "audit:geometry": "node scripts/geometry-budget-audit.mjs"
+    "audit:geometry": "node scripts/geometry-budget-audit.mjs",
+    "version:sync": "node scripts/sync-build-version.mjs",
+    "version:check": "node scripts/sync-build-version.mjs --check"
   },
   "dependencies": {
     "playcanvas": "2.25.0"
