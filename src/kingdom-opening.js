@@ -50,7 +50,7 @@ export function buildKingdomOpeningScene(){
  box('Portal arch spring right',3.5,10.3,42.1,3.5,1.0,2.1,C.light,[0,0,28]);
  box('Portal crown',0,11.4,42.1,3.8,1.2,2.1,C.light);
   // Smooth half-oval masonry spandrel: one continuous curved mesh, flush to the wall face.
-  add('Half-oval doorway masonry arch','arch',[0,12.5375,43.0],[10.8,1.525,1.2],C.stone,[0,0,0],'masonry');
+  add('Half-oval doorway masonry arch','arch',[0,9.9625,42.1],[8.4,0.925,2.1],C.stone,[0,0,0],'masonry');
  box('Recessed oak double door',0,4.8,42.75,8.4,9.4,.42,'#38251d',[0,0,0],'wood');
  for(let x of [-3.1,-1.55,1.55,3.1]){box('Door raised oak panel',x,4.8,42.48,1.2,7.8,.16,'#593b2b');box('Door iron strap',x,4.8,42.35,.16,8,.12,C.iron,[0,0,0],'metal');}
  for(let x of [-.8,.8]){cyl('Forged door handle backplate',x,5.2,42.25,.62,.12,C.gold,'gold');cyl('Forged door pull',x,5.2,42.12,.24,.5,C.gold,'gold');}
