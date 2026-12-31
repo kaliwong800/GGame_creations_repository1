@@ -355,6 +355,8 @@ try {
   // the requested floor query.
   const kingdomRuntimeUrl = await page.locator('#playableIslandFrame').getAttribute('src');
   if (!kingdomRuntimeUrl) throw new Error('Kingdom runtime URL is missing before story-gate probe');
+  const doorwayRuntimeUrl = new URL(kingdomRuntimeUrl, 'http://localhost:4173');
+  doorwayRuntimeUrl.searchParams.set('doorway_view', '1');
   const hellRuntimeUrl = new URL(kingdomRuntimeUrl, 'http://localhost:4173');
   hellRuntimeUrl.searchParams.set('floor', 'hell');
   const iframeHandle = page.locator('#playableIslandFrame');
@@ -421,13 +423,14 @@ try {
   } finally {
     // Restore only after the probe has completed or its failure state has been
     // captured. Wait for the restored document's load event before continuing.
-    await navigateIframeAndWaitForLoad(kingdomRuntimeUrl);
+    await navigateIframeAndWaitForLoad(doorwayRuntimeUrl.href);
     await page.waitForFunction(() => {
       const doc = document.querySelector('#playableIslandFrame')?.contentDocument;
       return doc?.readyState === 'complete' &&
         doc?.documentElement?.dataset?.godotWorldReady === 'true' &&
         doc?.documentElement?.dataset?.godotActiveFloor === 'kingdom';
     }, null, { timeout: 120000, polling: 250 });
+    console.log('DOORWAY-FACING KINGDOM CAMERA READY');
   }
 
   // WebGL defaults to preserveDrawingBuffer=false. Page screenshots can therefore
@@ -497,7 +500,9 @@ try {
       const {png,...stats}=capture;
       pixels=stats;
       if(png?.startsWith('data:image/png;base64,')){
-        fs.writeFileSync(path.join(debugDir,'embedded-latest.png'),Buffer.from(png.slice('data:image/png;base64,'.length),'base64'));
+        const shotBytes=Buffer.from(png.slice('data:image/png;base64,'.length),'base64');
+        fs.writeFileSync(path.join(debugDir,'embedded-latest.png'),shotBytes);
+        fs.writeFileSync(path.join(debugDir,'doorway-arch.png'),shotBytes);
       }
       if(pixels.distinctScenePixels>=8&&pixels.lumaRange>=12&&pixels.coloredSamples>=3&&pixels.upperSceneCoverage>=0.22)break;
     }

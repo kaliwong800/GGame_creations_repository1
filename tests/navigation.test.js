@@ -351,9 +351,29 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
  assert.match(worldSource,/Environment\.BG_SKY/);
  assert.match(worldSource,/daylight_sky\.sky_top_color/);
+ const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
+ const smoke=readFileSync(new URL('../scripts/browser-runtime-smoke.mjs',import.meta.url),'utf8');
+ assert.match(player,/doorway_view/);
+ assert.match(player,/rotation\.y = PI/);
+ assert.match(smoke,/doorway-arch\.png/);
+ assert.match(smoke,/DOORWAY-FACING KINGDOM CAMERA READY/);
  assert.match(worldSource,/key_light\.shadow_enabled = true/);
 });
 
+
+test('Kingdom assets stay anchored while decorative physics bodies are removed',async()=>{
+ const {SceneDocument}=await import('../src/document.js');
+ const {buildKingdomOpeningScene}=await import('../src/kingdom-opening.js');
+ const scene=new SceneDocument();
+ scene.replace(buildKingdomOpeningScene());
+ const unanchored=scene.entities.filter(entity=>!entity.static);
+ const renderOnly=scene.entities.filter(entity=>entity.physicsData?.bodyType==='none');
+ const colliders=scene.entities.filter(entity=>entity.physicsData?.collision!==false);
+ assert.equal(unanchored.length,0,'all fixed castle visuals must remain static for batching');
+ assert.ok(renderOnly.length>500,'decorative visuals should not create physics bodies');
+ assert.ok(colliders.length<=120,'only structural pieces should keep collision shapes');
+ assert.ok(colliders.every(entity=>entity.physicsData.bodyType==='static'),'all retained colliders must be static');
+});
 
 test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
  const worker=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
