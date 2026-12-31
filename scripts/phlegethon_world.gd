@@ -241,8 +241,8 @@ func _build_kingdom_fallback() -> void:
 	doorway_arch.name = "Half-oval doorway masonry arch"
 	doorway_arch.mesh = _creator_arch_mesh()
 	doorway_arch.material_override = stone
-	doorway_arch.position = Vector3(0.0, 9.9625, 42.1)
-	doorway_arch.scale = Vector3(8.4, 0.925, 2.1)
+	doorway_arch.position = Vector3(0.0, 12.5375, 43.0)
+	doorway_arch.scale = Vector3(10.8, 1.525, 1.2)
 	room.add_child(doorway_arch)
 	_creator_report_doorway_arch(doorway_arch)
 	add_box.call(room, "Oak double door", Vector3(0.0, 4.8, 42.75), Vector3(8.4, 9.4, 0.42), wood)
