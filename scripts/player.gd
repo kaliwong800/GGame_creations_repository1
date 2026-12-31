@@ -85,8 +85,11 @@ func _ready() -> void:
 	# The camera is created dynamically after the player enters the scene tree;
 	# explicitly activate it now so the Web export never starts without an active viewport camera.
 	camera.make_current()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if OS.has_feature("web") or OS.has_feature("mobile"):
+	var touch_enabled := OS.has_feature("mobile")
+	if OS.has_feature("web"):
+		touch_enabled = bool(JavaScriptBridge.eval("navigator.maxTouchPoints > 0"))
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if touch_enabled else Input.MOUSE_MODE_CAPTURED
+	if touch_enabled:
 		var touch_layer := CanvasLayer.new()
 		touch_layer.name = "MobileTouchControls"
 		add_child(touch_layer)
@@ -96,6 +99,20 @@ func _ready() -> void:
 		touch_hud.move_origin = Vector2(get_viewport().get_visible_rect().size.x * 0.17, get_viewport().get_visible_rect().size.y * 0.78)
 		touch_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		touch_layer.add_child(touch_hud)
+		_refresh_touch_hud_layout()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_SIZE_CHANGED and touch_hud:
+		_refresh_touch_hud_layout()
+
+func _refresh_touch_hud_layout() -> void:
+	if not touch_hud:
+		return
+	var screen_size := get_viewport().get_visible_rect().size
+	touch_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if joystick_touch_id == -1:
+		touch_hud.move_origin = Vector2(screen_size.x * 0.17, screen_size.y * 0.78)
+	touch_hud.queue_redraw()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
