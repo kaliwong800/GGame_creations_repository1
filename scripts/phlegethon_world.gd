@@ -23,6 +23,7 @@ var _creator_scene_fetch_callback
 var _creator_masonry_material_cache: Dictionary = {}
 var _creator_standard_material_cache: Dictionary = {}
 var _creator_flame_mesh_cache: ArrayMesh
+var _creator_flame_mesh_cache: ArrayMesh
 
 func _apply_phone_performance_profile() -> void:
 	if not OS.has_feature("web"):
@@ -902,6 +903,39 @@ func _creator_flame_mesh() -> ArrayMesh:
 	return _creator_flame_mesh_cache
 
 
+func _creator_flame_ring_point(angle: float, y: float, radius: float, center_x: float = 0.0, center_z: float = 0.0) -> Vector3:
+	return Vector3(center_x + cos(angle) * radius, y, center_z + sin(angle) * radius)
+
+
+func _creator_flame_mesh() -> ArrayMesh:
+	if _creator_flame_mesh_cache != null:
+		return _creator_flame_mesh_cache
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segments := 16
+	var tip := Vector3(0.2, 0.5, 0.04)
+	var base_center := Vector3(0.0, -0.5, 0.0)
+	for i in range(segments):
+		var angle0 := TAU * float(i) / float(segments)
+		var angle1 := TAU * float(i + 1) / float(segments)
+		var b0 := _creator_flame_ring_point(angle0, -0.5, 0.28)
+		var b1 := _creator_flame_ring_point(angle1, -0.5, 0.28)
+		var m0 := _creator_flame_ring_point(angle0, -0.05, 0.48)
+		var m1 := _creator_flame_ring_point(angle1, -0.05, 0.48)
+		var t0 := _creator_flame_ring_point(angle0, 0.32, 0.22, 0.1, 0.02)
+		var t1 := _creator_flame_ring_point(angle1, 0.32, 0.22, 0.1, 0.02)
+		# Closed base, two tapered ring bands, and a leaning pointed crown.
+		surface.add_vertex(base_center); surface.add_vertex(b0); surface.add_vertex(b1)
+		surface.add_vertex(b0); surface.add_vertex(m0); surface.add_vertex(b1)
+		surface.add_vertex(b1); surface.add_vertex(m0); surface.add_vertex(m1)
+		surface.add_vertex(m0); surface.add_vertex(t0); surface.add_vertex(m1)
+		surface.add_vertex(m1); surface.add_vertex(t0); surface.add_vertex(t1)
+		surface.add_vertex(t0); surface.add_vertex(tip); surface.add_vertex(t1)
+	surface.generate_normals()
+	_creator_flame_mesh_cache = surface.commit()
+	return _creator_flame_mesh_cache
+
+
 func _creator_arch_mesh() -> ArrayMesh:
 	# Solid half-oval infill. Its flat spring line meets the gate header;
 	# its curved crown rises flush into the upper wall/ceiling.
@@ -1168,6 +1202,7 @@ func apply_creator_scene() -> void:
 					visual.mesh = cone_mesh
 				"plane": visual.mesh = PlaneMesh.new()
 				"arch": visual.mesh = _creator_arch_mesh()
+				"flame": visual.mesh = _creator_flame_mesh()
 				"flame": visual.mesh = _creator_flame_mesh()
 				"floorTiles": visual.mesh = _creator_floor_tiles_mesh(str(item.get("color", "#77716a")).to_lower() == "#77716a")
 				"floorInlays": visual.mesh = _creator_floor_inlays_mesh()
