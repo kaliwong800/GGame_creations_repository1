@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: 24
       - name: Install Creator dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Run Creator syntax, scene, geometry, and regression checks
         run: |
           npm run check
