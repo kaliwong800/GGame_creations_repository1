@@ -1,7 +1,7 @@
 const clone = value => JSON.parse(JSON.stringify(value));
 const normalizeAssetId = value => typeof value==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(value)?value:null;
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? 'entity-' + Date.now() + '-' + Math.random().toString(16).slice(2);
-const kinds = ['box','sphere','cylinder','capsule','cone','plane','light','camera','group','model','terrain','foliage'];
+const kinds = ['box','sphere','cylinder','capsule','cone','plane','arch','light','camera','group','model','terrain','foliage'];
 const vector = (value,fallback) => Array.isArray(value)&&value.length===3&&value.every(Number.isFinite)?value.map(Number):fallback;
 const normalizePhysicsData = value => {const data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};const bodyType=['none','static','rigid','area'].includes(data.bodyType)?data.bodyType:'static';const bit=value=>{const n=Math.floor(Number(value));return Number.isFinite(n)&&n>=1&&n<=128&&(n&(n-1))===0?n:1;};return {bodyType,mass:Math.max(.05,Math.min(1000,Number.isFinite(Number(data.mass))?Number(data.mass):1)),collision:data.collision!==false,layer:bit(data.layer),mask:bit(data.mask)};};
 const normalizeMaterialData = value => {const data=value&&typeof value==='object'&&!Array.isArray(value)?value:{};const surfaceTypes=['masonry','stone','wood','fabric','metal','gold','glass','emissive'];return {roughness:Math.max(0,Math.min(1,Number.isFinite(Number(data.roughness))?Number(data.roughness):.72)),metallic:Math.max(0,Math.min(1,Number.isFinite(Number(data.metallic))?Number(data.metallic):0)),emission:Math.max(0,Math.min(2,Number.isFinite(Number(data.emission))?Number(data.emission):0)),...(surfaceTypes.includes(data.surfaceType)?{surfaceType:data.surfaceType}:{})};};
