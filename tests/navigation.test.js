@@ -440,7 +440,7 @@ test('Kingdom floor tiles and gold inlays use consolidated anchored meshes',asyn
  const {buildKingdomOpeningScene}=await import('../src/kingdom-opening.js');
  const scene=new SceneDocument();
  scene.replace(buildKingdomOpeningScene());
- assert.equal(scene.entities.length,353,'the floor grid should collapse to three surface objects');
+ assert.equal(scene.entities.length,354,'the floor grid and central doorway infill should remain consolidated');
  assert.equal(scene.entities.filter(entity=>entity.kind==='floorTiles').length,2,'alternating stone colors should use two shared meshes');
  assert.equal(scene.entities.filter(entity=>entity.kind==='floorInlays').length,1,'all gold floor inlays should use one shared mesh');
  assert.equal(scene.entities.filter(entity=>entity.name==='Cut limestone floor tile').length,0);
