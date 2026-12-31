@@ -19,15 +19,12 @@ export function buildKingdomOpeningScene(){
  const box=(n,x,y,z,sx,sy,sz,c=C.stone,r=[0,0,0],t='masonry')=>add(n,'box',[x,y,z],[sx,sy,sz],c,r,t);
  const cyl=(n,x,y,z,diam,height,c=C.stone,t='masonry')=>add(n,'cylinder',[x,y,z],[diam,height,diam],c,[0,0,0],t);
  const W=42,D=72;
- // Foundation, stone slab floor, and individual inset tiles with alternating worn limestone.
+ // One anchored mesh per limestone color plus one flat gold-inlay mesh.
+ // Keep tile seams and shallow side walls, but discard hidden bottoms and box interiors.
  box('Kingdom foundation',0,-.65,9.5,W,.9,D,C.dark);
- for(let x=-19;x<=19;x+=4)for(let z=-24;z<=44;z+=4){
-  box('Cut limestone floor tile',x,-.12,z,3.92,.22,3.92,((x/4+z/4)%2===0)?'#77716a':'#625e59');
-  if(Math.abs(x)<18&&Math.abs(z)<23){
-   box('Tile edge inlay',x,-.005,z,3.78,.025,.035,C.gold,[0,0,0],'gold');
-   box('Tile edge inlay',x,-.005,z, .035,.025,3.78,C.gold,[0,0,0],'gold');
-  }
- }
+ add('Limestone floor tiles light','floorTiles',[0,0,0],[1,1,1],'#77716a',[0,0,0],'masonry');
+ add('Limestone floor tiles dark','floorTiles',[0,0,0],[1,1,1],'#625e59',[0,0,0],'masonry');
+ add('Tile edge inlay field','floorInlays',[0,0,0],[1,1,1],C.gold,[0,0,0],'gold');
  // Deep perimeter plinth and block-built walls; each masonry course is articulated.
  for(let x=-18;x<=18;x+=6){
   box('North wall ashlar block',x,4,-25,5.9,8,1.2,C.stone);
