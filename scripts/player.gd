@@ -82,6 +82,9 @@ func _ready() -> void:
 	floor_constant_speed = true
 	floor_stop_on_slope = true
 	safe_margin = 0.04
+	# CI can request a doorway-facing capture without changing the normal spawn camera.
+	if OS.has_feature("web") and bool(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('doorway_view') === '1'")):
+		rotation.y = PI
 	# The camera is created dynamically after the player enters the scene tree;
 	# explicitly activate it now so the Web export never starts without an active viewport camera.
 	camera.make_current()
