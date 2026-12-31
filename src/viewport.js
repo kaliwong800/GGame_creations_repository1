@@ -90,13 +90,42 @@ export class EngineViewport {
   texture.anisotropy=Math.min(8,this.app.graphicsDevice.maxAnisotropy||1);
   this.masonryNormalTexture=texture;return texture;
  }
- createPrimitiveMesh(kind){
-  if(kind!=='sphere'&&kind!=='cylinder'&&kind!=='arch')return null;
-  const key=kind==='sphere'?'sphere:16x12':kind==='cylinder'?'cylinder:16':'arch:48x2';
+ createPrimitiveMesh(kind,data={}){
+  if(!['sphere','cylinder','arch','floorTiles','floorInlays'].includes(kind))return null;
+  const variant=kind==='floorTiles'?String(data.color||'#77716a').toLowerCase():'';
+  const key=kind==='sphere'?'sphere:16x12':kind==='cylinder'?'cylinder:16':kind==='arch'?'arch:48x2':kind==='floorTiles'?'floorTiles:'+variant:'floorInlays:198';
   let mesh=this.primitiveMeshCache.get(key);
   if(mesh)return mesh;
-  const positions=[],normals=[],indices=[];
-  if(kind==='arch'){
+  const positions=[],normals=[],indices=[],uvs=[];
+  const quad=(a,b,c,d,n)=>{
+   const base=positions.length/3;
+   for(const [p,uv] of [[a,[0,0]],[b,[0,1]],[c,[1,0]],[d,[1,1]]]){
+    positions.push(p[0],p[1],p[2]);normals.push(n[0],n[1],n[2]);uvs.push(uv[0],uv[1]);
+   }
+   indices.push(base,base+1,base+2,base+2,base+1,base+3);
+  };
+  if(kind==='floorTiles'){
+   const lightVariant=variant==='#77716a';
+   for(let x=-19;x<=19;x+=4)for(let z=-24;z<=44;z+=4){
+    const isLight=Math.abs((x/4+z/4)%2)===0;
+    if(isLight!==lightVariant)continue;
+    const x0=x-1.96,x1=x+1.96,z0=z-1.96,z1=z+1.96,top=-.01,bottom=-.2;
+    // Top and four shallow sides; the foundation below replaces every hidden bottom face.
+    quad([x0,top,z0],[x0,top,z1],[x1,top,z0],[x1,top,z1],[0,1,0]);
+    quad([x0,bottom,z0],[x0,top,z0],[x1,bottom,z0],[x1,top,z0],[0,0,-1]);
+    quad([x0,bottom,z1],[x1,bottom,z1],[x0,top,z1],[x1,top,z1],[0,0,1]);
+    quad([x0,bottom,z0],[x0,bottom,z1],[x0,top,z0],[x0,top,z1],[-1,0,0]);
+    quad([x1,bottom,z0],[x1,top,z0],[x1,bottom,z1],[x1,top,z1],[1,0,0]);
+   }
+  }else if(kind==='floorInlays'){
+   // Thin gold strips become top-facing quads instead of 198 pairs of closed boxes.
+   for(let x=-19;x<=19;x+=4)for(let z=-24;z<=44;z+=4){
+    if(!(Math.abs(x)<18&&Math.abs(z)<23))continue;
+    const y=.0075;
+    quad([x-1.89,y,z-.0175],[x-1.89,y,z+.0175],[x+1.89,y,z-.0175],[x+1.89,y,z+.0175],[0,1,0]);
+    quad([x-.0175,y,z-1.89],[x+.0175,y,z-1.89],[x-.0175,y,z+1.89],[x+.0175,y,z+1.89],[0,1,0]);
+   }
+  }else if(kind==='arch'){
    // Closed, shallow masonry spandrel with a true elliptical intrados.
    // The lower edge rises smoothly at the crown; no stacked box segments.
    const segments=48,tri=(a,b,c,n)=>{const base=positions.length/3;for(const p of [a,b,c]){positions.push(p[0],p[1],p[2]);normals.push(n[0],n[1],n[2]);}indices.push(base,base+1,base+2);};
@@ -154,8 +183,9 @@ export class EngineViewport {
     indices.push(topCenter,topRing+i,topRing+next);
    }
   }
-  mesh=new pc.Mesh(this.app.graphicsDevice);mesh.setPositions(positions);mesh.setNormals(normals);mesh.setIndices(indices);mesh.update();
-  this.primitiveMeshCache.set(key,mesh);return mesh;
+  mesh=new pc.Mesh(this.app.graphicsDevice);mesh.setPositions(positions);mesh.setNormals(normals);mesh.setIndices(indices);
+  if(uvs.length)mesh.setUvs(0,uvs);
+  mesh.update();this.primitiveMeshCache.set(key,mesh);return mesh;
  }
  makeNode(data){
   let node;
@@ -166,7 +196,7 @@ export class EngineViewport {
     if(data.kind==='group'||data.kind==='model'){}
     else if(data.kind==='light')node.addComponent('light',{type:'omni',color:new pc.Color(1,.84,.62),intensity:2,range:12});
     else if(data.kind==='camera'){node.addComponent('camera',{fov:60,nearClip:.1,farClip:1000});node.camera.enabled=false;}
-    else{const material=this.getSharedMaterial(data),mesh=this.createPrimitiveMesh(data.kind);if(mesh)node.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,material)]});else node.addComponent('render',{type:data.kind,material});}
+    else{const material=this.getSharedMaterial(data),mesh=this.createPrimitiveMesh(data.kind,data);if(mesh)node.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,material)]});else node.addComponent('render',{type:data.kind,material});}
   }
   this.app.root.addChild(node);this.nodes.set(data.id,node);
   if(data.kind==='model'&&(data.modelData||data.modelAssetId))this.loadModel(data,node);
