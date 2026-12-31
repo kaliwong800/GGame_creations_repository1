@@ -144,7 +144,7 @@ test('Creator-to-Godot payload retains floor ownership for independent room load
 test('Godot export assets cannot fall back to stale cached Hell builds', async () => {
  const worker=await readFile(new URL('../public/sw.js',import.meta.url),'utf8');
  const launcher=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(worker,/apotheosis-studio-v3/);
+ assert.match(worker,/apotheosis-studio-v4/);
  assert.ok(worker.includes("if(url.pathname.includes('/game/')){"));
  assert.ok(worker.includes("event.respondWith(fetch(request,{cache:'no-store'}));"));
  assert.ok(launcher.includes("navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})"));
