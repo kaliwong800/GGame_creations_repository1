@@ -339,10 +339,10 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  const documentSource=readFileSync(new URL('../src/document.js',import.meta.url),'utf8');
  const sync=readFileSync(new URL('../src/game-sync.js',import.meta.url),'utf8');
  assert.match(creator,/Half-oval doorway masonry arch/);
- assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.35,43\.0\],\[14\.4,2\.2,1\.8\]/);
+ assert.match(creator,/add\('Half-oval doorway masonry arch','arch',\[0,12\.5375,43\.0\],\[10\.8,1\.525,1\.2\]/);
  assert.doesNotMatch(creator,/Doorway upper wall infill/);
  assert.match(viewport,/arch:48x2/);
- assert.match(viewport,/\.65\*Math\.sqrt/);
+ assert.match(viewport,/const y0=-\.5\+Math\.sqrt/);
  assert.match(documentSource,/'arch'/);
  assert.match(documentSource,/'floorTiles'/);
  assert.match(documentSource,/'floorInlays'/);
@@ -353,6 +353,7 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
  assert.match(sync,/\'arch\'/);
  assert.match(worldSource,/_creator_arch_mesh\(\)/);
  assert.match(worldSource,/Half-oval doorway masonry arch/);
+ assert.match(worldSource,/Solid half-oval infill/);
  assert.match(worldSource,/kind != "arch"/);
  assert.doesNotMatch(worldSource,/Doorway upper wall infill/);
  assert.match(worldSource,/Environment\.BG_SKY/);
