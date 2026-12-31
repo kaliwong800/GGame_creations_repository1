@@ -361,6 +361,20 @@ test('Doorway uses one smooth half-oval masonry spandrel in Creator and Godot',(
 });
 
 
+test('Kingdom assets stay anchored while decorative physics bodies are removed',async()=>{
+ const {SceneDocument}=await import('../src/document.js');
+ const {buildKingdomOpeningScene}=await import('../src/kingdom-opening.js');
+ const scene=new SceneDocument();
+ scene.replace(buildKingdomOpeningScene());
+ const unanchored=scene.entities.filter(entity=>!entity.static);
+ const renderOnly=scene.entities.filter(entity=>entity.physicsData?.bodyType==='none');
+ const colliders=scene.entities.filter(entity=>entity.physicsData?.collision!==false);
+ assert.equal(unanchored.length,0,'all fixed castle visuals must remain static for batching');
+ assert.ok(renderOnly.length>500,'decorative visuals should not create physics bodies');
+ assert.ok(colliders.length<=120,'only structural pieces should keep collision shapes');
+ assert.ok(colliders.every(entity=>entity.physicsData.bodyType==='static'),'all retained colliders must be static');
+});
+
 test('Service worker rotates the app cache after a renderer/runtime deployment',()=>{
  const worker=readFileSync(new URL('../public/sw.js',import.meta.url),'utf8');
  assert.match(worker,/const CACHE='apotheosis-studio-v4'/);
