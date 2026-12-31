@@ -117,6 +117,8 @@ jobs:
           npm install --no-audit --no-fund
           npm install --no-save playwright
           npx playwright install --with-deps chromium
+          npm run version:sync
+          npm run version:check
           npm run check
           npm run audit:map
           npm run audit:geometry
@@ -137,7 +139,6 @@ jobs:
           grep -q 'drawMiniMap' dist/assets/*.js
           grep -q 'LIVE PHLEGETHON RUNTIME' dist/index.html
           grep -q 'KINGDOM THRONE ROOM BUILT' dist/assets/*.js
-          grep -q 'kingdom-throne-room-floor-one-v10' dist/assets/*.js
           grep -q 'other_floor_loaded=false' scripts/phlegethon_world.gd
           grep -q 'floorId' src/game-sync.js
           grep -q 'drawKingdom' dist/assets/*.js
