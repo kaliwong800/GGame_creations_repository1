@@ -115,7 +115,7 @@ func _ready() -> void:
 	var touch_enabled := OS.has_feature("mobile")
 	if OS.has_feature("web"):
 		touch_enabled = bool(JavaScriptBridge.eval("navigator.maxTouchPoints > 0"))
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if touch_enabled else Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if touch_enabled:
 		var touch_layer := CanvasLayer.new()
 		touch_layer.name = "MobileTouchControls"
