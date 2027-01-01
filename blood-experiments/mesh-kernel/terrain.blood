@@ -179,9 +179,9 @@ test "vertex normals preserve the JavaScript area-weighted cross-product result"
     let normals = Vec.filled<f32>(9, 0.0)
     assert fill_vertex_normals(positions, indices, mut normals) == 3
     for i in 0..3u64 {
-        assert std.f32.abs(normals[i * 3]) < 0.0001
+        assert normals[i * 3] > -0.0001 && normals[i * 3] < 0.0001
         assert normals[i * 3 + 1] < -0.999
-        assert std.f32.abs(normals[i * 3 + 2]) < 0.0001
+        assert normals[i * 3 + 2] > -0.0001 && normals[i * 3 + 2] < 0.0001
     }
 }
 
