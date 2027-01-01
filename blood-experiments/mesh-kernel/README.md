@@ -34,4 +34,5 @@ blood check .
 blood test .
 blood build --opt 3 apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
 node verify.mjs /tmp/apotheosis-blood-mesh-kernel
+blood build apotheosis.terrain.wasm_entry --target wasm32-unknown-unknown --emit cdylib -o /tmp/apotheosis-blood-mesh-kernel.wasm
 ```
