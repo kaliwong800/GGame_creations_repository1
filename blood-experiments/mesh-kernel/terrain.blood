@@ -1,0 +1,101 @@
+/// Experimental Blood kernel for compacting active terrain grid triangles.
+namespace apotheosis.terrain
+
+/// Writes the existing terrain-grid triangle order into a caller-owned buffer.
+/// Returns the number of indices written, or -1 for invalid dimensions/capacity.
+/// The active-cell mask uses one byte per cell; zero skips that cell.
+pub fn fill_grid_indices(
+    segments: u32,
+    active_cells: [u8],
+    mut output: [u32],
+) -> i32 {
+    if segments == 0 || segments > 256 {
+        return -1
+    }
+    let side = segments.to_u64()
+    let cell_count = side * side
+    if active_cells.len() != cell_count {
+        return -1
+    }
+    let mut cursor: u64 = 0
+    for z in 0..segments {
+        for x in 0..segments {
+            let cell = (z.to_u64() * side + x.to_u64())
+            if active_cells[cell] != 0 {
+                if cursor + 6 > output.len() {
+                    return -1
+                }
+                let base = z * (segments + 1) + x
+                let lower = base + segments + 1
+                let right = base + 1
+                let lower_right = lower + 1
+                output[cursor] = base
+                output[cursor + 1] = lower
+                output[cursor + 2] = right
+                output[cursor + 3] = right
+                output[cursor + 4] = lower
+                output[cursor + 5] = lower_right
+                cursor += 6
+            }
+        }
+    }
+    cursor.to_i32()
+}
+
+/// C-ABI entry point for a later native/WebAssembly host bridge.
+@export("apotheosis_build_grid_indices")
+pub fn apotheosis_build_grid_indices(
+    segments: u32,
+    active_cells: [u8],
+    mut output: [u32],
+) -> i32 {
+    fill_grid_indices(segments, active_cells, mut output)
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let segments: u32 = 128
+    let side = segments.to_u64()
+    let cells = Vec.filled<u8>(side * side, 1)
+    let capacity = side * side * 6
+    let output = Vec.filled<u32>(capacity, 0)
+    let written = fill_grid_indices(segments, cells.view_of(), mut output)
+    if written < 0 {
+        std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_FAIL\n")?
+        return 1
+    }
+    let mut checksum: u64 = 0
+    let mut i: u64 = 0
+    for index in 0..written.to_u64() {
+        checksum = (checksum * 16777619 + output[index].to_u64() + i) % 4294967291
+        i += 1
+    }
+    std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_PASS segments=$segments indices=$written checksum=$checksum\n")?
+    0
+}
+
+test "active terrain cells preserve Godot triangle winding and index order" {
+    let cells: [u8; 4] = [1, 0, 1, 1]
+    let output = Vec.filled<u32>(24, 0)
+    let written = fill_grid_indices(2, cells, mut output)
+    assert written == 18
+    assert output[0] == 0 && output[1] == 3 && output[2] == 1
+    assert output[3] == 1 && output[4] == 3 && output[5] == 4
+    assert output[6] == 3 && output[7] == 6 && output[8] == 4
+    assert output[12] == 4 && output[13] == 7 && output[14] == 5
+    assert output[17] == 8
+}
+
+test "empty masks emit no triangles" {
+    let cells: [u8; 4] = [0, 0, 0, 0]
+    let output = Vec.filled<u32>(24, 0)
+    assert fill_grid_indices(2, cells, mut output) == 0
+}
+
+test "invalid dimensions and undersized output are rejected" {
+    let cells: [u8; 4] = [1, 1, 1, 1]
+    let short: [u32; 5] = [0, 0, 0, 0, 0]
+    let enough = Vec.filled<u32>(24, 0)
+    assert fill_grid_indices(0, cells, mut enough) == -1
+    assert fill_grid_indices(2, cells, mut short) == -1
+    assert fill_grid_indices(2, [1u8], mut enough) == -1
+}
