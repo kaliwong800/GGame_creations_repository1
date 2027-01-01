@@ -163,3 +163,38 @@ test('root chunk bounds reuse cached aggregation until mesh AABBs or node identi
   const replacementBounds = optimizer.cachedRootBounds('root', replacementNode);
   assert.notEqual(replacementBounds, changedBounds, 'replaced nodes must invalidate cached bounds');
 });
+
+
+test('terrain sync skips unchanged revisions and updates only dirty chunks', () => {
+  const tools = Object.create(WorldBuilderTools.prototype);
+  const previousData = { revision: 4, segments: 64, width: 128, depth: 128, chunkCells: 16 };
+  const nextData = { ...previousData, revision: 5, dirtyChunks: ['1,0'] };
+  const chunks = new Map([['0,0', { cx: 0, cz: 0 }], ['1,0', { cx: 1, cz: 0 }], ['0,1', { cx: 0, cz: 1 }]]);
+  const record = { data: previousData, revision: 4, color: '#536d42', chunks };
+  tools.terrainRecords = new Map([['terrain', record]]);
+  const updated = [];
+  tools.updateTerrainChunk = (_record, chunk) => updated.push(chunk.cx + ',' + chunk.cz);
+
+  tools.syncTerrain({ id: 'terrain', color: '#536d42', terrainData: { ...previousData, dirtyChunks: [] } });
+  assert.deepEqual(updated, [], 'unchanged terrain revision must not rebuild any chunk');
+
+  tools.syncTerrain({ id: 'terrain', color: '#536d42', terrainData: nextData });
+  assert.deepEqual(updated, ['1,0'], 'a dirty-chunk revision must update only the listed chunk');
+  assert.equal(record.revision, 5);
+  assert.equal(record.data, nextData);
+});
+
+test('terrain sync falls back to all chunks when dirty chunk metadata is missing', () => {
+  const tools = Object.create(WorldBuilderTools.prototype);
+  const previousData = { revision: 2, segments: 64, width: 128, depth: 128, chunkCells: 16 };
+  const nextData = { ...previousData, revision: 3 };
+  const chunks = new Map([['0,0', { cx: 0, cz: 0 }], ['1,0', { cx: 1, cz: 0 }], ['0,1', { cx: 0, cz: 1 }]]);
+  const record = { data: previousData, revision: 2, color: '#536d42', chunks };
+  tools.terrainRecords = new Map([['terrain', record]]);
+  const updated = [];
+  tools.updateTerrainChunk = (_record, chunk) => updated.push(chunk.cx + ',' + chunk.cz);
+
+  tools.syncTerrain({ id: 'terrain', color: '#536d42', terrainData: nextData });
+
+  assert.deepEqual(updated.sort(), ['0,0', '0,1', '1,0'], 'missing dirty metadata must conservatively refresh all chunks');
+});
