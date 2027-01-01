@@ -34,6 +34,7 @@ func _run_room_streaming_test() -> void:
 	if not bool(streamer.get("_near_door")):
 		_fail("Throne-room doorway proximity was not detected.")
 		return
+	var saved_throne_position := player.global_position
 	streamer.call("_request_transition")
 	if not await _wait_for_room(streamer, "courtyard"):
 		_fail("Throne-room to courtyard transition timed out.")
@@ -48,7 +49,6 @@ func _run_room_streaming_test() -> void:
 		_fail("More than one room is visible after entering the courtyard.")
 		return
 
-	var courtyard_player_position := player.global_position
 	_place_player_at_door(player, streamer)
 	await process_frame
 	if not bool(streamer.get("_near_door")):
@@ -67,7 +67,7 @@ func _run_room_streaming_test() -> void:
 	if _visible_room_count(world_root) != 1:
 		_fail("More than one room is visible after returning to the throne room.")
 		return
-	if player.global_position.distance_to(courtyard_player_position) < 0.1:
+	if player.global_position.distance_to(saved_throne_position) > 0.1:
 		_fail("Room-state restoration did not return the player to the saved throne-room position.")
 		return
 
