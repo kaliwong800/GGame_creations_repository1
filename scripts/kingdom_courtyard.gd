@@ -1,10 +1,13 @@
 extends Node3D
 
+signal build_completed
+
 var _box_meshes: Dictionary = {}
 var _cylinder_meshes: Dictionary = {}
 
 func _ready() -> void:
 	await _build_courtyard()
+	build_completed.emit()
 
 
 func _build_courtyard() -> void:
