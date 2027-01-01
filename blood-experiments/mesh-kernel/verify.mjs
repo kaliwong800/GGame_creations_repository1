@@ -5,7 +5,7 @@ const binary = process.argv[2];
 assert.ok(binary, 'Pass the compiled Blood executable path.');
 
 const output = execFileSync(binary, [], { encoding: 'utf8' }).trim();
-const match = output.match(/^BLOOD_MESH_KERNEL_PASS segments=(\\d+) indices=(\\d+) checksum=(\\d+) ns_per_run=(\\d+)$/);
+const match = output.match(/^BLOOD_MESH_KERNEL_PASS segments=(\d+) indices=(\d+) checksum=(\d+) ns_per_run=(\d+)$/);
 assert.ok(match, `Unexpected Blood kernel output: ${output}`);
 
 const segments = Number(match[1]);
