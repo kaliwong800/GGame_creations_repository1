@@ -273,7 +273,7 @@ func _physics_process(delta: float) -> void:
 		dodge_requested = false
 	if dodge_time_left > 0.0:
 		dodge_time_left = maxf(0.0, dodge_time_left - delta)
-		var dodge_progress := 1.0 - (dodge_time_left / maxf(dodge_duration, 0.001))
+		var dodge_progress := 1.0 - (dodge_time_left / maxf(0.05, dodge_duration))
 		var dodge_speed_scale := lerpf(1.0, 0.65, dodge_progress)
 		velocity.x = dodge_direction.x * dodge_speed * dodge_speed_scale
 		velocity.z = dodge_direction.z * dodge_speed * dodge_speed_scale
