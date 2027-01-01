@@ -110,7 +110,9 @@ func _create_interaction_prompt() -> void:
 
 func _bind_room_door() -> void:
 	if is_instance_valid(_door_body):
-		_active_room.remove_child(_door_body)
+		var previous_door_parent := _door_body.get_parent()
+		if previous_door_parent != null:
+			previous_door_parent.remove_child(_door_body)
 		_door_body.queue_free()
 	_door_body = StaticBody3D.new()
 	_door_body.name = "RoomDoorInteraction"
