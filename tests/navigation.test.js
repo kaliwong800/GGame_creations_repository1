@@ -485,6 +485,6 @@ test('Souls player controller exposes stamina, recovery, and dodge resources acr
 
 
 test('desktop mouse capture starts only after an explicit user click',()=>{
-  assert.match(pSource,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE\\s*$/m);
-  assert.match(pSource,/event is InputEventMouseButton and event\.pressed and Input\.mouse_mode == Input\.MOUSE_MODE_VISIBLE[\\s\\S]*Input\.mouse_mode = Input\.MOUSE_MODE_CAPTURED/);
+  assert.match(pSource,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE\s*$/m);
+  assert.match(pSource,/event is InputEventMouseButton and event\.pressed and Input\.mouse_mode == Input\.MOUSE_MODE_VISIBLE[\s\S]*Input\.mouse_mode = Input\.MOUSE_MODE_CAPTURED/);
 });
