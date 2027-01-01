@@ -25,8 +25,12 @@ const fillJavaScript = () => {
       const lower = base + segments + 1;
       const right = base + 1;
       const lowerRight = lower + 1;
-      indices.set([base, lower, right, right, lower, lowerRight], cursor);
-      cursor += 6;
+      indices[cursor++] = base;
+      indices[cursor++] = lower;
+      indices[cursor++] = right;
+      indices[cursor++] = right;
+      indices[cursor++] = lower;
+      indices[cursor++] = lowerRight;
     }
   }
   return cursor;
