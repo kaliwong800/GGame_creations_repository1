@@ -61,13 +61,22 @@ export class PerformanceOptimizer {
     this.staticMembers=next;
     if(changed)this.app.batcher.generate([this.staticGroup.id]);
   }
+  lodSourceSignature(data) {
+    return [data.kind,data.visible!==false,data.color||'',...data.position,...data.rotation,...data.scale].join('|');
+  }
   syncPropLods() {
     const alive=new Set();
     for(const data of this.model.entities){
       if(!data.lodEligible)continue;
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
       alive.add(data.id);
-      const existing=this.propLods.get(data.id);if(!existing)this.createPropLod(data,node);else{existing.node=node;existing.data=data;existing.bounds=this.boundsForNode(node);existing.renderComponents=this.getRenderComponents(node);}
+      const sourceSignature=this.lodSourceSignature(data),existing=this.propLods.get(data.id);
+      if(!existing)this.createPropLod(data,node);
+      else if(existing.node!==node||existing.sourceSignature!==sourceSignature){
+        existing.node=node;existing.data=data;existing.bounds=this.boundsForNode(node);existing.renderComponents=this.getRenderComponents(node);existing.sourceSignature=sourceSignature;
+      } else {
+        existing.data=data;
+      }
     }
     for(const [id,entry] of this.propLods){if(!alive.has(id)){entry.medium.destroy();entry.low.destroy();entry.material.destroy();this.propLods.delete(id);}}
   }
@@ -79,7 +88,7 @@ export class PerformanceOptimizer {
     const material=new pc.StandardMaterial();material.diffuse.fromString(data.color||'#8b938b');material.roughness=.95;material.update();
     const medium=this.createProxy('Prop LOD · Simplified','box',material);
     const low=this.createProxy('Prop LOD · Billboard','plane',material);
-    this.propLods.set(data.id,{node,medium,low,material,bounds,renderComponents:this.getRenderComponents(node),level:-1,data});
+    this.propLods.set(data.id,{node,medium,low,material,bounds,renderComponents:this.getRenderComponents(node),sourceSignature:this.lodSourceSignature(data),level:-1,data});
   }
   isNodeEnabledInHierarchy(node) { for(let current=node;current;current=current.parent)if(!current.enabled)return false;return true; }
   updatePropLods(cameraPosition) {
