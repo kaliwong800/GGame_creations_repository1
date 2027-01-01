@@ -81,6 +81,12 @@ jobs:
             exit 1
           fi
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script scripts/mesh-winding-audit.gd 2>&1 | tee /tmp/godot-mesh-audit.log
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script tests/room_streaming_runtime_test.gd 2>&1 | tee /tmp/godot-room-streaming-test.log
+          grep -q "ROOM STREAMING RUNTIME PASS" /tmp/godot-room-streaming-test.log
+          if grep -E "SCRIPT ERROR:|ROOM STREAMING RUNTIME FAIL|ObjectDB instances leaked|resources still in use" /tmp/godot-room-streaming-test.log; then
+            echo "Room streaming runtime regression test failed or leaked resources."
+            exit 1
+          fi
           grep -q "MESH WINDING AUDIT PASS" /tmp/godot-mesh-audit.log
           if grep -E "ObjectDB instances leaked|resources still in use" /tmp/godot-mesh-audit.log; then
             echo "Mesh winding audit leaked Godot objects or resources."
