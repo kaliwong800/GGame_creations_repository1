@@ -1,5 +1,5 @@
 Package {
     name: "apotheosis_blood_mesh_kernel"
     entry: "apotheosis.terrain.main"
-    ffi: Ffi { symbols: ["apotheosis_build_grid_indices"] }
+    ffi: Ffi { symbols: ["apotheosis_build_grid_indices", "apotheosis_build_vertex_normals"] }
 }
