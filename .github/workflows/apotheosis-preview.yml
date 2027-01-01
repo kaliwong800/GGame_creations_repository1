@@ -1,5 +1,6 @@
 name: Build and publish Apotheosis of the Phlegethon live preview
 # Keep this workflow eligible for explicit and branch-push validation.
+# Mesh-quality tests intentionally follow the current 32-segment Creator primitive target.
 # Validate the four live studio views, map layers, waypoint interactions and playable Godot export before publishing.
 
 on:
