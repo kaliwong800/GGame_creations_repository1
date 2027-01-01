@@ -461,3 +461,23 @@ test('Service worker rotates the app cache after a renderer/runtime deployment',
  assert.match(worker,/self\.skipWaiting\(\)/);
  assert.match(worker,/self\.clients\.claim\(\)/);
 });
+
+
+test('Souls player controller exposes stamina, recovery, and dodge resources across devices',()=>{
+  assert.match(pSource,/@export var max_stamina := 100\.0/);
+  assert.match(pSource,/@export var sprint_stamina_cost := 18\.0/);
+  assert.match(pSource,/@export var dodge_stamina_cost := 28\.0/);
+  assert.match(pSource,/signal stamina_changed\(current: float, maximum: float\)/);
+  assert.match(pSource,/func _spend_stamina\(amount: float\)/);
+  assert.match(pSource,/func _recover_stamina\(delta: float\)/);
+  assert.match(pSource,/stamina_regen_delay_left/);
+  assert.match(pSource,/stamina_changed\.emit\(stamina, max_stamina\)/);
+  assert.match(pSource,/func _begin_dodge\(desired_direction: Vector3\)/);
+  assert.match(pSource,/JOY_BUTTON_B/);
+  assert.match(pSource,/event\.keycode == KEY_CTRL/);
+  assert.match(pSource,/dodge_touch_id/);
+  assert.match(pSource,/dodge_cooldown_left/);
+  assert.match(pSource,/if not is_on_floor\(\) or dodge_time_left > 0\.0 or dodge_cooldown_left > 0\.0/);
+  assert.match(pSource,/func _try_step_up\(horizontal_motion: Vector3\)/);
+  assert.match(pSource,/if dodge_time_left <= 0\.0:[\s\S]*_try_step_up/);
+});
