@@ -490,3 +490,44 @@ test('desktop mouse capture starts only after an explicit user click',()=>{
   assert.match(pSource,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE\s*$/m);
   assert.match(pSource,/event is InputEventMouseButton and event\.pressed and Input\.mouse_mode == Input\.MOUSE_MODE_VISIBLE[\s\S]*Input\.mouse_mode = Input\.MOUSE_MODE_CAPTURED/);
 });
+
+
+test('GLB preflight validates the binary container and reports importable asset structure',async()=>{
+ const {validateGlbFile}=await import('../src/store.js');
+ const makeGlb=(json,binLength=0)=>{
+  const encoded=new TextEncoder().encode(JSON.stringify(json));
+  const jsonLength=Math.ceil(encoded.length/4)*4;
+  const binaryLength=binLength?Math.ceil(binLength/4)*4:0;
+  const total=12+8+jsonLength+(binaryLength?8+binaryLength:0);
+  const bytes=new Uint8Array(total),view=new DataView(bytes.buffer);
+  view.setUint32(0,0x46546c67,true);view.setUint32(4,2,true);view.setUint32(8,total,true);
+  view.setUint32(12,jsonLength,true);view.setUint32(16,0x4e4f534a,true);
+  bytes.fill(0x20,20,20+jsonLength);bytes.set(encoded,20);
+  if(binaryLength){const at=20+jsonLength;view.setUint32(at,binaryLength,true);view.setUint32(at+4,0x004e4942,true);}
+  return new Blob([bytes],{type:'model/gltf-binary'});
+ };
+ const valid=makeGlb({asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],materials:[{}],textures:[{}],animations:[{}],skins:[{}],buffers:[{byteLength:4}]},4);
+ const report=await validateGlbFile(valid);
+ assert.deepEqual(report,{version:'2.0',meshCount:1,primitiveCount:1,nodeCount:1,materialCount:1,textureCount:1,animationCount:1,skinCount:1,hasEmbeddedBinary:true});
+});
+
+test('GLB preflight rejects invalid headers, truncated lengths, external buffers and external textures',async()=>{
+ const {validateGlbFile}=await import('../src/store.js');
+ const makeGlb=json=>{
+  const encoded=new TextEncoder().encode(JSON.stringify(json)),length=Math.ceil(encoded.length/4)*4,total=20+length;
+  const bytes=new Uint8Array(total),view=new DataView(bytes.buffer);
+  view.setUint32(0,0x46546c67,true);view.setUint32(4,2,true);view.setUint32(8,total,true);view.setUint32(12,length,true);view.setUint32(16,0x4e4f534a,true);
+  bytes.fill(0x20,20);bytes.set(encoded,20);return bytes;
+ };
+ const base={asset:{version:'2.0'},scenes:[{}],nodes:[],meshes:[]};
+ const invalidMagic=makeGlb(base);new DataView(invalidMagic.buffer).setUint32(0,0,true);
+ await assert.rejects(()=>validateGlbFile(new Blob([invalidMagic])),/Invalid GLB magic/);
+ const wrongVersion=makeGlb({asset:{version:'1.0'}});
+ await assert.rejects(()=>validateGlbFile(new Blob([wrongVersion])),/not 2\.0/);
+ const badLength=makeGlb(base);new DataView(badLength.buffer).setUint32(8,badLength.length+4,true);
+ await assert.rejects(()=>validateGlbFile(new Blob([badLength])),/declared length/);
+ const externalBuffer=makeGlb({...base,buffers:[{uri:'mesh.bin',byteLength:4}]});
+ await assert.rejects(()=>validateGlbFile(new Blob([externalBuffer])),/external buffer/);
+ const externalTexture=makeGlb({...base,images:[{uri:'textures/albedo.png'}]});
+ await assert.rejects(()=>validateGlbFile(new Blob([externalTexture])),/external image/);
+});
