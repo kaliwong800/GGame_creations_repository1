@@ -349,8 +349,8 @@ test('Godot reuses primitive meshes by geometry signature',()=>{
  assert.match(world,/shaft\.mesh = _creator_cached_cylinder_mesh/);
  assert.match(world,/candle\.mesh = _creator_cached_cylinder_mesh/);
  assert.match(world,/visual\.mesh = _creator_cached_cylinder_mesh\(0\.5, 0\.5, 2\.0, 32\)/);
- assert.match(world,/visual\\.mesh = _creator_cached_cylinder_mesh\\(0\\.0, 0\\.5, 2\\.0, 32\\)/);
- assert.match(world,/candle\\.mesh = _creator_cached_cylinder_mesh\\(0\\.08, 0\\.08, 0\\.9, 24\\)/);
+ assert.match(world,/visual\.mesh = _creator_cached_cylinder_mesh\(0\.0, 0\.5, 2\.0, 32\)/);
+ assert.match(world,/candle\.mesh = _creator_cached_cylinder_mesh\(0\.08, 0\.08, 0\.9, 24\)/);
 });
 test('Repeated fire effects use one shared tapered flame primitive',()=>{
  const creator=readFileSync(new URL('../src/kingdom-opening.js',import.meta.url),'utf8');
