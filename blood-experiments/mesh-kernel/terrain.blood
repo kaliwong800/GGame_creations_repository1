@@ -42,6 +42,66 @@ pub fn fill_grid_indices(
     cursor.to_i32()
 }
 
+/// Builds area-weighted vertex normals from a triangle index buffer.
+/// Returns the number of vertices written, or -1 for invalid input.
+pub fn fill_vertex_normals(
+    positions: [f32],
+    indices: [u32],
+    mut normals: [f32],
+) -> i32 {
+    if positions.len() == 0 || positions.len() % 3 != 0 || indices.len() % 3 != 0 || normals.len() != positions.len() {
+        return -1
+    }
+    let vertex_count = positions.len() / 3
+    for i in 0..normals.len() {
+        normals[i] = 0.0
+    }
+    for tri in 0..(indices.len() / 3) {
+        let ia = indices[tri * 3].to_u64()
+        let ib = indices[tri * 3 + 1].to_u64()
+        let ic = indices[tri * 3 + 2].to_u64()
+        if ia >= vertex_count || ib >= vertex_count || ic >= vertex_count {
+            return -1
+        }
+        let a = ia * 3
+        let b = ib * 3
+        let c = ic * 3
+        let abx = positions[b] - positions[a]
+        let aby = positions[b + 1] - positions[a + 1]
+        let abz = positions[b + 2] - positions[a + 2]
+        let acx = positions[c] - positions[a]
+        let acy = positions[c + 1] - positions[a + 1]
+        let acz = positions[c + 2] - positions[a + 2]
+        let nx = aby * acz - abz * acy
+        let ny = abz * acx - abx * acz
+        let nz = abx * acy - aby * acx
+        normals[a] += nx
+        normals[a + 1] += ny
+        normals[a + 2] += nz
+        normals[b] += nx
+        normals[b + 1] += ny
+        normals[b + 2] += nz
+        normals[c] += nx
+        normals[c + 1] += ny
+        normals[c + 2] += nz
+    }
+    for vertex in 0..vertex_count {
+        let i = vertex * 3
+        let length_squared = normals[i] * normals[i] + normals[i + 1] * normals[i + 1] + normals[i + 2] * normals[i + 2]
+        if length_squared > 0.000000000001 {
+            let inverse_length = 1.0 / std.f32.sqrt(length_squared)
+            normals[i] *= inverse_length
+            normals[i + 1] *= inverse_length
+            normals[i + 2] *= inverse_length
+        } else {
+            normals[i] = 0.0
+            normals[i + 1] = 1.0
+            normals[i + 2] = 0.0
+        }
+    }
+    vertex_count.to_i32()
+}
+
 /// Minimal entry used to link the exported kernel as a WebAssembly cdylib.
 pub fn wasm_entry() -> u8 { 0 }
 
@@ -53,6 +113,16 @@ pub fn apotheosis_build_grid_indices(
     mut output: [u32],
 ) -> i32 {
     fill_grid_indices(segments, active_cells, mut output)
+}
+
+/// C-ABI entry point for area-weighted vertex-normal generation.
+@export("apotheosis_build_vertex_normals")
+pub fn apotheosis_build_vertex_normals(
+    positions: [f32],
+    indices: [u32],
+    mut normals: [f32],
+) -> i32 {
+    fill_vertex_normals(positions, indices, mut normals)
 }
 
 pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
@@ -101,6 +171,29 @@ test "active terrain cells preserve Godot triangle winding and index order" {
     assert output[6] == 3 && output[7] == 6 && output[8] == 4
     assert output[12] == 4 && output[13] == 7 && output[14] == 5
     assert output[17] == 8
+}
+
+test "vertex normals preserve the JavaScript area-weighted cross-product result" {
+    let positions: [f32; 9] = [0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 1.0, 0.0, 0.0]
+    let indices: [u32; 3] = [0, 1, 2]
+    let normals = Vec.filled<f32>(9, 0.0)
+    assert fill_vertex_normals(positions, indices, mut normals) == 3
+    for i in 0..3u64 {
+        assert std.f32.abs(normals[i * 3]) < 0.0001
+        assert normals[i * 3 + 1] < -0.999
+        assert std.f32.abs(normals[i * 3 + 2]) < 0.0001
+    }
+}
+
+test "vertex normal generation rejects invalid buffers and triangle indices" {
+    let positions: [f32; 9] = [0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 1.0, 0.0, 0.0]
+    let indices: [u32; 3] = [0, 1, 4]
+    let good_indices: [u32; 3] = [0, 1, 2]
+    let normals = Vec.filled<f32>(9, 0.0)
+    let short = Vec.filled<f32>(6, 0.0)
+    assert fill_vertex_normals(positions, indices, mut normals) == -1
+    assert fill_vertex_normals(positions, good_indices, mut short) == -1
+    assert fill_vertex_normals([0.0f32; 2], good_indices, mut normals) == -1
 }
 
 test "empty masks emit no triangles" {
