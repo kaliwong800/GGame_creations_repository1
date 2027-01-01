@@ -5,7 +5,7 @@ const binary = process.argv[2];
 assert.ok(binary, 'Pass the compiled Blood executable path.');
 
 const output = execFileSync(binary, [], { encoding: 'utf8' }).trim();
-const match = output.match(/^BLOOD_MESH_KERNEL_PASS segments=(\d+) indices=(\d+) checksum=(\d+)$/);
+const match = output.match(/^BLOOD_MESH_KERNEL_PASS segments=(\\d+) indices=(\\d+) checksum=(\\d+) ns_per_run=(\\d+)$/);
 assert.ok(match, `Unexpected Blood kernel output: ${output}`);
 
 const segments = Number(match[1]);
@@ -16,30 +16,33 @@ const active = new Uint8Array(segments * segments);
 active.fill(1);
 
 const indices = new Uint32Array(segments * segments * 6);
-let cursor = 0;
 const fillJavaScript = () => {
-  cursor = 0;
+  let cursor = 0;
   for (let z = 0; z < segments; z += 1) {
-  for (let x = 0; x < segments; x += 1) {
-    if (active[z * segments + x] === 0) continue;
-    const base = z * (segments + 1) + x;
-    const lower = base + segments + 1;
-    const right = base + 1;
-    const lowerRight = lower + 1;
-    indices.set([base, lower, right, right, lower, lowerRight], cursor);
-    cursor += 6;
+    for (let x = 0; x < segments; x += 1) {
+      if (active[z * segments + x] === 0) continue;
+      const base = z * (segments + 1) + x;
+      const lower = base + segments + 1;
+      const right = base + 1;
+      const lowerRight = lower + 1;
+      indices.set([base, lower, right, right, lower, lowerRight], cursor);
+      cursor += 6;
+    }
   }
   return cursor;
 };
+
 for (let i = 0; i < 4; i += 1) fillJavaScript();
 const t0 = process.hrtime.bigint();
 let jsCount = 0;
 for (let i = 0; i < 40; i += 1) jsCount = fillJavaScript();
 const jsNs = (process.hrtime.bigint() - t0) / 40n;
+
 let checksum = 0n;
 for (let i = 0; i < jsCount; i += 1) {
   checksum = (checksum * 16777619n + BigInt(indices[i]) + BigInt(i)) % 4294967291n;
 }
+
 assert.equal(bloodCount, jsCount, 'Blood and JavaScript index counts differ.');
 assert.equal(bloodChecksum, checksum, 'Blood and JavaScript index buffers differ.');
 const speedup = Number(jsNs) / Number(bloodNs);
