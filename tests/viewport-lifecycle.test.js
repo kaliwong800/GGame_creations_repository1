@@ -60,6 +60,7 @@ test('performance optimizer disposal defers proxy mesh and material destruction 
   optimizer.staticGroup = null;
   optimizer.staticMembers = new Map();
   optimizer.rootChunks = new Map();
+  optimizer.rootBoundsCache = new Map();
   optimizer.app = { batcher: null };
 
   optimizer.dispose({ releaseGpuResources: false });
