@@ -21,6 +21,8 @@ The Blood pilot writes the same index order into a caller-owned output buffer, a
 
 The first allocation-free, preallocated-buffer comparison on the GitHub Linux x86-64 runner measured **15,912 ns per Blood call vs 149,697 ns per JavaScript call (9.41x)** for a 128×128 all-active grid (98,304 output indices). Blood and JavaScript produced the same count and rolling checksum. This is one CI sample of the isolated index-generation kernel, not a mobile benchmark or a full terrain-chunk benchmark; it does not include FFI/wasm bridge overhead, vertex generation, normal calculation, mesh upload or rendering.
 
+The CI workflow also successfully compiles the exported C-ABI kernel as a `wasm32-unknown-unknown` shared module. This verifies compilation for the browser-oriented target; the module is **not yet loaded or called by the Godot/browser runtime**.
+
 ## Promotion gate
 
 Do not replace JavaScript/GDScript code until the native and WebAssembly paths can be called in the actual target runtime and benchmarks on Android ARM64 and desktop show a repeatable end-to-end improvement. Measure total chunk-build time, allocations/peak memory, frame-time impact and exact index-buffer parity. A faster isolated kernel is not enough if FFI/bridge overhead erases the gain.
