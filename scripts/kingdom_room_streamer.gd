@@ -18,19 +18,21 @@ var _gamepad_interact_was_down := false
 var _room_states: Dictionary = {}
 
 func _ready() -> void:
-	# This node is a child of World. Wait until the parent has finished its
-	# asynchronous startup so the player and generated Kingdom room both exist.
-	await get_parent().ready
+	# World._ready() is asynchronous. Godot's parent ready signal can fire
+	# before its awaited startup work has finished, so wait for the actual
+	# generated room and player instead of treating that signal as completion.
 	_world = get_parent()
-	_world_root = _world.get("world_root") as Node3D
-	_player = _world.get_node_or_null("Player") as CharacterBody3D
-	if _world_root == null or _player == null:
-		push_error("[WorldStreaming] Could not bind the active world or player.")
-		set_process(false)
-		return
-	_active_room = _world_root.get_node_or_null("KingdomStarterGeometry") as Node3D
-	if _active_room == null:
-		push_error("[WorldStreaming] The starting throne room was not created.")
+	var startup_deadline := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < startup_deadline:
+		_world_root = _world.get("world_root") as Node3D
+		_player = _world.get_node_or_null("Player") as CharacterBody3D
+		if _world_root != null and _player != null:
+			_active_room = _world_root.get_node_or_null("KingdomStarterGeometry") as Node3D
+			if _active_room != null:
+				break
+		await get_tree().process_frame
+	if _world_root == null or _player == null or _active_room == null:
+		push_error("[WorldStreaming] Timed out waiting for the generated throne room and player.")
 		set_process(false)
 		return
 	_create_interaction_prompt()

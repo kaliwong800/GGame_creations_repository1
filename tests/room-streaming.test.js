@@ -12,7 +12,10 @@ const world = read('../scripts/phlegethon_world.gd');
 test('the Godot world scene attaches the independent Kingdom room streamer', () => {
   assert.match(worldScene, /KingdomRoomStreaming/);
   assert.match(worldScene, /kingdom_room_streamer\.gd/);
-  assert.match(streamer, /await get_parent\(\)\.ready/);
+  assert.match(streamer, /startup_deadline/);
+  assert.match(streamer, /KingdomStarterGeometry/);
+  assert.match(streamer, /await get_tree\(\)\.process_frame/);
+  assert.doesNotMatch(streamer, /await get_parent\(\)\.ready/);
 });
 
 test('the courtyard is a separate PackedScene and is background-loaded before activation', () => {
