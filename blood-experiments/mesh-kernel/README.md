@@ -1,0 +1,33 @@
+# Blood experimental mesh kernel
+
+This folder is an isolated language experiment. It is not imported by the live Godot project and does not change the main GDScript/PlayCanvas runtime.
+
+## Why this is the first workload
+
+The Creator terrain builder currently creates each terrain chunk's triangle index buffer in JavaScript. The relevant production path is `WorldBuilderTools.buildTerrainChunk()` and `updateTerrainChunk()` in `src/world-builder-tools.js`. Both construct the same six-index pattern per active grid cell. That makes index-buffer generation a bounded, deterministic CPU workload with an exact JavaScript reference implementation.
+
+The Blood pilot writes the same index order into a caller-owned output buffer, accepts a per-cell active mask, skips inactive cells, rejects invalid dimensions/capacity and exposes a C-ABI entry point for a future native/WebAssembly host bridge. It preserves the current winding/order:
+`a, c, b, b, c, d`.
+
+## Scope and safety
+
+- Main game remains Godot 4.4.1 / GDScript; this experiment is not a runtime dependency.
+- No scene, mesh quality, triangle resolution, lighting, materials, physics or rendering settings are changed.
+- Blood is pinned conceptually to the 0.0.30 toolchain in CI and must be revalidated after compiler upgrades.
+- The compiler is pre-alpha and has no pre-1.0 compatibility guarantee. The pilot contains no cryptography, networking or untrusted-input processing.
+- A separate GitHub Actions workflow runs Blood checks/tests, builds a native executable and compares its output with the JavaScript reference.
+
+## Promotion gate
+
+Do not replace JavaScript/GDScript code until the native and WebAssembly paths can be called in the actual target runtime and benchmarks on Android ARM64 and desktop show a repeatable end-to-end improvement. Measure total chunk-build time, allocations/peak memory, frame-time impact and exact index-buffer parity. A faster isolated kernel is not enough if FFI/bridge overhead erases the gain.
+
+## Commands
+
+From this folder:
+
+```sh
+blood check .
+blood test .
+blood build apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
+node verify.mjs /tmp/apotheosis-blood-mesh-kernel
+```
