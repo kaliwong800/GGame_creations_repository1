@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { z } from "zod";
 import { parseBuildInfo, GAME_ORIGIN, GAME_REPOSITORY_PATH } from "../lib/build-manifest.js";
 
 const RESOURCE_URI = "ui://apotheosis/live-game-preview.html";
@@ -79,20 +80,20 @@ function createPreviewServer() {
     {
       title: "Get latest playable game build",
       description: "Returns the newest successfully published Apotheosis of the Phlegethon build, its commit-specific playable URL, and its completed validation pipeline. Use this to refresh the in-chat game preview after every build.",
-      inputSchema: {},
+      inputSchema: { refresh: z.boolean().optional() },
       outputSchema: {
-        status: { type: "string" },
-        commit: { type: "string" },
-        shortCommit: { type: "string" },
-        runId: { type: "string" },
-        runNumber: { type: "number" },
-        gameUrl: { type: "string" },
-        studioUrl: { type: "string" },
-        workflowUrl: { type: "string" },
-        validation: { type: "string" },
-        validationMeaning: { type: "string" },
-        checkedAt: { type: "string" },
-        message: { type: "string" }
+        status: z.string(),
+        commit: z.string().optional(),
+        shortCommit: z.string().optional(),
+        runId: z.string().optional(),
+        runNumber: z.number().optional(),
+        gameUrl: z.string().optional(),
+        studioUrl: z.string().optional(),
+        workflowUrl: z.string().optional(),
+        validation: z.string().optional(),
+        validationMeaning: z.string().optional(),
+        checkedAt: z.string(),
+        message: z.string().optional()
       },
       _meta: {
         ui: { resourceUri: RESOURCE_URI }
