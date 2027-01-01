@@ -10,7 +10,7 @@ assert.ok(match, `Unexpected Blood kernel output: ${output}`);
 
 const segments = Number(match[1]);
 const bloodCount = Number(match[2]);
-const bloodChecksum = Number(match[3]);
+const bloodChecksum = BigInt(match[3]);
 const active = new Uint8Array(segments * segments);
 active.fill(1);
 
@@ -25,10 +25,10 @@ for (let z = 0; z < segments; z += 1) {
     indices.push(base, lower, right, right, lower, lowerRight);
   }
 }
-let checksum = 0;
+let checksum = 0n;
 for (let i = 0; i < indices.length; i += 1) {
-  checksum = (checksum * 16777619 + indices[i] + i) % 4294967291;
+  checksum = (checksum * 16777619n + BigInt(indices[i]) + BigInt(i)) % 4294967291n;
 }
 assert.equal(bloodCount, indices.length, 'Blood and JavaScript index counts differ.');
 assert.equal(bloodChecksum, checksum, 'Blood and JavaScript index buffers differ.');
-console.log(`BLOOD/JS PARITY PASS segments=${segments} indices=${indices.length} checksum=${checksum}`);
+console.log(`BLOOD/JS PARITY PASS segments=${segments} indices=${indices.length} checksum=${checksum.toString()}`);
