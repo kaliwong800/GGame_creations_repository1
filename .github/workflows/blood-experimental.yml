@@ -35,14 +35,17 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.blood/bin:$PATH"
-          blood check blood-experiments/mesh-kernel
-          blood test blood-experiments/mesh-kernel
+          cd blood-experiments/mesh-kernel
+          blood load .
+          blood check .
+          blood test .
 
       - name: Build native experimental kernel
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$HOME/.blood/bin:$PATH"
+          cd blood-experiments/mesh-kernel
           blood build apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
 
       - name: Compare Blood output against JavaScript reference
