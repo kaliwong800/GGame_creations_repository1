@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Apotheosis — Live Game Preview</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#e6f4eb;background:#06130e}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;min-height:100%;background:#06130e}
+body{padding:8px}
+.shell{overflow:hidden;border:1px solid rgba(118,190,145,.34);border-radius:16px;background:linear-gradient(145deg,#10281d 0%,#07160f 52%,#030b07 100%);box-shadow:inset 0 1px 0 rgba(226,255,235,.12),0 12px 36px rgba(0,0,0,.4)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(180deg,rgba(115,178,135,.12),rgba(4,16,10,.16));border-bottom:1px solid rgba(130,196,151,.2)}
+.mark{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#8dd9a5;box-shadow:0 0 12px rgba(141,217,165,.8)}
+.heading{min-width:0;flex:1}
+h1{font-size:13px;line-height:1.2;margin:0;font-weight:700;letter-spacing:.035em}
+.meta{font-size:10px;color:#a5c6ae;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;gap:6px;align-items:center}
+button{font:600 11px inherit;color:#e3f5e8;border:1px solid rgba(153,214,169,.42);border-radius:9px;padding:8px 10px;background:linear-gradient(180deg,#28583a,#12351f 54%,#0a2114);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.28);cursor:pointer}
+button:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
+button:disabled{opacity:.55;cursor:wait}
+.stage{position:relative;width:100%;aspect-ratio:16/9;min-height:230px;background:#020704}
+iframe{display:block;width:100%;height:100%;min-height:230px;border:0;background:#020704}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at center,rgba(5,22,12,.82),rgba(1,7,4,.94));text-align:center;pointer-events:none}
+.overlay[hidden]{display:none}
+.overlay p{max-width:340px;margin:0;color:#b8d4bf;font-size:12px;line-height:1.5}
+.status{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid rgba(130,196,151,.18);font-size:10px;color:#a9c9b1}
+.status .state{font-weight:700;color:#9fe0ae}
+.status .spacer{flex:1}
+a{color:#a9e4b8;text-decoration:none}
+a:hover{text-decoration:underline}
+.foot{padding:0 12px 10px;color:#789b83;font-size:9px;line-height:1.4}
+@media(max-width:480px){body{padding:4px}.top{padding:8px}.actions button{padding:7px 8px}.stage{aspect-ratio:4/3;min-height:250px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <span class="mark" aria-hidden="true"></span>
+    <div class="heading">
+      <h1>APOTHEOSIS OF THE PHLEGETHON</h1>
+      <div class="meta" id="buildMeta">Connecting to the latest validated build…</div>
+    </div>
+    <div class="actions">
+      <button id="refresh" type="button">Refresh</button>
+      <button id="fullscreen" type="button">Fullscreen</button>
+    </div>
+  </header>
+  <section class="stage" id="stage">
+    <iframe id="game" title="Apotheosis of the Phlegethon playable game preview" allow="fullscreen; autoplay; gamepad; pointer-lock" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="overlay" id="overlay"><p id="overlayText">Checking the newest published build and its validation result…</p></div>
+  </section>
+  <div class="status">
+    <span class="state" id="state">CHECKING</span>
+    <span id="statusText">Waiting for build metadata</span>
+    <span class="spacer"></span>
+    <a id="workflow" href="https://github.com/kaliwong800/GGame_creations_repository1/actions" target="_blank" rel="noreferrer">Build tests</a>
+  </div>
+  <div class="foot">Automatically checks for new successful builds. Failed or incomplete builds never replace the last validated preview.</div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const frame = $("game");
+  const overlay = $("overlay");
+  const overlayText = $("overlayText");
+  const meta = $("buildMeta");
+  const state = $("state");
+  const statusText = $("statusText");
+  const refreshButton = $("refresh");
+  const workflowLink = $("workflow");
+  let latestCommit = "";
+  let refreshBusy = false;
+  let rpcId = 0;
+  const pending = new Map();
+
+  function rpcRequest(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = ++rpcId;
+      const timeout = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error("Preview server did not respond."));
+      }, 15000);
+      pending.set(id, {
+        resolve: (value) => { clearTimeout(timeout); resolve(value); },
+        reject: (error) => { clearTimeout(timeout); reject(error); }
+      });
+      window.parent.postMessage({jsonrpc:"2.0",id,method,params},"*");
+    });
+  }
+  function rpcNotify(method, params) {
+    window.parent.postMessage({jsonrpc:"2.0",method,params},"*");
+  }
+  function getStructured(result) {
+    if (result?.structuredContent) return result.structuredContent;
+    if (result?.result?.structuredContent) return result.result.structuredContent;
+    return null;
+  }
+  function applyBuild(build, forceReload = false) {
+    if (!build || build.status !== "ready" || !/^([a-f0-9]{40})$/i.test(build.commit || "") || !build.gameUrl) {
+      state.textContent = "PREVIEW HELD";
+      statusText.textContent = build?.message || "No verified published build was returned.";
+      if (!latestCommit) {
+        overlay.hidden = false;
+        overlayText.textContent = "No validated build is available yet. The preview will appear after the next successful deployment.";
+      }
+      return;
+    }
+
+    const changed = build.commit !== latestCommit;
+    latestCommit = build.commit;
+    meta.textContent = "BUILD #" + build.runNumber + " · " + build.shortCommit;
+    state.textContent = "VALIDATED BUILD";
+    statusText.textContent = "All required checks passed before publication";
+    workflowLink.href = build.workflowUrl;
+    overlay.hidden = false;
+    overlayText.textContent = changed ? "Loading the newly published game build…" : "Reloading the current validated build…";
+
+    if (changed || forceReload) {
+      frame.onload = () => {
+        overlay.hidden = true;
+        statusText.textContent = "Preview page loaded · build #" + build.runNumber;
+      };
+      frame.onerror = () => {
+        overlay.hidden = false;
+        overlayText.textContent = "The preview page could not be loaded. The validated build remains available from the build link.";
+        statusText.textContent = "Preview load failed";
+      };
+      frame.src = build.gameUrl;
+    } else {
+      overlay.hidden = true;
+    }
+  }
+  async function refreshBuild(forceReload = false) {
+    if (refreshBusy) return;
+    refreshBusy = true;
+    refreshButton.disabled = true;
+    try {
+      await bridgeReady;
+      const result = await rpcRequest("tools/call", {
+        name: "get_latest_apotheosis_build",
+        arguments: {}
+      });
+      const build = getStructured(result);
+      if (build) applyBuild(build, forceReload);
+      else throw new Error("The preview server returned no build metadata.");
+    } catch (error) {
+      state.textContent = latestCommit ? "LAST BUILD KEPT" : "OFFLINE";
+      statusText.textContent = error instanceof Error ? error.message : "Refresh failed.";
+      if (!latestCommit) {
+        overlay.hidden = false;
+        overlayText.textContent = "Unable to connect to the preview service. Try Refresh again.";
+      }
+    } finally {
+      refreshBusy = false;
+      refreshButton.disabled = false;
+    }
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) return;
+    const message = event.data;
+    if (!message || message.jsonrpc !== "2.0") return;
+    if (typeof message.id === "number" && pending.has(message.id)) {
+      const request = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) request.reject(message.error);
+      else request.resolve(message.result);
+      return;
+    }
+    if (message.method === "ui/notifications/tool-result") {
+      const build = getStructured(message.params);
+      if (build) applyBuild(build);
+    }
+  });
+
+  const bridgeReady = rpcRequest("ui/initialize", {
+    appInfo: {name:"apotheosis-live-preview",version:"1.0.0"},
+    appCapabilities: {},
+    protocolVersion: "2026-01-26"
+  }).then(() => rpcNotify("ui/notifications/initialized", {}));
+
+  $("refresh").addEventListener("click", () => refreshBuild(true));
+  $("fullscreen").addEventListener("click", async () => {
+    try {
+      if (window.openai?.requestDisplayMode) {
+        await window.openai.requestDisplayMode({mode:"fullscreen"});
+      } else if (frame.requestFullscreen) {
+        await frame.requestFullscreen();
+      }
+    } catch (error) {
+      statusText.textContent = "Fullscreen was not granted by the host.";
+    }
+  });
+
+  refreshBuild(false);
+  setInterval(() => refreshBuild(false), 25000);
+})();
+</script>
+</body>
+</html>
