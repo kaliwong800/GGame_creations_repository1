@@ -7,6 +7,29 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var generator = generator_script.new()
+	var courtyard_script = load("res://scripts/kingdom_courtyard.gd")
+	if courtyard_script == null:
+		push_error("MESH CACHE AUDIT FAIL: courtyard generator could not load")
+		generator.free()
+		quit(1)
+		return
+	var courtyard = courtyard_script.new()
+	var courtyard_cylinder = courtyard._cylinder_mesh(0.68, 8.2)
+	var courtyard_cylinder_reused = courtyard._cylinder_mesh(0.68, 8.2)
+	if courtyard_cylinder == null or courtyard_cylinder.radial_segments < 32 or courtyard_cylinder != courtyard_cylinder_reused:
+		push_error("MESH CACHE AUDIT FAIL: courtyard cylinder quality or shared-mesh reuse regressed")
+		courtyard.free()
+		generator.free()
+		quit(1)
+		return
+	var cached_cylinder = generator._creator_cached_cylinder_mesh(0.68, 0.68, 8.2, 64)
+	var cached_cylinder_reused = generator._creator_cached_cylinder_mesh(0.68, 0.68, 8.2, 64)
+	if cached_cylinder != cached_cylinder_reused:
+		push_error("MESH CACHE AUDIT FAIL: world primitive mesh was rebuilt instead of reused")
+		courtyard.free()
+		generator.free()
+		quit(1)
+		return
 	var checks := {
 		"rounded_box_mesh": generator.rounded_box_mesh(Vector3(2.0, 2.0, 2.0), 0.2),
 		"architectural_shell_mesh": generator._architectural_shell_mesh(Vector3(4.0, 8.0, 3.0), 0.25)
@@ -19,8 +42,10 @@ func _initialize() -> void:
 			quit(1)
 			return
 	checks.clear()
+	courtyard.free()
 	generator.free()
 	print("MESH WINDING AUDIT PASS: rounded boxes and architectural shells face outward")
+	print("MESH CACHE AUDIT PASS: courtyard cylinders retain 32 segments and shared primitive meshes are reused")
 	quit(0)
 
 
