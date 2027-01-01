@@ -285,7 +285,7 @@ func _build_kingdom_fallback() -> void:
 			room.add_child(column)
 			for part in [{"y": -4.0, "r": 0.78, "h": 0.8, "mat": stone}, {"y": 0.0, "r": 0.72, "h": 7.2, "mat": stone}, {"y": 4.0, "r": 0.78, "h": 0.8, "mat": pale_stone}]:
 				var shaft := MeshInstance3D.new()
-				shaft.mesh = _creator_cached_cylinder_mesh(float(part.r), float(part.r), float(part.h), 16)
+				shaft.mesh = _creator_cached_cylinder_mesh(float(part.r), float(part.r), float(part.h), 32)
 				shaft.position.y = float(part.y)
 				shaft.material_override = part.mat
 				column.add_child(shaft)
@@ -316,7 +316,7 @@ func _build_kingdom_fallback() -> void:
 		for arm in range(6):
 			var angle := TAU * float(arm) / 6.0
 			var candle := MeshInstance3D.new()
-			candle.mesh = _creator_cached_cylinder_mesh(0.08, 0.08, 0.9, 12)
+			candle.mesh = _creator_cached_cylinder_mesh(0.08, 0.08, 0.9, 24)
 			candle.position = Vector3(x + cos(angle) * 1.35, 11.0, 2.0 + sin(angle) * 1.35)
 			candle.material_override = gold
 			room.add_child(candle)
@@ -1196,11 +1196,11 @@ func apply_creator_scene() -> void:
 				"sphere":
 					visual.mesh = _creator_cached_sphere_mesh(0.5, 1.0, 16, 10)
 				"cylinder":
-					visual.mesh = _creator_cached_cylinder_mesh(0.5, 0.5, 2.0, 16)
+					visual.mesh = _creator_cached_cylinder_mesh(0.5, 0.5, 2.0, 32)
 				"capsule":
 					visual.mesh = _creator_cached_capsule_mesh()
 				"cone":
-					visual.mesh = _creator_cached_cylinder_mesh(0.0, 0.5, 2.0, 16)
+					visual.mesh = _creator_cached_cylinder_mesh(0.0, 0.5, 2.0, 32)
 				"plane": visual.mesh = _creator_cached_plane_mesh()
 				"arch": visual.mesh = _creator_arch_mesh()
 				"flame": visual.mesh = _creator_flame_mesh()
