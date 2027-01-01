@@ -1,5 +1,5 @@
 name: Blood experimental mesh-kernel validation
-# Keep this workflow branch-only; Blood remains outside the playable game runtime.
+# Keep this workflow branch-only; Blood remains outside the playable game runtime and validates its exported ABI.
 
 on:
   push:
