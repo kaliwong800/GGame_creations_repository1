@@ -256,12 +256,15 @@ export class WorldBuilderTools {
     for(const mi of meshes){mi.aabb=worldBounds;mi.visible=lod==='high';}
     return {meshes,vb,geometry:meshes.map(m=>m.mesh),lod};
   }
+  foliageChunkSignature(points) {
+    return points.map(point=>[...point.position,point.rotation||0,point.scale||1,...(point.normal||[])].join(',')).join(';');
+  }
   buildFoliageChunk(record,key,points) {
     const [cx,cz]=key.split(',').map(Number),size=32,origin=[cx*size,0,cz*size],node=new pc.Entity('Foliage Chunk '+key);
     node.setLocalPosition(origin[0],0,origin[2]);record.root.addChild(node);node._worldChunk={kind:'foliage',key};
     const sets={high:this.makeInstancedSet(node,points,origin,record.data.type,'high'),medium:this.makeInstancedSet(node,points,origin,record.data.type,'medium'),low:this.makeInstancedSet(node,points,origin,record.data.type,'low')};
     const all=[...sets.high.meshes,...sets.medium.meshes,...sets.low.meshes];node.addComponent('render',{meshInstances:all});
-    record.chunks.set(key,{key,node,origin,points,sets,center:new pc.Vec3(origin[0]+size/2,0,origin[2]+size/2)});
+    record.chunks.set(key,{key,node,origin,points,sets,signature:this.foliageChunkSignature(points),center:new pc.Vec3(origin[0]+size/2,0,origin[2]+size/2)});
   }
   destroyFoliageChunk(chunk) {
     chunk.node.destroy();
@@ -292,7 +295,9 @@ export class WorldBuilderTools {
         this.buildFoliageChunk(record,key,points);
         continue;
       }
-      chunk.points=points;
+      const signature=this.foliageChunkSignature(points);
+      if(chunk.signature===signature)continue;
+      chunk.points=points;chunk.signature=signature;
       for(const lod of ['high','medium','low']){
         const set=chunk.sets[lod],matrices=this.makeMatrices(points,chunk.origin,fd.type,lod);
         set.vb.setData(matrices);
