@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.blood/bin:$PATH"
           cd blood-experiments/mesh-kernel
-          blood build apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
+          blood build --opt 3 apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
 
       - name: Compare Blood output against JavaScript reference
         run: node blood-experiments/mesh-kernel/verify.mjs /tmp/apotheosis-blood-mesh-kernel
