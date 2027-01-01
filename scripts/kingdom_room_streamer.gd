@@ -194,10 +194,17 @@ func _transition_to(target_room_id: String) -> void:
 		next_room.name = "KingdomCourtyardRoom"
 		next_room.position = Vector3(0.0, 0.0, 15.25)
 		next_room.scale = Vector3.ONE / WORLD_SCALE
-		_world_root.add_child(next_room)
 		next_room.visible = false
-		if not next_room.is_node_ready():
-			await next_room.ready
+		_world_root.add_child(next_room)
+		# Node.ready fires before an async _ready() coroutine has finished.
+		# Wait for the courtyard's explicit completion signal before exposing it.
+		var courtyard_build_completed: Signal = next_room.get("build_completed")
+		if not courtyard_build_completed.is_null():
+			await courtyard_build_completed
+		else:
+			push_error("[WorldStreaming] Courtyard scene has no build_completed signal.")
+			_finish_failed_transition()
+			return
 	else:
 		# Rebuild the throne room from its existing canonical generator. The
 		# courtyard remains hidden only after the replacement is ready.
