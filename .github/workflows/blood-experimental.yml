@@ -1,0 +1,48 @@
+name: Blood experimental mesh-kernel validation
+
+on:
+  push:
+    branches: [blood-experimental-mesh-kernel]
+    paths:
+      - "blood-experiments/**"
+      - ".github/workflows/blood-experimental.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blood-mesh-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out experimental branch
+        uses: actions/checkout@v7
+
+      - name: Install Blood 0.0.30
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://blood-lang.org/install.sh | sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood --version
+          blood --help >/dev/null
+
+      - name: Check and test Blood kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood check blood-experiments/mesh-kernel
+          blood test blood-experiments/mesh-kernel
+
+      - name: Build native experimental kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood build apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
+
+      - name: Compare Blood output against JavaScript reference
+        run: node blood-experiments/mesh-kernel/verify.mjs /tmp/apotheosis-blood-mesh-kernel
