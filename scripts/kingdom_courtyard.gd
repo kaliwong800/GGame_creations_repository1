@@ -130,7 +130,7 @@ func _cylinder_mesh(radius: float, height: float, top_radius: float = -1.0) -> C
 	mesh.top_radius = upper_radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 24
+	mesh.radial_segments = 32
 	_cylinder_meshes[key] = mesh
 	return mesh
 
