@@ -58,18 +58,33 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
     let cells = Vec.filled<u8>(side * side, 1)
     let capacity = side * side * 6
     let output = Vec.filled<u32>(capacity, 0)
-    let written = fill_grid_indices(segments, cells.view_of(), mut output)
-    if written < 0 {
-        std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_FAIL\n")?
-        return 1
+    for _ in 0..4 {
+        let warmup = fill_grid_indices(segments, cells.view_of(), mut output)
+        if warmup < 0 {
+            std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_FAIL\\n")?
+            return 1
+        }
+        warmup.black_box()
     }
+    let t0 = std.perf.now_ns()
+    for _ in 0..40 {
+        let count = fill_grid_indices(segments, cells.view_of(), mut output)
+        if count < 0 {
+            std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_FAIL\\n")?
+            return 1
+        }
+        count.black_box()
+    }
+    let t1 = std.perf.now_ns()
+    let written = fill_grid_indices(segments, cells.view_of(), mut output)
     let checksum: u64 = 0
     let i: u64 = 0
     for index in 0..written.to_u64() {
         checksum = (checksum * 16777619 + output[index].to_u64() + i) % 4294967291
         i += 1
     }
-    std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_PASS segments=$segments indices=$written checksum=$checksum\n")?
+    let ns_per_run = (t1 - t0) / 40
+    std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_PASS segments=$segments indices=$written checksum=$checksum ns_per_run=$ns_per_run\\n")?
     0
 }
 
