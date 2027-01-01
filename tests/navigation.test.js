@@ -316,10 +316,10 @@ test('Mobile touch zones isolate movement from look and smooth camera gestures',
 });
 
 
-test('Touch controls activate only on touch-capable platforms, preserve desktop mouse capture and reposition after resize',()=>{
+test('Touch controls activate only on touch-capable platforms, preserve click-to-capture desktop mouse and reposition after resize',()=>{
  const player=readFileSync(new URL('../scripts/player.gd',import.meta.url),'utf8');
  assert.match(player,/navigator\.maxTouchPoints > 0/);
- assert.match(player,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE if touch_enabled else Input\.MOUSE_MODE_CAPTURED/);
+ assert.match(player,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE\s*$/m);
  assert.match(player,/NOTIFICATION_WM_SIZE_CHANGED/);
  assert.match(player,/_refresh_touch_hud_layout\(\)/);
  assert.match(player,/event is InputEventScreenTouch/);
