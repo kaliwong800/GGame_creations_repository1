@@ -87,3 +87,43 @@ test('static mesh batches use a wider world-space bound than culling chunks', as
   assert.match(source, /addGroup\('World Builder Static Props',false,this\.batchSize\)/);
   assert.match(source, /this\.chunkSize=chunkSize;this\.batchSize=batchSize/);
 });
+
+
+test('unchanged prop LOD sources reuse cached bounds and render components', () => {
+  const optimizer = Object.create(PerformanceOptimizer.prototype);
+  const node = { id: 'prop-node' };
+  const data = { id: 'prop', kind: 'box', lodEligible: true, visible: true, color: '#888888', position: [1, 2, 3], rotation: [0, 0, 0], scale: [1, 1, 1] };
+  const bounds = { id: 'cached-bounds' };
+  const components = [{ id: 'cached-render' }];
+  const entry = { node, data: { ...data }, bounds, renderComponents: components, sourceSignature: optimizer.lodSourceSignature(data) };
+  optimizer.model = { entities: [data] };
+  optimizer.viewport = { nodes: new Map([['prop', node]]) };
+  optimizer.propLods = new Map([['prop', entry]]);
+  optimizer.boundsForNode = () => { throw new Error('unchanged LOD bounds must not be rebuilt'); };
+  optimizer.getRenderComponents = () => { throw new Error('unchanged render components must be reused'); };
+
+  optimizer.syncPropLods();
+
+  assert.equal(entry.bounds, bounds);
+  assert.equal(entry.renderComponents, components);
+  assert.equal(entry.data, data);
+});
+
+test('changed prop LOD transforms refresh cached bounds and render components', () => {
+  const optimizer = Object.create(PerformanceOptimizer.prototype);
+  const node = { id: 'prop-node' };
+  const data = { id: 'prop', kind: 'box', lodEligible: true, visible: true, color: '#888888', position: [1, 2, 3], rotation: [0, 0, 0], scale: [1, 1, 1] };
+  const oldBounds = { id: 'old-bounds' }, nextBounds = { id: 'next-bounds' }, nextComponents = [{ id: 'new-render' }];
+  const entry = { node, data: { ...data }, bounds: oldBounds, renderComponents: [], sourceSignature: 'stale-signature' };
+  optimizer.model = { entities: [data] };
+  optimizer.viewport = { nodes: new Map([['prop', node]]) };
+  optimizer.propLods = new Map([['prop', entry]]);
+  optimizer.boundsForNode = () => nextBounds;
+  optimizer.getRenderComponents = () => nextComponents;
+
+  optimizer.syncPropLods();
+
+  assert.equal(entry.bounds, nextBounds);
+  assert.equal(entry.renderComponents, nextComponents);
+  assert.equal(entry.sourceSignature, optimizer.lodSourceSignature(data));
+});
