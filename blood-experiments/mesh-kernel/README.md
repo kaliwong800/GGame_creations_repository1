@@ -28,6 +28,6 @@ From this folder:
 ```sh
 blood check .
 blood test .
-blood build apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
+blood build --opt 3 apotheosis.terrain.main -o /tmp/apotheosis-blood-mesh-kernel
 node verify.mjs /tmp/apotheosis-blood-mesh-kernel
 ```
