@@ -4,7 +4,7 @@ export class PerformanceOptimizer {
   constructor(viewport,{chunkSize=64,batchSize=256,maxPixelRatio=1.5,lodDistances=[70,180],stats=true}={}) {
     this.viewport=viewport;this.app=viewport.app;this.model=viewport.model;this.camera=viewport.camera;this.worldTools=viewport.worldBuilderTools;
     this.chunkSize=chunkSize;this.batchSize=batchSize;this.maxPixelRatio=maxPixelRatio;this.lodDistances=lodDistances;
-    this.rootChunks=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
+    this.rootChunks=new Map();this.rootBoundsCache=new Map();this.propLods=new Map();this.staticMembers=new Map();this.staticGroup=null;this.lastBillboardPosition=null;this.lastSyncSignature=null;
     this.overlay=stats?this.createOverlay():null;this.lastStats=0;this.lastTriangleAudit=0;this.cachedTriangles=0;this.visibleChunkCount=0;
     this.configureDevice();this.createStaticBatchGroup();
   }
@@ -113,12 +113,37 @@ export class PerformanceOptimizer {
       }
     }
   }
+  cachedRootBounds(id,node) {
+    const instances=this.collectMeshInstances(node);
+    if(!instances.length){this.rootBoundsCache.delete(id);return null;}
+    const snapshot=[];
+    for(const mi of instances){
+      const b=mi.aabb,c=b.center,h=b.halfExtents;
+      snapshot.push([mi,c.x,c.y,c.z,h.x,h.y,h.z]);
+    }
+    const cached=this.rootBoundsCache.get(id);
+    if(cached&&cached.node===node&&cached.snapshot.length===snapshot.length&&snapshot.every((entry,index)=>{
+      const previous=cached.snapshot[index];
+      return previous[0]===entry[0]&&previous.slice(1).every((value,axis)=>value===entry[axis+1]);
+    }))return cached.bounds;
+    const min=new pc.Vec3(Infinity,Infinity,Infinity),max=new pc.Vec3(-Infinity,-Infinity,-Infinity);
+    for(const [,cx,cy,cz,hx,hy,hz] of snapshot){
+      min.x=Math.min(min.x,cx-hx);min.y=Math.min(min.y,cy-hy);min.z=Math.min(min.z,cz-hz);
+      max.x=Math.max(max.x,cx+hx);max.y=Math.max(max.y,cy+hy);max.z=Math.max(max.z,cz+hz);
+    }
+    if(!Number.isFinite(min.x)){this.rootBoundsCache.delete(id);return null;}
+    const bounds=new pc.BoundingBox(min.clone().add(max).mulScalar(.5),max.clone().sub(min).mulScalar(.5));
+    this.rootBoundsCache.set(id,{node,snapshot,bounds});
+    return bounds;
+  }
   buildRootChunks() {
     this.rootChunks.clear();
+    const aliveBounds=new Set();
     for(const data of this.model.entities){
       if(data.parentId||['terrain','foliage','light','camera'].includes(data.kind))continue;
       const node=this.viewport.nodes.get(data.id);if(!node)continue;
-      const bounds=this.boundsForNode(node);if(!bounds)continue;
+      const bounds=this.cachedRootBounds(data.id,node);if(!bounds)continue;
+      aliveBounds.add(data.id);
       const center=bounds.center,key=Math.floor(center.x/this.chunkSize)+','+Math.floor(center.z/this.chunkSize);
       if(!this.rootChunks.has(key))this.rootChunks.set(key,{bounds:new pc.BoundingBox(bounds.center.clone(),bounds.halfExtents.clone()),items:[]});
       const chunk=this.rootChunks.get(key);chunk.items.push({data,node});
@@ -128,6 +153,7 @@ export class PerformanceOptimizer {
       maxA.x=Math.max(maxA.x,maxB.x);maxA.y=Math.max(maxA.y,maxB.y);maxA.z=Math.max(maxA.z,maxB.z);
       chunk.bounds.center.copy(minA).add(maxA).mulScalar(.5);chunk.bounds.halfExtents.copy(maxA).sub(minA).mulScalar(.5);
     }
+    for(const id of this.rootBoundsCache.keys())if(!aliveBounds.has(id))this.rootBoundsCache.delete(id);
   }
   updateChunkCulling() {
     const frustum=this.camera.camera.frustum;let visible=0;
@@ -202,6 +228,7 @@ export class PerformanceOptimizer {
     this.propLods.clear();
     this.staticMembers.clear();
     this.rootChunks.clear();
+    this.rootBoundsCache.clear();
     this.overlay=null;
   }
 }
