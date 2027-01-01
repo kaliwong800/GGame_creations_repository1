@@ -7,9 +7,7 @@
   ],
   "functions": {
     "api/mcp.js": {
-      "includeFiles": [
-        "public/widget.html"
-      ]
+      "includeFiles": "public/widget.html"
     }
   }
 }
