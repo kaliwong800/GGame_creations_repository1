@@ -51,3 +51,14 @@ jobs:
 
       - name: Compare Blood output against JavaScript reference
         run: node blood-experiments/mesh-kernel/verify.mjs /tmp/apotheosis-blood-mesh-kernel
+
+      - name: Build WebAssembly C-ABI kernel
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y lld
+          export PATH="$HOME/.blood/bin:$PATH"
+          cd blood-experiments/mesh-kernel
+          blood build apotheosis.terrain.wasm_entry --target wasm32-unknown-unknown --emit cdylib -o /tmp/apotheosis-blood-mesh-kernel.wasm
+          test -s /tmp/apotheosis-blood-mesh-kernel.wasm
