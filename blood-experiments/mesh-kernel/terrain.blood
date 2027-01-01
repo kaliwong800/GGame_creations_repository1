@@ -17,7 +17,7 @@ pub fn fill_grid_indices(
     if active_cells.len() != cell_count {
         return -1
     }
-    let mut cursor: u64 = 0
+    let cursor: u64 = 0
     for z in 0..segments {
         for x in 0..segments {
             let cell = (z.to_u64() * side + x.to_u64())
@@ -63,8 +63,8 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
         std.sys.Stdio.write_out("BLOOD_MESH_KERNEL_FAIL\n")?
         return 1
     }
-    let mut checksum: u64 = 0
-    let mut i: u64 = 0
+    let checksum: u64 = 0
+    let i: u64 = 0
     for index in 0..written.to_u64() {
         checksum = (checksum * 16777619 + output[index].to_u64() + i) % 4294967291
         i += 1
