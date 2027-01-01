@@ -1,5 +1,5 @@
 name: Blood experimental mesh-kernel validation
-# Keep this workflow branch-only; validate native timing and the WebAssembly C ABI.
+# Keep this workflow branch-only; validate index and normal kernels, native timing and the WebAssembly C ABI.
 
 on:
   push:
