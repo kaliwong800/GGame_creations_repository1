@@ -24,6 +24,16 @@ func _initialize() -> void:
 		return
 	var cached_cylinder = generator._creator_cached_cylinder_mesh(0.68, 0.68, 8.2, 64)
 	var cached_cylinder_reused = generator._creator_cached_cylinder_mesh(0.68, 0.68, 8.2, 64)
+	var castle_column = generator._creator_cached_cylinder_mesh(0.72, 0.72, 7.2, 32)
+	var creator_cylinder = generator._creator_cached_cylinder_mesh(0.5, 0.5, 2.0, 32)
+	var creator_cone = generator._creator_cached_cylinder_mesh(0.0, 0.5, 2.0, 32)
+	var chandelier_candle = generator._creator_cached_cylinder_mesh(0.08, 0.08, 0.9, 24)
+	if castle_column.radial_segments < 32 or creator_cylinder.radial_segments < 32 or creator_cone.radial_segments < 32 or chandelier_candle.radial_segments < 24:
+		push_error("MESH QUALITY AUDIT FAIL: visible castle or Creator cylinders fell below their quality targets")
+		courtyard.free()
+		generator.free()
+		quit(1)
+		return
 	if cached_cylinder != cached_cylinder_reused:
 		push_error("MESH CACHE AUDIT FAIL: world primitive mesh was rebuilt instead of reused")
 		courtyard.free()
