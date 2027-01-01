@@ -482,3 +482,9 @@ test('Souls player controller exposes stamina, recovery, and dodge resources acr
   assert.match(pSource,/func _try_step_up\(horizontal_motion: Vector3\)/);
   assert.match(pSource,/if dodge_time_left <= 0\.0:[\s\S]*_try_step_up/);
 });
+
+
+test('desktop mouse capture starts only after an explicit user click',()=>{
+  assert.match(pSource,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE\\s*$/m);
+  assert.match(pSource,/event is InputEventMouseButton and event\.pressed and Input\.mouse_mode == Input\.MOUSE_MODE_VISIBLE[\\s\\S]*Input\.mouse_mode = Input\.MOUSE_MODE_CAPTURED/);
+});
