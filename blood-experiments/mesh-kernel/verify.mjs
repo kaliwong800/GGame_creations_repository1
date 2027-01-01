@@ -11,24 +11,37 @@ assert.ok(match, `Unexpected Blood kernel output: ${output}`);
 const segments = Number(match[1]);
 const bloodCount = Number(match[2]);
 const bloodChecksum = BigInt(match[3]);
+const bloodNs = BigInt(match[4]);
 const active = new Uint8Array(segments * segments);
 active.fill(1);
 
-const indices = [];
-for (let z = 0; z < segments; z += 1) {
+const indices = new Uint32Array(segments * segments * 6);
+let cursor = 0;
+const fillJavaScript = () => {
+  cursor = 0;
+  for (let z = 0; z < segments; z += 1) {
   for (let x = 0; x < segments; x += 1) {
     if (active[z * segments + x] === 0) continue;
     const base = z * (segments + 1) + x;
     const lower = base + segments + 1;
     const right = base + 1;
     const lowerRight = lower + 1;
-    indices.push(base, lower, right, right, lower, lowerRight);
+    indices.set([base, lower, right, right, lower, lowerRight], cursor);
+    cursor += 6;
   }
-}
+  return cursor;
+};
+for (let i = 0; i < 4; i += 1) fillJavaScript();
+const t0 = process.hrtime.bigint();
+let jsCount = 0;
+for (let i = 0; i < 40; i += 1) jsCount = fillJavaScript();
+const jsNs = (process.hrtime.bigint() - t0) / 40n;
 let checksum = 0n;
-for (let i = 0; i < indices.length; i += 1) {
+for (let i = 0; i < jsCount; i += 1) {
   checksum = (checksum * 16777619n + BigInt(indices[i]) + BigInt(i)) % 4294967291n;
 }
-assert.equal(bloodCount, indices.length, 'Blood and JavaScript index counts differ.');
+assert.equal(bloodCount, jsCount, 'Blood and JavaScript index counts differ.');
 assert.equal(bloodChecksum, checksum, 'Blood and JavaScript index buffers differ.');
-console.log(`BLOOD/JS PARITY PASS segments=${segments} indices=${indices.length} checksum=${checksum.toString()}`);
+const speedup = Number(jsNs) / Number(bloodNs);
+console.log(`BLOOD/JS PARITY PASS segments=${segments} indices=${jsCount} checksum=${checksum.toString()}`);
+console.log(`KERNEL BENCHMARK Blood=${bloodNs}ns JavaScript=${jsNs}ns speedup=${speedup.toFixed(2)}x (isolated kernel only)`);
