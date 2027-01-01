@@ -21,7 +21,11 @@ test('the Godot world scene attaches the independent Kingdom room streamer', () 
 test('the courtyard is a separate PackedScene and is background-loaded before activation', () => {
   assert.match(streamer, /kingdom_courtyard\.tscn/);
   assert.match(streamer, /load_threaded_request/);
-  assert.match(streamer, /await next_room\.ready/);
+  assert.match(streamer, /courtyard_build_completed/);
+  assert.match(streamer, /await courtyard_build_completed/);
+  assert.doesNotMatch(streamer, /await next_room\.ready/);
+  assert.match(courtyard, /signal build_completed/);
+  assert.match(courtyard, /build_completed\.emit\(\)/);
   assert.match(streamer, /previous_room\.queue_free\(\)/);
   assert.match(streamer, /THREAD_LOAD_LOADED/);
   assert.match(courtyardScene, /kingdom_courtyard\.gd/);
@@ -47,6 +51,7 @@ test('the doorway supports mouse, touch, keyboard, gamepad and an on-screen prom
 
 test('courtyard geometry has a collidable floor and perimeter, with a detailed open-sky layout', () => {
   assert.match(courtyard, /await _build_courtyard\(\)/);
+  assert.match(courtyard, /build_completed\.emit\(\)/);
   assert.match(courtyard, /await get_tree\(\)\.process_frame/);
   assert.match(courtyard, /Courtyard stone foundation/);
   assert.match(courtyard, /West courtyard perimeter wall/);
