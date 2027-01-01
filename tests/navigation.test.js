@@ -477,6 +477,7 @@ test('Souls player controller exposes stamina, recovery, and dodge resources acr
   assert.match(pSource,/event\.keycode == KEY_CTRL/);
   assert.match(pSource,/dodge_touch_id/);
   assert.match(pSource,/dodge_cooldown_left/);
+  assert.match(pSource,/dodge_time_left \/ maxf\(0\.05, dodge_duration\)/);
   assert.match(pSource,/if not is_on_floor\(\) or dodge_time_left > 0\.0 or dodge_cooldown_left > 0\.0/);
   assert.match(pSource,/func _try_step_up\(horizontal_motion: Vector3\)/);
   assert.match(pSource,/if dodge_time_left <= 0\.0:[\s\S]*_try_step_up/);
