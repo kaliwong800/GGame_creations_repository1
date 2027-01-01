@@ -144,3 +144,22 @@ test('foliage sync checks chunk signatures before rewriting instance buffers', a
   assert.match(source, /const signature=this\.foliageChunkSignature\(points\);\s*if\(chunk\.signature===signature\)continue;/);
   assert.match(source, /set\.vb\.setData\(matrices\)/);
 });
+
+test('root chunk bounds reuse cached aggregation until mesh AABBs or node identity change', () => {
+  const optimizer = Object.create(PerformanceOptimizer.prototype);
+  const makeAabb = (x) => ({ center: { x, y: 2, z: 3 }, halfExtents: { x: 1, y: 1, z: 1 } });
+  const mesh = { aabb: makeAabb(1) };
+  const node = { id: 'root-node' };
+  optimizer.rootBoundsCache = new Map();
+  optimizer.collectMeshInstances = () => [mesh];
+  const first = optimizer.cachedRootBounds('root', node);
+  const unchanged = optimizer.cachedRootBounds('root', node);
+  assert.equal(unchanged, first, 'unchanged mesh bounds must reuse the aggregated BoundingBox');
+  mesh.aabb = makeAabb(8);
+  const changedBounds = optimizer.cachedRootBounds('root', node);
+  assert.notEqual(changedBounds, first, 'changed mesh AABBs must invalidate cached bounds');
+  assert.equal(changedBounds.center.x, 8);
+  const replacementNode = { id: 'replacement-node' };
+  const replacementBounds = optimizer.cachedRootBounds('root', replacementNode);
+  assert.notEqual(replacementBounds, changedBounds, 'replaced nodes must invalidate cached bounds');
+});
