@@ -1,5 +1,5 @@
 name: Blood experimental mesh-kernel validation
-# Keep this workflow branch-only; validate optimized kernel parity and timing.
+# Keep this workflow branch-only; validate optimized parity and allocation-free timing.
 
 on:
   push:
