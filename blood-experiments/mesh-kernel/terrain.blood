@@ -42,6 +42,9 @@ pub fn fill_grid_indices(
     cursor.to_i32()
 }
 
+/// Minimal entry used to link the exported kernel as a WebAssembly cdylib.
+pub fn wasm_entry() -> u8 { 0 }
+
 /// C-ABI entry point for a later native/WebAssembly host bridge.
 @export("apotheosis_build_grid_indices")
 pub fn apotheosis_build_grid_indices(
