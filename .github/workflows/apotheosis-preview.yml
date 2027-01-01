@@ -142,7 +142,8 @@ jobs:
           grep -q 'other_floor_loaded=false' scripts/phlegethon_world.gd
           grep -q 'KingdomRoomStreaming' scenes/world.tscn
           grep -q 'THREAD_LOAD_LOADED' scripts/kingdom_room_streamer.gd
-          grep -q 'await next_room.ready' scripts/kingdom_room_streamer.gd
+          grep -q 'await courtyard_build_completed' scripts/kingdom_room_streamer.gd
+          grep -q 'build_completed.emit()' scripts/kingdom_courtyard.gd
           grep -q 'previous_room.queue_free()' scripts/kingdom_room_streamer.gd
           grep -q 'KingdomCourtyard' scenes/kingdom_courtyard.tscn
           grep -q 'floorId' src/game-sync.js
