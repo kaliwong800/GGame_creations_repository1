@@ -127,3 +127,20 @@ test('changed prop LOD transforms refresh cached bounds and render components', 
   assert.equal(entry.renderComponents, nextComponents);
   assert.equal(entry.sourceSignature, optimizer.lodSourceSignature(data));
 });
+
+
+test('unchanged foliage chunk data preserves dynamic instance buffers', () => {
+  const tools = Object.create(WorldBuilderTools.prototype);
+  const point = { position: [1, 2, 3], rotation: 45, scale: 1.2, normal: [0, 1, 0] };
+  const first = tools.foliageChunkSignature([point]);
+  const unchanged = tools.foliageChunkSignature([{ ...point, position: [...point.position], normal: [...point.normal] }]);
+  const changed = tools.foliageChunkSignature([{ ...point, position: [1, 2.5, 3] }]);
+  assert.equal(unchanged, first);
+  assert.notEqual(changed, first);
+});
+
+test('foliage sync checks chunk signatures before rewriting instance buffers', async () => {
+  const source = await readFile(new URL('../src/world-builder-tools.js', import.meta.url), 'utf8');
+  assert.match(source, /const signature=this\.foliageChunkSignature\(points\);\s*if\(chunk\.signature===signature\)continue;/);
+  assert.match(source, /set\.vb\.setData\(matrices\)/);
+});
