@@ -47,6 +47,8 @@ test('the doorway supports mouse, touch, keyboard, gamepad and an on-screen prom
   assert.match(streamer, /_prompt_button\.pressed\.connect/);
   assert.match(streamer, /collision_layer = DOOR_COLLISION_LAYER/);
   assert.match(streamer, /PhysicsRayQueryParameters3D/);
+  assert.match(streamer, /previous_door_parent = _door_body\.get_parent\(\)/);
+  assert.match(streamer, /previous_door_parent\.remove_child\(_door_body\)/);
 });
 
 test('courtyard geometry has a collidable floor and perimeter, with a detailed open-sky layout', () => {
