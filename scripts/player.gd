@@ -143,6 +143,10 @@ func _clear_touch_input() -> void:
 	jump_touch_id = -1
 	dodge_touch_id = -1
 	joystick_origin = Vector2.ZERO
+	dodge_requested = false
+	jump_was_down = false
+	gamepad_jump_was_down = false
+	gamepad_dodge_was_down = false
 	touch_move = Vector2.ZERO
 	touch_sprint = false
 	touch_jump_requested = false
