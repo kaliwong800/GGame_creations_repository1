@@ -131,6 +131,35 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_SIZE_CHANGED and touch_hud:
 		_refresh_touch_hud_layout()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_clear_touch_input()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _clear_touch_input() -> void:
+	joystick_touch_id = -1
+	look_touch_id = -1
+	sprint_touch_id = -1
+	jump_touch_id = -1
+	dodge_touch_id = -1
+	joystick_origin = Vector2.ZERO
+	dodge_requested = false
+	jump_was_down = false
+	gamepad_jump_was_down = false
+	gamepad_dodge_was_down = false
+	touch_move = Vector2.ZERO
+	touch_sprint = false
+	touch_jump_requested = false
+	touch_dodge_requested = false
+	pending_touch_look = Vector2.ZERO
+	smoothed_touch_look = Vector2.ZERO
+	if touch_hud:
+		touch_hud.move_vector = Vector2.ZERO
+		touch_hud.move_origin = Vector2(get_viewport().get_visible_rect().size.x * 0.17, get_viewport().get_visible_rect().size.y * 0.78)
+		touch_hud.sprint_active = false
+		touch_hud.jump_active = false
+		touch_hud.dodge_active = false
+		touch_hud.queue_redraw()
 
 func _refresh_touch_hud_layout() -> void:
 	if not touch_hud:

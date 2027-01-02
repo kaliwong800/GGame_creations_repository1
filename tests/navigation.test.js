@@ -490,3 +490,15 @@ test('desktop mouse capture starts only after an explicit user click',()=>{
   assert.match(pSource,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE\s*$/m);
   assert.match(pSource,/event is InputEventMouseButton and event\.pressed and Input\.mouse_mode == Input\.MOUSE_MODE_VISIBLE[\s\S]*Input\.mouse_mode = Input\.MOUSE_MODE_CAPTURED/);
 });
+
+test('Player clears held touch controls and look deltas when the app loses focus',()=>{
+  assert.match(pSource,/NOTIFICATION_APPLICATION_FOCUS_OUT/);
+  assert.match(pSource,/func _clear_touch_input\(\)/);
+  for(const id of ['joystick_touch_id','look_touch_id','sprint_touch_id','jump_touch_id','dodge_touch_id']){
+    assert.match(pSource,new RegExp(id+' = -1'));
+  }
+  for(const state of ['dodge_requested = false','jump_was_down = false','gamepad_jump_was_down = false','gamepad_dodge_was_down = false','touch_move = Vector2.ZERO','touch_sprint = false','touch_jump_requested = false','touch_dodge_requested = false','pending_touch_look = Vector2.ZERO','smoothed_touch_look = Vector2.ZERO']){
+    assert.ok(pSource.includes(state),state+' must be reset after focus loss');
+  }
+  assert.match(pSource,/Input\.mouse_mode = Input\.MOUSE_MODE_VISIBLE/);
+});
